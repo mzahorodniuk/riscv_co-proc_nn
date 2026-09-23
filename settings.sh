@@ -49,7 +49,7 @@ export XILINX_PROJECT_NAME=simplyv
 # the default board configuration.
 
 # hpc      -> { au250           , au280 (Vivado 2023.1 only) , au50 (TBD)  }
-# embedded -> { nexys_a7_100t   , nexys_a7_50t                             }
+# embedded -> { nexys_a7_100t   , nexys_a7_50t   , arty_a7_35t               }
 
 # PS: Environmental variable BOARD should match the .xdc constraint file name.
 
@@ -98,12 +98,12 @@ else # Default
         export XILINX_HW_DEVICE=xc7a50t_0
         export BOARD=Nexys-A7-50T-Master
         
-    elif [[ ${BOARD_CONFIG} == "arty_a7_100t" ]]; then
-        # Arty A7-100T
-        export XILINX_PART_NUMBER=xc7a100tcsg324-1
-        export XILINX_BOARD_PART=digilentinc.com:arty-a7-100:part0:1.0
-        export XILINX_HW_DEVICE=xc7a100t_0
-        export BOARD=Arty-A7-100T-Master
+    elif [[ ${BOARD_CONFIG} == "arty_a7_35t" ]]; then
+        # Arty A7-35T
+        export XILINX_PART_NUMBER=xc7a35ticsg324-1L
+        export XILINX_BOARD_PART=digilentinc.com:arty-a7-35:part0:1.1
+        export XILINX_HW_DEVICE=xc7a35t_0
+        export BOARD=Arty-A7-35T-Master
         
     else # Default
         # Nexsys A7-100T
