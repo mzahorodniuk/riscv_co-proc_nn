@@ -22,8 +22,6 @@
 #define _peripheral_TIM_1_end    (0x0000000000020640u)
 #define _peripheral_CLINT_start  (0x0000000000030000u)
 #define _peripheral_CLINT_end    (0x0000000000040000u)
-#define _peripheral_CDMA_start  (0x0000000000040000u)
-#define _peripheral_CDMA_end    (0x0000000000050000u)
 #define _peripheral_PLIC_start  (0x0000000004000000u)
 #define _peripheral_PLIC_end    (0x0000000008000000u)
 
@@ -38,11 +36,9 @@
 #define TIM_0_FREQ_MHz (10u)
 #define TIM_1_FREQ_MHz (10u)
 #define CLINT_FREQ_MHz (20u)
-#define CDMA_FREQ_MHz (20u)
 #define PLIC_FREQ_MHz (20u)
 
 // Enabled devices, sorted alphabetically
-#define CDMA_IS_ENABLED 1
 #define CLINT_IS_ENABLED 1
 #define GPIOIN_IS_ENABLED 1
 #define GPIOOUT_IS_ENABLED 1

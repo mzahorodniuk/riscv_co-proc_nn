@@ -878,6 +878,7 @@ module simplyv (
         .s_axi_rready   ( MBUS_to_PBUS_axi_rready   )
     );
 
+`ifdef HPC
     /////////////////////
     // AXI Central DMA //
     /////////////////////
@@ -1022,6 +1023,11 @@ module simplyv (
         // Scatter-Gather interface not used
         .cdma_tvect_out ()
     );
+`else // HPC not defined
+    // CDMA is only on the HPC MBUS: the embedded profile drops it to free
+    // LUTs for the DDR3 system cache. Tie off its interrupt line.
+    assign irq_cdma_to_plic = 1'b0;
+`endif // HPC not defined
 
 // In HPC profile
 `ifdef HPC
