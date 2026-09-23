@@ -47,9 +47,41 @@ endif
 # TODO55: quick workaround for PR 146, extend this for all selectable IPs
 ifeq ($(shell [ ${XILINX_VIVADO_VERSION} -lt 2024 ] && echo true),true)
     FILTER_IP    = xlnx_microblazev_rv32 xlnx_microblazev_rv64 xlnx_microblaze_debug_module_v xlnx_dual_microblaze_debug_module_v
-    TMP_IP_LIST  = ${IP_LIST}
-    IP_LIST      = $(filter-out ${FILTER_IP},${TMP_IP_LIST})
+    TMP_IP_LIST  := ${IP_LIST}
+    IP_LIST      := $(filter-out ${FILTER_IP},${TMP_IP_LIST})
 endif
+
+# Only one RV core (and matching debug bridge) is ever instantiated in rv_socket.sv,
+# selected at elaboration time by CORE_SELECTOR. The remaining core-alternative IPs
+# below are mutually exclusive with it and would be synthesized for nothing -
+# e.g. custom_cv64a6 is by far the heaviest IP in the tree. Skip building them.
+CORE_EXCLUSIVE_IP_LIST = custom_picorv32 custom_cv32e40p custom_ibex custom_cv64a6 custom_cv64a6_ara \
+                         xlnx_microblazev_rv32 xlnx_microblazev_rv64 \
+                         xlnx_microblaze_debug_module_v xlnx_dual_microblaze_debug_module_v \
+                         custom_rv32_dbg_bscane custom_rv64_dbg_bscane
+
+ifeq (${CORE_SELECTOR},CORE_PICORV32)
+    CORE_IP_LIST = custom_picorv32
+else ifeq (${CORE_SELECTOR},CORE_CV32E40P)
+    CORE_IP_LIST = custom_cv32e40p custom_rv32_dbg_bscane
+else ifeq (${CORE_SELECTOR},CORE_IBEX)
+    CORE_IP_LIST = custom_ibex custom_rv32_dbg_bscane
+else ifeq (${CORE_SELECTOR},CORE_MICROBLAZEV_RV32)
+    CORE_IP_LIST = xlnx_microblazev_rv32 xlnx_microblaze_debug_module_v
+else ifeq (${CORE_SELECTOR},CORE_DUAL_MICROBLAZEV_RV32)
+    CORE_IP_LIST = xlnx_microblazev_rv32 xlnx_dual_microblaze_debug_module_v
+else ifeq (${CORE_SELECTOR},CORE_MICROBLAZEV_RV64)
+    CORE_IP_LIST = xlnx_microblazev_rv64 xlnx_microblaze_debug_module_v
+else ifeq (${CORE_SELECTOR},CORE_CV64A6)
+    CORE_IP_LIST = custom_cv64a6 custom_rv64_dbg_bscane
+else ifeq (${CORE_SELECTOR},CORE_CV64A6_ARA)
+    CORE_IP_LIST = custom_cv64a6_ara custom_rv64_dbg_bscane
+else
+$(error "Unsupported CORE_SELECTOR ${CORE_SELECTOR}")
+endif
+
+TMP_IP_LIST := ${IP_LIST}
+IP_LIST     := $(filter-out $(filter-out ${CORE_IP_LIST},${CORE_EXCLUSIVE_IP_LIST}),${TMP_IP_LIST})
 
 # List of IPs' xci files to import in main Vivado project
 IP_LIST_XCI = $(foreach ip,${IP_LIST},$(shell find ${XILINX_IPS_ROOT} -type f -path "*/${ip}/build/${ip}_prj.srcs/sources_1/ip/${ip}/${ip}.xci"))
@@ -66,6 +98,11 @@ IP_LIST_XCI = $(foreach ip,${IP_LIST},$(shell find ${XILINX_IPS_ROOT} -type f -p
 # High-performace (longer runtime)
 SYNTH_STRATEGY     ?= "Flow_PerfOptimized_high"
 IMPL_STRATEGY      ?= "Performance_ExtraTimingOpt"
+
+# Number of parallel jobs used by Vivado to synthesize each out-of-context IP.
+# Override (e.g. `export IP_SYNTH_JOBS=4`) on machines with fewer cores/less RAM
+# to avoid oversubscription, especially for the heavier cores (e.g. custom_cv64a6).
+IP_SYNTH_JOBS      ?= 8
 
 # Implementation artifacts
 XILINX_BITSTREAM ?= ${XILINX_PROJECT_BUILD_DIR}/${XILINX_PROJECT_NAME}.runs/impl_1/${XILINX_PROJECT_NAME}.bit
@@ -104,6 +141,7 @@ XILINX_VIVADO_ENV =                                 \
     XILINX_ILA_CLOCK=${XILINX_ILA_CLOCK}            \
     SYNTH_STRATEGY=${SYNTH_STRATEGY}                \
     IMPL_STRATEGY=${IMPL_STRATEGY}                  \
+    IP_SYNTH_JOBS=${IP_SYNTH_JOBS}                  \
     XILINX_PART_NUMBER=${XILINX_PART_NUMBER}        \
     XILINX_PROJECT_NAME=${XILINX_PROJECT_NAME}      \
     SIMPLYV_PROFILE=${SIMPLYV_PROFILE}              \

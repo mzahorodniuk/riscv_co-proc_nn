@@ -4,5 +4,5 @@ generate_target all [get_files $::env(IP_NAME).xci]
 
 # Synthesize
 create_ip_run [get_files -of_objects [get_fileset sources_1] $::env(IP_NAME).xci]
-launch_run -jobs 8 $::env(IP_NAME)_synth_1
+launch_run -jobs $::env(IP_SYNTH_JOBS) $::env(IP_NAME)_synth_1
 wait_on_run $::env(IP_NAME)_synth_1

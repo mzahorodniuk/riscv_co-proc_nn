@@ -51,3 +51,17 @@ set value 0
 puts "\[INFO\] Setting probe $probe_name to $value"
 set_property OUTPUT_VALUE $value [get_hw_probes $hw_probe]
 commit_hw_vio [get_hw_probes $hw_probe]
+
+# Wait 0.5s
+puts "\[INFO\] Waiting 0.5 seconds..."
+after 500
+
+# Set 1 (release)
+# The probe drives an active-low reset (rv_socket.sv: core_resetn_internal =
+# rst_ni & core_resetn_i), so it has to be de-asserted again for the core to
+# start fetching. Without this the toggle leaves the CPU held in reset and the
+# `load_binary` + `vio_resetn` flow of doc/PROGRAM_LOADING.md never runs.
+set value 1
+puts "\[INFO\] Setting probe $probe_name to $value"
+set_property OUTPUT_VALUE $value [get_hw_probes $hw_probe]
+commit_hw_vio [get_hw_probes $hw_probe]
