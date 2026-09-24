@@ -19,7 +19,7 @@
 #include "../../ae_common/nn_coproc.h"
 
 #ifndef DURATION_S
-#define DURATION_S 120
+#define DURATION_S 300
 #endif
 #define CYCLES_PER_S (20u * 1000u * 1000u)
 

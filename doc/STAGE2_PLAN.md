@@ -177,9 +177,9 @@ per completed step, or per coherent sub-step.
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing not closed: hold, clock gate) |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | done (timing not closed: hold, clock gate) |
 | 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | done |
-| 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | |
-| 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | |
-| 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | |
+| 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | merged into 8 (the DFX build checks the fit) |
+| 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | done |
+| 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | done (timing not closed: hold, clock gate) |
 | 10 | `doc/STAGE2_RESULTS.md` + comparison with Stage 1 | reproducible | |
 | (11) | Feature-extraction ops in the same Pblock | separate plan | |
 
@@ -427,6 +427,65 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-25 — **Steps 7-9 done: model swap by partial reconfiguration, on the
+  board.** Kept in `hw/xilinx/build_dfx1/`.
+  - **Build flow.** `DFX=1 NN_RMS="a b" make xilinx`. `build_bitstream.tcl` runs lint
+    and elaboration with RM A in `sources_1`, then sources `synth/tcl/dfx_setup.tcl`:
+    - `PR_FLOW`, and `create_partition_def nn_pd -module nn_rp`;
+    - `rm_a` via `-define_from nn_rp` (it takes RM A's weight package and `nn_rp.sv`;
+      the shared `nn_coproc_pkg.sv` stays in static and a copy goes into the RM);
+    - `rm_b` with its own files, and configurations cfg_a / cfg_b / cfg_grey;
+    - child runs `impl_b` and `impl_grey` under `impl_1`.
+
+    Out-of-context synthesis runs for each RM, then `pr_verify -full_check`. Step 7
+    (a Pblock-only build) was merged into this one.
+  - **Pblock** (`synth/constraints/nn_rp_pblock.xdc`): `SLICE_X36Y0:SLICE_X57Y49` +
+    DSP column 1 + RAMB column 1, the full height of clock region X1Y0, where the
+    step-6 build had put most of the RP anyway. `SNAPPING_MODE ON` snaps it to 1,000
+    slices; `RESET_AFTER_RECONFIG`.
+  - **Results.**
+
+    ```
+    pr_verify: impl_b and impl_grey compatible with impl_1 (189 partition pins,
+               28,429 static cells, 358,157 static pips compared)
+    Pblock (RM A): LUT 2,382 / 4,000 (59.6%), FF 2,171 / 8,000, slices 890 / 1,000, DSP 12 / 20
+    whole design: slices 6,100, LUT functions 15,930, BRAM 26.5, DSP 17
+    timing (all three runs): WNS +13.672 ns, WHS -0.184 ns, 26 endpoints,
+      every one static -> core (clock gate); paths through the RP pins:
+      setup >= +25.7 ns, hold >= +0.084 ns (A) / +0.110 ns (B)
+    partial bitstreams: 495,067 bytes each (rm_a, rm_b, greybox)
+    ```
+
+  - **Partial loading.** `make -C hw/xilinx program_partial NN_PARTIAL=<partial.bit>
+    [XILINX_JTAG_FREQ=<Hz>]` (`scripts/utils/program_partial.tcl`): decouple →
+    `program_hw_devices` → refresh → recouple. First version: Vivado segfaulted on
+    the recouple because `program_hw_devices` invalidates the VIO objects; they are
+    now looked up again after programming.
+
+    ```
+    TCK       program_hw_devices (495,067 B)
+     5 MHz    845-858 ms
+    15 MHz    311 ms
+    30 MHz    173-180 ms
+    ```
+
+  - **Board.** Full bitstream (static + RM A); `coproc_loop` started with `gdb_start`
+    and running the whole time; OpenOCD stopped; partials loaded from the host. The
+    CPU was never reset or reloaded.
+    - First run (5 MHz). Phases: A → (stuck decoupled by the crashing first script
+      version) → manual recouple: A → B → greybox → A.
+      - B: RM_ID `0x4E4E0062`, ~18,570 inferences/s, all matching **RM B's** golden
+        scores.
+      - Greybox: every request answered `NN_ERR_NO_RM` at once (~115,900/s), no
+        hang.
+      - About 1.1 s of `NN_ERR_DECOUPLED` answers per swap.
+      - **bad = 0** over the whole run: `done: ok=1,749,030 bad=0, RESULT: PASS`.
+    - Second run (fast TCK): A → B (15 MHz) → A (30 MHz) → B (30 MHz): bad = 0 in
+      every phase. The decoupled window per swap is about 0.3-0.65 s, most of it VIO
+      and refresh overhead in Vivado.
+    - The one `err` per run falls on a swap boundary: INFO was read while decoupled
+      and the score after recoupling, so no table applied. It is a monitor
+      bookkeeping artifact, not a wrong result.
 - 2026-09-24 — **Step 6 done** (board; kept in `hw/xilinx/build_step6_decouple/`, with
   the routed checkpoint for floorplanning).
   - **Decouple wiring.** The VIO's spare `probe_out1` is now `nn_decouple`, which drives

@@ -6,6 +6,15 @@
 #    None
 # Note:
 #   This script entirely relies on enironment variables
+#   DFX=1 builds the NN co-processor as a Reconfigurable Partition with the RMs
+#   in NN_RMS (see dfx_setup.tcl); the first one is built into the static design.
+
+set dfx [expr { [info exists ::env(DFX)] && $::env(DFX) == 1 }]
+if { $dfx } {
+    if { ![info exists ::env(NN_RMS)] } { set ::env(NN_RMS) "a b" }
+    set ::env(NN_RM) [lindex $::env(NN_RMS) 0]
+    puts "\[DFX\] enabled, RMs $::env(NN_RMS)"
+}
 
 ########################
 # Setup Vivado project #
@@ -90,6 +99,15 @@ if { $critical_found == "true" } {
 ###################
 synth_design -rtl -name rtl_1
 
+#######
+# DFX #
+#######
+# After lint and elaboration, which see the whole design with the first RM
+if { $dfx } {
+    close_design
+    source $::env(XILINX_SYNTH_TCL_ROOT)/dfx_setup.tcl
+}
+
 #############
 # Synthesis #
 #############
@@ -107,8 +125,13 @@ if { $::env(HIGH_PERF_BUILD) == 1 } {
 }
 
 # Run
-launch_runs synth_1
-wait_on_run synth_1
+if { $dfx } {
+    launch_runs synth_1 {*}$::dfx_rm_synth_runs
+    foreach r [concat synth_1 $::dfx_rm_synth_runs] { wait_on_run $r }
+} else {
+    launch_runs synth_1
+    wait_on_run synth_1
+}
 # Open synthesized design
 open_run synth_1 -name synth_1
 # Genate reports
@@ -120,7 +143,7 @@ report_utilization -hierarchical -hierarchical_percentage   -file $report_dir/po
 ############
 # NOTE: if not using FLATTEN_HIERARCHY and KEEP_EQUIVALENT_REGISTERS in synthesis,
 #       marking nets for MARK_DEBUG in the post-synthesis netlist might be difficult.
-if { $::env(XILINX_ILA) == 1 } {
+if { $::env(XILINX_ILA) == 1 && !$dfx } {
     source $::env(XILINX_SYNTH_TCL_ROOT)/mark_debug_nets.tcl
     source $::env(XILINX_SYNTH_TCL_ROOT)/add_ila.tcl
 }
@@ -143,8 +166,18 @@ if { $::env(HIGH_PERF_BUILD) == 1 } {
 # set_property "steps.route_design.args.directive"            "RuntimeOptimized"       [get_runs impl_1]
 
 # Run
-launch_runs impl_1 -to_step write_bitstream
-wait_on_run impl_1
+if { $dfx } {
+    # Child runs reuse impl_1's static placement and routing
+    launch_runs impl_1 {*}$::dfx_child_runs -to_step write_bitstream
+    foreach r [concat impl_1 $::dfx_child_runs] { wait_on_run $r }
+    # Every configuration must share the same static design
+    set routed_dcps [lmap r $::dfx_child_runs {string cat [get_property DIRECTORY [get_runs $r]] /simplyv_routed.dcp}]
+    pr_verify -full_check -initial [get_property DIRECTORY [get_runs impl_1]]/simplyv_routed.dcp \
+        -additional $routed_dcps -file $report_dir/pr_verify.rpt
+} else {
+    launch_runs impl_1 -to_step write_bitstream
+    wait_on_run impl_1
+}
 # Open implemented design
 open_run impl_1
 
