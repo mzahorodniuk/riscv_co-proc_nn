@@ -152,6 +152,7 @@ module simplyv (
 
     // VIO Signals
     logic vio_resetn;
+    logic nn_decouple;    // decouples the NN co-processor's RP (make coproc_decouple)
 
     // NN co-processor (APU of the core)
     logic        coproc_req;
@@ -207,7 +208,7 @@ module simplyv (
     xlnx_vio vio_inst (
       .clk        ( MBUS_clk        ),
       .probe_out0 ( vio_resetn      ),
-      .probe_out1 (                 ),
+      .probe_out1 ( nn_decouple     ),
       .probe_in0  (                 )
     );
 
@@ -636,8 +637,8 @@ module simplyv (
     );
 
     // NN co-processor: static shim + Reconfigurable Partition (nn_rp).
-    // It shares the core's clock and reset; its memory port is NNMEM port B.
-    // Decoupling (step 6) is not connected yet.
+    // It shares the core's clock and reset; its memory port is NNMEM port B;
+    // the host decouples it through the VIO while reconfiguring.
     nn_coproc_top nn_coproc_u (
         .clk_i        ( MBUS_clk               ),
         .rst_ni       ( MBUS_rstn & vio_resetn ),
@@ -648,7 +649,7 @@ module simplyv (
         .apu_b_i      ( coproc_operand_b       ),
         .apu_rvalid_o ( coproc_rvalid          ),
         .apu_result_o ( coproc_result          ),
-        .decouple_i   ( 1'b0                   ),
+        .decouple_i   ( nn_decouple            ),
         .mem_en_o     ( nnmem_b_en             ),
         .mem_we_o     ( nnmem_b_we             ),
         .mem_addr_o   ( nnmem_b_addr           ),

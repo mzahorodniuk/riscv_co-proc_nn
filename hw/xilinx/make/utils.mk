@@ -57,6 +57,13 @@ vio_%:
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/open_hw_manager.tcl \
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/vio_reset.tcl -tclargs $@
 
+# Decouple (1) or recouple (0) the NN co-processor's Reconfigurable Partition
+VALUE ?= 1
+coproc_decouple:
+	${XILINX_VIVADO_ENV} ${XILINX_VIVADO} \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/open_hw_manager.tcl \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/coproc_decouple.tcl -tclargs ${VALUE}
+
 # Program the bitstream based on the SoC profile
 program_bitstream: program_bitstream_${SIMPLYV_PROFILE}
 

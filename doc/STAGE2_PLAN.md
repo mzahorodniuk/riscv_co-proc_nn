@@ -176,7 +176,7 @@ per completed step, or per coherent sub-step.
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing not closed: hold, clock gate) |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | done (timing not closed: hold, clock gate) |
-| 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | |
+| 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | done |
 | 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | |
 | 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | |
 | 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | |
@@ -427,6 +427,36 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 6 done** (board; kept in `hw/xilinx/build_step6_decouple/`, with
+  the routed checkpoint for floorplanning).
+  - **Decouple wiring.** The VIO's spare `probe_out1` is now `nn_decouple`, which drives
+    `decouple_i` of the shim. The timeout and the RP reset were already in the shim
+    (step 2).
+  - **Host side.**
+    - `make -C hw/xilinx coproc_decouple VALUE=0|1` (`scripts/utils/coproc_decouple.tcl`)
+      sets the bit.
+    - `make -C hw/xilinx gdb_start EXAMPLE=<x>` loads a program and leaves it running
+      (`monitor resume` + `disconnect`; a plain GDB `detach` leaves the core halted), so
+      that OpenOCD can release the cable for Vivado.
+  - **`sw/SoC/examples/coproc_loop` (the swap monitor).** Inference on the 8 golden
+    feature vectors in a loop. Each result is checked against the golden table of the
+    RM that answers (INFO RM_ID + CRC). One line per second counts ok / bad / each
+    error code.
+  - **Build.**
+
+    ```
+    Slices 6,450 (79.1%)   WNS +12.889 ns   WHS -0.181 ns, 14 endpoints (into the core, clock gate)
+    ```
+
+  - **Board.**
+    - t=1-18: RM A, about 19,060 checked inferences/s, 0 bad.
+    - t=19-38, decoupled from the host: every answer `NN_ERR_DECOUPLED` (about
+      119,700/s), 0 bad, no hang, INFO reports the decoupled state.
+    - From t=39, recoupled: RM A again, 0 bad.
+    - GDB then halted the running core (in `main`), read a variable and resumed it,
+      and the monitor carried on.
+    - The ~20 s decoupled window is the time the VIO script takes to open the hardware
+      manager.
 - 2026-09-24 — **Step 5 done** (board; kept in `hw/xilinx/build_step5_nnmem/`, RM A).
   - **Config.** `NNMEM_0` is a 32 KiB MBUS range at `0x0005_0000` (`config_mbus.csv`),
     handled by the new `peripherals/nnmem.py`:

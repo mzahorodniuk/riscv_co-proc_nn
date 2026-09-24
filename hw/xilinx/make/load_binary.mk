@@ -81,6 +81,18 @@ endif
 gdb_run:
 	${XILINX_SCRIPTS_LOAD_ROOT}/run_gdb.sh ${ELF_PATH} ${GDB_HOST}:${GDB_PORT} ${XLEN}
 
+# Load the ELF and leave it running, so that OpenOCD can be stopped and the
+# JTAG cable used by Vivado (VIO, partial bitstreams) while the program runs.
+# (A plain GDB detach leaves the core halted with this OpenOCD setup.)
+gdb_start:
+	riscv${XLEN}-unknown-elf-gdb -batch ${ELF_PATH} \
+		-ex 'set confirm off' \
+		-ex 'set architecture riscv:rv${XLEN}' \
+		-ex 'target extended-remote ${GDB_HOST}:${GDB_PORT}' \
+		-ex 'load' \
+		-ex 'monitor resume' \
+		-ex 'disconnect'
+
 # Run XSBD to load the ELF and run directly
 xsdb_run_elf:
 	${XSDB} ${XILINX_SCRIPTS_LOAD_ROOT}/xsdb_run_elf.tcl ${ELF_PATH}
@@ -89,4 +101,4 @@ xsdb_run_elf:
 # PHONIES #
 ###########
 
-.PHONY: load_binary load_binary_embedded load_binary_hpc xsdb_run openocd_run gdb_run
+.PHONY: load_binary load_binary_embedded load_binary_hpc xsdb_run openocd_run gdb_run gdb_start
