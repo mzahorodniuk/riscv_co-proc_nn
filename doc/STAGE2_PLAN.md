@@ -172,7 +172,7 @@ per completed step, or per coherent sub-step.
 | R | Repository setup | `hello_world` on the board | done |
 | 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
-| 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | sim done; SoC wiring and board next |
+| 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | done |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
@@ -427,6 +427,32 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 2 done** (board).
+  - **Wiring.** `custom_top_wrapper.sv` gets `COPROC=1` and `coproc_*` ports.
+    `rv_socket.sv` carries them, tied off for every other core. `simplyv.sv`
+    instantiates `nn_coproc_u` (shim + RP) on `MBUS_clk`, reset with the core; decouple
+    and NNMEM are not connected yet.
+  - **RM selection.** `add_xilinx_sources.tcl` selects the RM with `NN_RM`: `echo` is the
+    default; `a`/`b` use `nn_ae/nn_rp.sv` + `rm_<x>/nn_weights_pkg.sv`.
+  - **Build** (echo RM, kept in `hw/xilinx/build_step2_echo/`):
+
+    ```
+    Slices 5,161 (63.3%)   LUT functions 13,150 (+852 vs step R)   BRAM 18.5   DSP 5
+    nn_coproc_u 216 LUT (shim 83, echo RM 133), 241 FF
+    WNS +12.648 ns   WHS -0.062 ns, 1 endpoint: the known CLINT -> irq_q path (clock gate)
+    ```
+
+    No new hold violations from the APU paths.
+  - **Board.** `coproc_echo` gives RESULT: PASS:
+    - shim INFO `0x4E4E0102`;
+    - 1,000 random ops, a chain, and `jalr` after a 300-cycle op;
+    - DELAY 2000 takes 2,022 cycles;
+    - HANG gets `0x80000001` after 4,106 cycles, and the RM recovers;
+    - a dependent short op costs 20 cycles (8 in simulation: here the loop's fetches go
+      through MBUS).
+
+    `ae_opt` on the same bitstream: 103,419 + 63,813 = **167,232**, bit-exact
+    (unchanged).
 - 2026-09-24 — **Step 3 done** (simulation).
   - **Exporter.** `sw/host/nn_rm_export.py` (run with the reference's venv) writes three
     files per RM: `rm_<x>/nn_weights_pkg.sv`, `hw/sim/coproc_rm/vectors_<x>.txt`

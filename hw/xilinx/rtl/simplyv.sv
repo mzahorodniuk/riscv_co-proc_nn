@@ -153,6 +153,16 @@ module simplyv (
     // VIO Signals
     logic vio_resetn;
 
+    // NN co-processor (APU of the core)
+    logic        coproc_req;
+    logic        coproc_gnt;
+    logic [31:0] coproc_operand_a;
+    logic [31:0] coproc_operand_b;
+    logic [ 5:0] coproc_op;
+    logic        coproc_rvalid;
+    logic [31:0] coproc_result;
+    logic        coproc_busy;
+
     // Socket interrupts
     logic [31:0] rv_socket_interrupt_line;
 
@@ -606,7 +616,40 @@ module simplyv (
         .rv_socket_dbg_slave_axi_rresp       ( MBUS_to_DMmem_axi_rresp    ),
         .rv_socket_dbg_slave_axi_rlast       ( MBUS_to_DMmem_axi_rlast    ),
         .rv_socket_dbg_slave_axi_rvalid      ( MBUS_to_DMmem_axi_rvalid   ),
-        .rv_socket_dbg_slave_axi_rready      ( MBUS_to_DMmem_axi_rready   )
+        .rv_socket_dbg_slave_axi_rready      ( MBUS_to_DMmem_axi_rready   ),
+        // NN co-processor
+        .coproc_req_o       ( coproc_req       ),
+        .coproc_gnt_i       ( coproc_gnt       ),
+        .coproc_operand_a_o ( coproc_operand_a ),
+        .coproc_operand_b_o ( coproc_operand_b ),
+        .coproc_op_o        ( coproc_op        ),
+        .coproc_rvalid_i    ( coproc_rvalid    ),
+        .coproc_result_i    ( coproc_result    ),
+        .coproc_busy_o      ( coproc_busy      )
+    );
+
+    // NN co-processor: static shim + Reconfigurable Partition (nn_rp).
+    // It shares the core's clock and reset. Decoupling (step 6) and the shared
+    // memory port (step 5) are not connected yet.
+    nn_coproc_top nn_coproc_u (
+        .clk_i        ( MBUS_clk               ),
+        .rst_ni       ( MBUS_rstn & vio_resetn ),
+        .apu_req_i    ( coproc_req             ),
+        .apu_gnt_o    ( coproc_gnt             ),
+        .apu_op_i     ( coproc_op              ),
+        .apu_a_i      ( coproc_operand_a       ),
+        .apu_b_i      ( coproc_operand_b       ),
+        .apu_rvalid_o ( coproc_rvalid          ),
+        .apu_result_o ( coproc_result          ),
+        .decouple_i   ( 1'b0                   ),
+        .mem_en_o     (                        ),
+        .mem_we_o     (                        ),
+        .mem_addr_o   (                        ),
+        .mem_wdata_o  (                        ),
+        .mem_rdata_i  ( '0                     ),
+        .spare_i      ( '0                     ),
+        .irq_o        (                        ),
+        .decoupled_o  (                        )
     );
 
     // BlockRAM

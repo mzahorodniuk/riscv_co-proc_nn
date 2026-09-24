@@ -35,7 +35,17 @@ module rv_socket # (
 
     // Debug module
     `DEFINE_AXI_MASTER_PORTS(rv_socket_dbg_master, LOCAL_DATA_WIDTH, LOCAL_ADDR_WIDTH, LOCAL_ID_WIDTH),
-    `DEFINE_AXI_SLAVE_PORTS(rv_socket_dbg_slave, LOCAL_DATA_WIDTH, LOCAL_ADDR_WIDTH, LOCAL_ID_WIDTH)
+    `DEFINE_AXI_SLAVE_PORTS(rv_socket_dbg_slave, LOCAL_DATA_WIDTH, LOCAL_ADDR_WIDTH, LOCAL_ID_WIDTH),
+
+    // NN co-processor (APU of CV32E40P; tied off for the other cores)
+    output logic        coproc_req_o,
+    input  logic        coproc_gnt_i,
+    output logic [31:0] coproc_operand_a_o,
+    output logic [31:0] coproc_operand_b_o,
+    output logic [ 5:0] coproc_op_o,
+    input  logic        coproc_rvalid_i,
+    input  logic [31:0] coproc_result_i,
+    output logic        coproc_busy_o
 
 );
 
@@ -228,7 +238,17 @@ module rv_socket # (
 
                 // CPU Control Signals
                 .fetch_enable_i         ( 1'b1                      ),
-                .core_sleep_o           (                           )   // TBD
+                .core_sleep_o           (                           ),  // TBD
+
+                // NN co-processor (APU)
+                .coproc_req_o           ( coproc_req_o              ),
+                .coproc_gnt_i           ( coproc_gnt_i              ),
+                .coproc_operand_a_o     ( coproc_operand_a_o        ),
+                .coproc_operand_b_o     ( coproc_operand_b_o        ),
+                .coproc_op_o            ( coproc_op_o               ),
+                .coproc_rvalid_i        ( coproc_rvalid_i           ),
+                .coproc_result_i        ( coproc_result_i           ),
+                .coproc_busy_o          ( coproc_busy_o             )
             );
         end : core_cv32e40p
         CORE_IBEX : begin : core_ibex
@@ -1379,6 +1399,15 @@ module rv_socket # (
         end : core_cv64a6_ara
     endcase
     endgenerate
+
+    // Only CV32E40P has the co-processor port
+    if ( CORE_SELECTOR != CORE_CV32E40P ) begin : coproc_tie_off
+        assign coproc_req_o       = 1'b0;
+        assign coproc_operand_a_o = '0;
+        assign coproc_operand_b_o = '0;
+        assign coproc_op_o        = '0;
+        assign coproc_busy_o      = 1'b0;
+    end : coproc_tie_off
 
     // Sink unused interfaces for multi-core
     if ( !(CORE_SELECTOR inside {CORE_DUAL_MICROBLAZEV_RV32}) ) begin : sink_multicore

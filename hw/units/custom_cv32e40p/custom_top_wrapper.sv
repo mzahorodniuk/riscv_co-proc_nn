@@ -21,7 +21,8 @@ module custom_top_wrapper # (
     parameter FPU_ADDMUL_LAT    = 0,    // Floating-Point ADDition/MULtiplication computing lane pipeline registers number
     parameter FPU_OTHERS_LAT    = 0,    // Floating-Point COMParison/CONVersion computing lanes pipeline registers number
     parameter ZFINX             = 0,    // Float-in-General Purpose registers
-    parameter NUM_MHPMCOUNTERS  = 1
+    parameter NUM_MHPMCOUNTERS  = 1,
+    parameter COPROC            = 1     // Simply-V NN co-processor on custom-0 (APU ports below)
 
 ) (
 
@@ -57,6 +58,16 @@ module custom_top_wrapper # (
     input  logic        fetch_enable_i,
     output logic        core_sleep_o,
 
+    // NN co-processor (APU) interface, only used if COPROC = 1
+    output logic        coproc_req_o,
+    input  logic        coproc_gnt_i,
+    output logic [31:0] coproc_operand_a_o,
+    output logic [31:0] coproc_operand_b_o,
+    output logic [ 5:0] coproc_op_o,
+    input  logic        coproc_rvalid_i,
+    input  logic [31:0] coproc_result_i,
+    output logic        coproc_busy_o,
+
     ////////////////////////////
     //  Bus Array Interfaces  //
     ////////////////////////////
@@ -79,7 +90,8 @@ module custom_top_wrapper # (
         .FPU_ADDMUL_LAT         ( FPU_ADDMUL_LAT    ),  // Floating-Point ADDition/MULtiplication computing lane pipeline registers number
         .FPU_OTHERS_LAT         ( FPU_OTHERS_LAT    ),  // Floating-Point COMParison/CONVersion computing lanes pipeline registers number
         .ZFINX                  ( ZFINX             ),  // Float-in-General Purpose registers
-        .NUM_MHPMCOUNTERS       ( NUM_MHPMCOUNTERS  )
+        .NUM_MHPMCOUNTERS       ( NUM_MHPMCOUNTERS  ),
+        .COPROC                 ( COPROC            )   // NN co-processor on custom-0
     ) (
         // Clock and Reset
         .clk_i                  ( clk_i               ),
@@ -125,7 +137,17 @@ module custom_top_wrapper # (
 
         // CPU Control Signals
         .fetch_enable_i         ( fetch_enable_i        ),
-        .core_sleep_o           ( core_sleep_o          )
+        .core_sleep_o           ( core_sleep_o          ),
+
+        // NN co-processor (APU) interface
+        .coproc_req_o           ( coproc_req_o          ),
+        .coproc_gnt_i           ( coproc_gnt_i          ),
+        .coproc_operand_a_o     ( coproc_operand_a_o    ),
+        .coproc_operand_b_o     ( coproc_operand_b_o    ),
+        .coproc_op_o            ( coproc_op_o           ),
+        .coproc_rvalid_i        ( coproc_rvalid_i       ),
+        .coproc_result_i        ( coproc_result_i       ),
+        .coproc_busy_o          ( coproc_busy_o         )
     );
 
 endmodule : custom_top_wrapper
