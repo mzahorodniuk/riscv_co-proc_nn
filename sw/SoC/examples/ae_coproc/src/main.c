@@ -1,0 +1,115 @@
+// Description:
+//   Autoencoder with inference on the NN co-processor (Stage 2, step 4).
+//   Feature extraction runs on the CPU exactly as in ae_opt; inference is
+//   11 x WRF2 (features into the co-processor) + RUN + WAIT (score back).
+//
+//   The loaded RM is identified by INFO RM_ID and checked against its own
+//   expected results (golden_rm_<x>.h, from sw/host/nn_rm_export.py). For
+//   RM A the co-processor must also equal the CPU's infer() bit for bit, and
+//   the CPU inference runs in the same loop so both costs come from one run.
+
+#include "simplyv.h"
+#include <stdint.h>
+
+#include "../../ae_common/ae_kernel.h"
+#include "../../ae_common/golden_rm_a.h"
+#include "../../ae_common/golden_rm_b.h"
+#include "../../ae_common/nn_coproc.h"
+
+static inline uint32_t pack2(int k) {
+    uint32_t lo = (uint16_t)feat[2 * k];
+    uint32_t hi = (2 * k + 1 < N_FEAT) ? (uint16_t)feat[2 * k + 1] : 0;
+    return lo | (hi << 16);
+}
+
+// Features -> co-processor -> score. Kept out of line so its cost is what a
+// caller pays.
+static __attribute__((noinline)) uint32_t infer_coproc(void)
+{
+    NN_OP(NN_OP_WRF2, 0, pack2(0));
+    NN_OP(NN_OP_WRF2, 1, pack2(1));
+    NN_OP(NN_OP_WRF2, 2, pack2(2));
+    NN_OP(NN_OP_WRF2, 3, pack2(3));
+    NN_OP(NN_OP_WRF2, 4, pack2(4));
+    NN_OP(NN_OP_WRF2, 5, pack2(5));
+    NN_OP(NN_OP_WRF2, 6, pack2(6));
+    NN_OP(NN_OP_WRF2, 7, pack2(7));
+    NN_OP(NN_OP_WRF2, 8, pack2(8));
+    NN_OP(NN_OP_WRF2, 9, pack2(9));
+    NN_OP(NN_OP_WRF2, 10, pack2(10));
+    NN_OP(NN_OP_RUN, 0, 0);
+    return NN_OP(NN_OP_WAIT, 0, 0);
+}
+
+int main(void)
+{
+    simplyv_init();
+    enable_perf_counters();
+
+    printf("\n\r=== AE, inference on the NN co-processor ===\n\r");
+
+    uint32_t shim = nn_info(NN_INFO_SHIM);
+    uint32_t id   = nn_info(NN_INFO_RM_ID);
+    uint32_t crc  = nn_info(NN_INFO_CRC);
+    printf("shim 0x%08x  RM_ID 0x%08x  CRC 0x%08x  caps 0x%08x\n\r", shim, id, crc,
+           nn_info(NN_INFO_CAPS));
+
+    const int16_t (*exp_recon)[21];
+    const int32_t *exp_score;
+    int is_a = 0;
+    if (id == RM_A_ID && crc == RM_A_CRC) {
+        exp_recon = rm_a_golden_recon; exp_score = rm_a_golden_score; is_a = 1;
+        printf("RM A (weights_i12.h)\n\r\n\r");
+    } else if (id == RM_B_ID && crc == RM_B_CRC) {
+        exp_recon = rm_b_golden_recon; exp_score = rm_b_golden_score;
+        printf("RM B\n\r\n\r");
+    } else {
+        printf("unknown RM\n\r\n\rRESULT: FAIL\n\r");
+        return SIMPLYV_ERROR;
+    }
+
+    uint32_t bad = 0;
+    uint32_t feat_cyc = 0, cop_cyc = 0, cpu_cyc = 0;
+
+    for (int g = 0; g < AE_GOLDEN_N; g++) {
+        BARRIER(); uint32_t t0 = rd_mcycle(); BARRIER();
+        extract_features(ae_golden_raw[g]);
+        BARRIER(); uint32_t t1 = rd_mcycle(); BARRIER();
+        uint32_t score = infer_coproc();
+        BARRIER(); uint32_t t2 = rd_mcycle(); BARRIER();
+        infer();
+        BARRIER(); uint32_t t3 = rd_mcycle(); BARRIER();
+
+        feat_cyc += t1 - t0;
+        cop_cyc  += t2 - t1;
+        cpu_cyc  += t3 - t2;
+
+        uint32_t mism = 0;
+        for (int i = 0; i < N_FEAT; i++) {
+            if (feat[i] != ae_golden_feat[g][i]) mism++;
+            int16_t r = (int16_t)NN_OP(NN_OP_RDO, i, 0);
+            if (r != exp_recon[g][i]) mism++;
+            if (is_a && r != recon[i]) mism++;   // co-processor == CPU
+        }
+        if (mism || score != (uint32_t)exp_score[g]) bad++;
+
+        printf("win %d: score=%u (exp %d) mismatch=%u  feat=%u coproc=%u cpu_infer=%u cyc\n\r",
+               g, score, exp_score[g], mism, t1 - t0, t2 - t1, t3 - t2);
+    }
+
+    uint32_t n = AE_GOLDEN_N;
+    uint32_t fa = feat_cyc / n, ca = cop_cyc / n, ia = cpu_cyc / n;
+    uint32_t stat = NN_OP(NN_OP_STAT, 0, 0);
+
+    printf("\n\r--- averages over %u windows ---\n\r", n);
+    printf("feature extraction (CPU)  : %u cycles\n\r", fa);
+    printf("inference, co-processor   : %u cycles (RM busy %u of them)\n\r", ca, (stat >> 8) & 0x7FFFFF);
+    printf("inference, CPU infer()    : %u cycles\n\r", ia);
+    printf("total per window, coproc  : %u cycles (CPU only: %u)\n\r", fa + ca, fa + ia);
+    printf("inference speed-up        : %u.%02ux\n\r", ia / ca, (ia % ca) * 100 / ca);
+    printf("window speed-up           : %u.%02ux\n\r", (fa + ia) / (fa + ca),
+           ((fa + ia) % (fa + ca)) * 100 / (fa + ca));
+
+    printf("\n\r%s\n\r", bad == 0 ? "RESULT: PASS (bit-exact)" : "RESULT: FAIL");
+    return bad == 0 ? SIMPLYV_OK : SIMPLYV_ERROR;
+}

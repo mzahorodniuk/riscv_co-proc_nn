@@ -174,7 +174,7 @@ per completed step, or per coherent sub-step.
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | done |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
-| 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | |
+| 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing not closed: hold, clock gate) |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
 | 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | |
 | 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | |
@@ -427,6 +427,45 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 4 done: first Stage 2 result** (RM A built into the static
+  design, `NN_RM=a`, kept in `hw/xilinx/build_step4_rma/`).
+  - **Build.**
+
+    ```
+    Slices 6,052 / 8,150 (74.3%)   LUT functions 15,500   BRAM 18.5   DSP 17 (12 in the RM)
+    nn_coproc_u 2,565 LUT, 2,295 FF, 12 DSP   (shim 82 LUT; nn_rp 2,483 LUT, 2,139 FF)
+    WNS +13.666 ns   WHS -0.276 ns, 43 endpoints, THS -3.326 ns
+    ```
+
+  - **Hold.** All 43 failing endpoints are paths **into the core**, with 1.7-3.1 ns of
+    clock skew from the simulation clock gate:
+    - 21 from the co-processor's result register (`apu_result_o` → EX `apu_result_q`);
+    - 18 from the MBUS crossbar into instruction fetch and load data;
+    - 3 from CLINT/PLIC → `irq_q` (worst: CLINT, −0.276 ns);
+    - 1 from the core's AXI bridge.
+
+    None is inside the co-processor. The fix is step 0 (the owner's), so the numbers
+    below are **provisional until timing is closed**, although they are bit-exact.
+  - **First attempt.** It stopped at the build's lint gate: ASSIGN-2, mixed signedness
+    in the score adder (`116ef0f`).
+  - **Board.** `ae_coproc` (feature extraction on the CPU, inference = 11 × WRF2 + RUN
+    + WAIT, CPU `infer()` in the same loop for reference) gives **RESULT: PASS**. All
+    8 golden windows match RM A's expected score and recon, and the co-processor's
+    recon equals the CPU's bit for bit. INFO: shim `0x4E4E0102`, RM_ID `0x4E4E0061`,
+    CRC `0xA57A46CB`, caps `0x00080001` (8 MACs).
+
+    ```
+    per window (8 golden windows)     cycles
+    feature extraction (CPU)         103,866
+    inference, co-processor              550   (RM busy 391; the rest is 11 WRF2 + RUN + WAIT)
+    inference, CPU infer()            64,000
+    inference speed-up                116.4x
+    window: 104,416 vs 167,866        1.60x
+    ```
+
+    Feature extraction and `infer()` cost slightly more here than in `ae_opt` (103,419
+    and 63,813): a different binary, so a different code layout. The window is now
+    bounded by feature extraction, as planned; that is step 11's target.
 - 2026-09-24 — **Step 2 done** (board).
   - **Wiring.** `custom_top_wrapper.sv` gets `COPROC=1` and `coproc_*` ports.
     `rv_socket.sv` carries them, tied off for every other core. `simplyv.sv`
