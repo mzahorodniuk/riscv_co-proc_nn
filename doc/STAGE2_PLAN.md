@@ -169,7 +169,7 @@ per completed step, or per coherent sub-step.
 
 | # | Step | Gate | Status |
 |---|---|---|---|
-| R | Repository setup | `hello_world` on the board | in progress |
+| R | Repository setup | `hello_world` on the board | done |
 | 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | |
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | |
@@ -427,3 +427,15 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step R done.** A full `make xilinx` from a fresh clone (cores fetched
+  from the network) reproduces Stage 1's step-0 build exactly:
+
+  ```
+  Slices 4,802 / 8,150 (58.9%)   LUT functions 12,298 (59.1%)   FF 10,823
+  BRAM 18.5/50   DSP 5/90
+  WNS +12.305 ns   WHS -0.168 ns, 1 endpoint (the known CLINT -> irq_q path, clock gate)
+  ```
+
+  On the board: `hello_world` stops at `_exit_wfi_ok` and prints "Hello World!". `ae_opt`
+  gives feature 103,419 + inference 63,813 = **167,232 cycles/window**, bit-exact. That
+  is the Stage 1 number, measured before the step-0 clock-gate change.
