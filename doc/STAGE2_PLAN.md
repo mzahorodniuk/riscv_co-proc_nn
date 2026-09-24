@@ -171,8 +171,8 @@ per completed step, or per coherent sub-step.
 |---|---|---|---|
 | R | Repository setup | `hello_world` on the board | done |
 | 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
-| 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | |
-| 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | |
+| 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
+| 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | sim done; SoC wiring and board next |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | |
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
@@ -245,7 +245,7 @@ script exits on failure (CRC-32 precedent in `~/Simply-V`). It changes:
 | `cv32e40p_core.sv:127` | `APU = (FPU==1 \|\| COPROC==1)`; pass `COPROC`/`APU` down |
 | `cv32e40p_ex_stage.sv:330` | `if (FPU==1)` → `if (APU==1)`; `fpu_fflags_we_o` only with FPU |
 | `cv32e40p_controller.sv:1372` | `FPU &&` → `APU &&` in the jalr-dependency stall (**required**) |
-| `cv32e40p_decoder.sv:1576-1629` | custom-0 under `COPROC`: `apu_en`, `apu_lat=2'h3`, `apu_op=funct7[5:0]`, rs1/rs2 used, `regfile_alu_we`; funct3≠0, funct7[6] or rd=x0 → illegal |
+| `cv32e40p_decoder.sv:1576-1629` | custom-0 under `COPROC`: `apu_en`, `apu_lat=2'h3`, `apu_op=funct7[5:0]`, rs1/rs2 used; **`regfile_alu_we` stays 0** (as for FP ops: the APU write-back writes rd and the dispatcher tracks the hazard; setting it would forward a stale EX result); funct3≠0, funct7[6] or rd=x0 → illegal (and not dispatched) |
 
 **Wiring.**
 - `custom_top_wrapper.sv` gets APU ports and `COPROC=1`, and the IP is repackaged.
@@ -427,6 +427,40 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 2, simulation part.**
+  - **Core patch.** `assets/simplyv_coproc_apu.patch` (6 files), applied by
+    `fetch_sources.sh` after the copy.
+    - Verilator lint of the patched core: 0 errors for COPROC=0 and 1, and no warning
+      the unpatched core does not already have.
+    - Found while writing it: FP ops leave `regfile_alu_we` at 0, and so must the
+      co-processor op (otherwise the next instruction gets a forwarded stale EX value).
+      The plan's table said the opposite and is corrected.
+  - **Co-processor RTL.** `hw/xilinx/rtl/coproc/`: `nn_coproc_pkg.sv`,
+    `nn_coproc_top.sv` (shim), `rm_echo/nn_rp.sv`.
+    - Shim: `gnt` is low only in the 16 reset cycles after a timeout or recouple. While
+      decoupled, every request is answered at once, so a reconfiguration can never
+      stall the pipeline or GDB.
+  - **Integration testbench** (`hw/sim/coproc_core`, `make run [STALL=n]`):
+    `cv32e40p_top(COPROC=1)` + shim + echo RM + 64 KiB RAM. Tests:
+    - shim and RM INFO;
+    - 200 random ops with the result used immediately;
+    - a 50-op dependency chain;
+    - a load/store mix;
+    - `jalr` through rd after a short and after a 300-cycle op;
+    - rd=x0 / funct3 / funct7[6] trap as illegal;
+    - an IRQ and a debug request during a 3,000-cycle op;
+    - an RM that never answers (timeout, then recovery);
+    - decouple, and decouple while an op is in flight;
+    - the RP memory port (64 words).
+
+    Results:
+    - All pass, also with 20/50/80% random grant stalls on both memory ports (3 seeds
+      each).
+    - A dependent short op costs 8 cycles.
+    - With the `jalr` fix reverted the program jumps through a stale rd and never
+      finishes, so the fix is needed and the test catches it.
+  - **Testbench gotcha.** CV32E40P keeps only `mtvec[31:8]`, so trap entries must be
+    256-byte aligned.
 - 2026-09-24 — **Step R done.** A full `make xilinx` from a fresh clone (cores fetched
   from the network) reproduces Stage 1's step-0 build exactly:
 

@@ -58,5 +58,12 @@ for rtl_file in $(cat rtl.flist) ; do
     cp $rtl_file rtl
 done;
 
+# Simply-V co-processor: expose the APU as ports and decode custom-0 to it
+printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Apply the co-processor APU patch${NC}\n"
+if ! patch -p1 --batch --forward -d rtl < assets/simplyv_coproc_apu.patch; then
+    printf "${RED}[FETCH_SOURCES $IP_NAME] simplyv_coproc_apu.patch does not apply${NC}\n"
+    exit 1
+fi
+
 # Info
 printf "${GREEN}[FETCH_SOURCES $IP_NAME] Completed${NC}\n"
