@@ -173,7 +173,7 @@ per completed step, or per coherent sub-step.
 | 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | sim done; SoC wiring and board next |
-| 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | |
+| 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | |
 | 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
 | 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | |
@@ -427,6 +427,38 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 3 done** (simulation).
+  - **Exporter.** `sw/host/nn_rm_export.py` (run with the reference's venv) writes three
+    files per RM: `rm_<x>/nn_weights_pkg.sv`, `hw/sim/coproc_rm/vectors_<x>.txt`
+    (regenerate with `make vectors`, not committed) and
+    `ae_common/golden_rm_<x>.h`.
+    - It uses the reference's own `build()`/`int_forward()`, with C's int16 cast of
+      the last layer.
+    - It asserts: RM A equals `weights_i12.h`; 12-bit weights; multipliers in
+      [0, 2^31); the accumulator and the score fit int32; L3 fits int16 on the
+      dataset.
+  - **RM B choice.** RM B is `models/quantized/daeparam_mxfp8_e4m3.pt`: 1,333 of 1,760
+    lane-ROM codes differ from A, and all 8 golden scores differ (6,722 13,820 5,349
+    6,952 4,943 4,718 15,261 16,543 vs A's 6,454 14,384 4,578 7,270 4,673 4,829
+    15,279 18,628). `daeparam_int10.pt` was the first candidate, but it gives the
+    same score as A on golden window 2 (4,578), so a swap would be invisible there.
+    **Owner to confirm.**
+  - **RTL.** `coproc/nn_ae/nn_rp.sv`, shared by every network RM. The weights come
+    from `rm_<x>/nn_weights_pkg.sv`.
+    - Datapath: 8 output-stationary MAC lanes (ROM depth 220 per lane, 12 passes) and
+      one pipelined requantization unit that also adds the bias.
+    - Ops: WRF2/RUN/STAT/WAIT/RDO/INFO, including RUN from and to NNMEM (bus
+      address; 0 = feature registers / no store).
+  - **Unit testbench** (`hw/sim/coproc_rm`, `make NN_RM=a|b`): shim + RM through the
+    APU handshake. For both RMs, every vector passes, bit-exact:
+    - all 2,166 hop-104 windows: score, all 21 recon, latent pair;
+    - 4,096 random int16 feature vectors (clamps, ReLU and the int16 cast);
+    - the first 200 vectors again through NNMEM (source and destination);
+    - the error answers.
+  - **Checks on the checks.** A corrupted recon value and a corrupted score in the
+    vectors are both caught, in the register and in the NNMEM path.
+  - **Run length.** 398 cycles from the RUN request to the WAIT answer (391 inside the
+    RM), against 63,813 cycles for `infer()` on the CPU.
 - 2026-09-24 — **Step 2, simulation part.**
   - **Core patch.** `assets/simplyv_coproc_apu.patch` (6 files), applied by
     `fetch_sources.sh` after the copy.
