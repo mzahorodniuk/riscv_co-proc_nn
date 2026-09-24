@@ -252,6 +252,12 @@ module nn_rp
     end
   end
 
+  // |recon - feat| of the value leaving R2 (the score term)
+  logic signed [31:0] r2_diff;
+  logic        [31:0] r2_absdiff;
+  assign r2_diff    = 32'(r2_out) - 32'(feat_q[r2_o[4:0]]);
+  assign r2_absdiff = $unsigned((r2_diff < 0) ? -r2_diff : r2_diff);
+
   //////////////////////////////
   // Sequencer and write-back //
   //////////////////////////////
@@ -330,9 +336,7 @@ module nn_rp
         if (r2_dst == D_ACT) act_q[r2_buf][r2_o[4:0]] <= r2_out;
         else begin
           recon_q[r2_o[4:0]] <= r2_out;
-          score_q <= score_q + 32'((r2_out >= feat_q[r2_o[4:0]]) ?
-                                   32'(r2_out) - 32'(feat_q[r2_o[4:0]]) :
-                                   32'(feat_q[r2_o[4:0]]) - 32'(r2_out));
+          score_q <= score_q + r2_absdiff;
         end
         if (r2_latent) latent_q[r2_o[0]] <= r2_out;
       end
