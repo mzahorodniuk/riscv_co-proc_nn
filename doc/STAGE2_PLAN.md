@@ -1,0 +1,429 @@
+# Stage 2: DFX NN co-processor on the CV32E40P (Arty A7-35T)
+
+Goal: take the autoencoder's inference off the CPU. It moves onto an ISA-coupled
+co-processor on the core's APU port. The co-processor holds the network in LUTs and sits
+in a Dynamic Function eXchange (DFX) partition, so a model swap is a partial
+reconfiguration loaded over JTAG. The thesis is the infrastructure; the autoencoder (AE)
+is the workload that exercises and measures it.
+
+This file is the working plan for this repository. Update the status column and the
+"Log" section as steps complete.
+
+Stage 1 is the baseline: DDR3 + System Cache, measured and documented in the Stage 1
+repository `riscv_ddr` (local `~/simplyv_ddr`, remote `stage1` here), commit `34a045b`,
+`doc/STAGE1_RESULTS.md`. Every Stage 1 number below comes from there.
+
+---
+
+## 1. Target architecture
+
+```
+ STATIC (20 MHz, one clock)                                    RECONFIGURABLE PARTITION (Pblock)
+ UART ◄─PBUS─┐                                                  ┌───────────────────────────────┐
+ JTAG ─ dbg ─┼─► MBUS ─┬─► BRAM_0 64 KiB (code, stack)          │ nn_rp  (RM_A | RM_B | grey)   │
+ CV32E40P ───┘         └─► NNMEM (dual-port BRAM) port A        │  8 × DSP48E1 MAC lanes        │
+   │ APU (req/gnt/ops/op/rvalid/result)        port B ──────────┤  weights/bias/mult in LUT ROM │
+   └──► nn_coproc_top: shim + decoupler + RP reset ◄── cmd/rsp ─┤  requant unit, feature regs   │
+            ▲ VIO probe_out: decouple (driven from the host)    └───────────────────────────────┘
+```
+
+Decisions already taken (owner, 2026-09-24; do not reopen):
+
+- **Inference first.** Feature extraction comes later, in the same Pblock and on the same
+  RP ports, which are sized for it now.
+- **No DDR3.** The Stage 2 SoC is BRAM-only. This repository starts from plain upstream,
+  so it never had DDR3 (§5).
+- **Input.** The 8 golden windows only, in the dual-port BRAM (NNMEM). No whole-dataset
+  run in Stage 2.
+- **Reconfiguration** is done from the host over JTAG (Vivado hw_manager). No ICAP in
+  this milestone.
+- **Reconfigurable Modules (RMs).**
+  - RM_A: the current int12 network (`weights_i12.h`).
+  - RM_B: a second network of the same shape, re-exported to int12.
+  - A greybox.
+  - The MAC count is a parameter (default 8), so width RMs can be added later.
+- **Coupling through the APU**, not the EX stage. The APU's `req`/`gnt`/`rvalid`
+  handshake is what makes a clean RP boundary possible.
+- **The RP is plain RTL**, not a packaged IP. It uses no clocks, BUFGs or clock gating
+  (only clock enables). Both sides of the boundary are registered.
+- **Static shim.** It always answers the core (`gnt` tied to 1; error on timeout, while
+  decoupled, or with no RM present), so a missing, hung or reconfiguring RM can never
+  deadlock the CPU or lock out GDB.
+- **The core's simulation clock gate** is replaced with an FPGA pass-through by the owner
+  (step 0).
+
+### RP port list (fixed now)
+
+- `clk`, `rst_n`
+- `cmd_valid`, `op[6]`, `a[32]`, `b[32]`
+- `rsp_valid`, `rsp_data[32]`
+- memory port B: `en`, `we[4]`, `addr[13]`, `wdata[32]`, `rdata[32]`
+- `spare_in[32]`, `spare_out[32]`, `irq`
+
+### Instruction set
+
+- custom-0 `0x0b`, R-type, funct3 = 000, op = funct7[5:0]; funct7[6] = 1 is illegal.
+- **rd = x0 is illegal.** An in-flight APU op writing x0 would stall almost every later
+  instruction.
+- The encoding is static across RMs; an RM answers an error for ops it does not
+  implement.
+- From C: `.insn r 0x0b, 0, OP, rd, rs1, rs2`.
+
+| op | name | meaning |
+|---|---|---|
+| 0x00 | INFO rs1=sel | 0: shim magic/version/decoupled/RM-present. 1: RM_ID. 2: weight CRC. 3: capabilities |
+| 0x01 | WRF2 rs1=k, rs2={f[2k+1],f[2k]} | load two Q2.14 features (11 per window) |
+| 0x02 | RUN rs1=src, rs2=dst | start inference. src 0 = feature registers, else an NNMEM address. dst = recon output address (0 = none) |
+| 0x03 | STAT | busy/done/error, cycles of the last run |
+| 0x04 | WAIT | block until done (bounded by the shim timeout); returns the score, or <0 on error |
+| 0x05 | RDO rs1=idx | recon[0-20], latent 32-33, score 63 |
+| 0x10-0x1F | reserved | feature extraction (FCLR/FACC/FWIN/FFIN) |
+| 0x20-0x3F | RM-specific | |
+
+The input scale `AE_IN_SCALE_RECIP_Q30` is per model, so it lives inside the RM.
+
+---
+
+## 2. Facts established (verified, not assumed)
+
+### Board and toolchain
+
+Same as Stage 1: Arty A7-35T (`xc7a35ticsg324-1L`), 20,800 LUT, 50 BRAM36, 90 DSP,
+Vivado 2024.2 at `/tools/Xilinx/Vivado/2024.2`, RISC-V GCC in `/opt/riscv32/bin`, UART on
+`/dev/ttyUSB1` at 9600 baud, Verilator 5.052 at `~/.local/bin`.
+
+### DFX on this part
+
+- **DFX is available.** Vivado 2024.2 accepts `PR_FLOW 1` for `xc7a35ticsg324-1L` in an
+  on-disk project, with no licence error. (An in-memory project refuses it: "not
+  supported for Diskless project".)
+- **2 ICAPE2 sites.**
+- **Clock regions.** Each has 20 DSP sites:
+
+  | Region | Slices |
+  |---|---|
+  | X0Y0 | 1,200 |
+  | X0Y1 | 1,200 |
+  | X0Y2 | 1,800 |
+  | X1Y0 | 1,500 |
+  | X1Y1 | 1,500 |
+  | X1Y2 | 950 |
+
+  Vivado reports 120 usable DSP sites (the 50T die), against 90 in the 35T datasheet.
+  Check the Pblock's DSP sites against that limit.
+- **Utilization.** The Stage 1 design had every region 90-97% full except X1Y2 (833/950).
+  Without DDR3 the static SoC drops to about 12.3k LUT functions: Stage 1 "step 0" build,
+  12,298 LUTs, BRAM 18.5, WNS +12.305 ns, WHS -0.168 ns.
+
+### Core (cv32e40p v1.8.3)
+
+- **No CV-X-IF.** The APU is the only coprocessor hook, and with FPU=0 it is compiled out:
+  - `cv32e40p_core.sv:127` sets `APU = (FPU==1)`;
+  - `cv32e40p_ex_stage.sv:330` gates `gen_apu` on `FPU==1`;
+  - `cv32e40p_top.sv` `no_fpu_gen` ties `apu_gnt`/`rvalid`/`rdata` to 0.
+- **custom-0 is free.** With `COREV_PULP=0`, custom-0 (`0x0b`) decodes as illegal.
+- **The FPU=0 build drops the jalr stall.** It removes the rd dependency check for `jalr`
+  (`cv32e40p_controller.sv:1372`, `FPU && apu_read_dep_for_jalr_i`). The patch must
+  re-enable it for the co-processor.
+- **Long APU ops (lat = 3).**
+  - Readers and writers of rd stall.
+  - Only one lat = 3 op can be outstanding.
+  - Interrupts are taken mid-op.
+  - Every CSR instruction stalls while the APU is busy (`id_stage.sv:920`
+    `csr_apu_stall`); that includes those in handlers and debug.
+  - Holding `gnt` low would stall EX.
+  - `rvalid` is a single pulse, exactly once per accepted request.
+- **BRAM_0** is `blk_mem_gen` in AXI4 mode with no user port B. NNMEM needs its own block.
+
+### Workload
+
+- **Network.** 21→32→2→32→21, 1,472 MACs (`sw/SoC/examples/ae_common/ae_kernel.h:155-198`).
+- **Types.**
+  - Weights: int12 codes stored as int16, symmetric per output row.
+  - Biases: int32, below 2^24.
+  - Multipliers: Q30 int32, below 2^24.
+  - Accumulator: int32 (29 bits suffice).
+- **Requantization.** ReLU on the accumulator (L0 and L2), then
+  `round_half_away(acc*m >> 30)`, then clamp ±2047 (L0-L2). L3 is a truncating int16
+  cast.
+- **Input requantization.** Features by `AE_IN_SCALE_RECIP_Q30`, same rounding, clamp
+  ±2047.
+- **Score.** `Σ|recon - feat|`.
+- **Exporter.** `~/maintenance_prediction/scripts/export_weights_c.py`: `build()`,
+  `int_forward()`. The same-shape models are in `models/quantized/daeparam_*.pt`.
+- **Stage 1 references (cycles/window).**
+
+  | Configuration | Feature | Inference | Total |
+  |---|---|---|---|
+  | all-BRAM `ae_opt` | 103,419 | 63,813 | 167,232 |
+  | Stage 1 system (DDR3 + cache) | 106,203 | 70,566 | 176,769 |
+
+  Inference alone caps the end-to-end gain at about 1.6x.
+
+---
+
+## 3. Work plan
+
+Each step ends with a gate that must pass before the next starts. Make one local commit
+per completed step, or per coherent sub-step.
+
+| # | Step | Gate | Status |
+|---|---|---|---|
+| R | Repository setup | `hello_world` on the board | in progress |
+| 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
+| 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | |
+| 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | |
+| 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | |
+| 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | |
+| 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
+| 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | |
+| 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | |
+| 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | |
+| 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | |
+| 10 | `doc/STAGE2_RESULTS.md` + comparison with Stage 1 | reproducible | |
+| (11) | Feature-extraction ops in the same Pblock | separate plan | |
+
+### Step R — Repository setup
+
+- **Base.** Upstream HiSA-Team Simply-V `board/arty-a7` at `f2cca54`: the current upstream
+  head and the base of the Stage 1 work.
+- **Cherry-picks from `stage1`.**
+
+  | Commit | What |
+  |---|---|
+  | `c637ed5` | build fixes |
+  | `fbc2659` | A7-35T retarget |
+  | `f1b8022` | CDMA removal, minus its `DDR3_PLAN.md` hunk |
+
+  The tree then matches Stage 1's `f1b8022` exactly, apart from the doc.
+- **AE software** copied from `34a045b`: `ae_common` (without `ae_ddr.ld`) and `ae_opt`.
+  The DDR examples are not taken.
+- **Ignored state to restore.**
+  - `git submodule update --init sw/SoC/lib/tinyio`
+  - `make -C hw/units` (fetches the cores; needs the network)
+  - a full `make xilinx`
+- **Gate:** `hello_world` stops at `_exit_wfi_ok` and prints "Hello World!".
+
+### Step 0 — Clock gate (owner)
+
+The file is `hw/units/custom_cv32e40p/rtl/cv32e40p_sim_clock_gate.sv`, module
+`cv32e40p_clock_gate`. `cv32e40p_sleep_unit.sv:154` (`core_clock_gate_i`) instantiates it.
+The instance in `cv32e40p_top.sv:165` exists only with FPU=1.
+
+1. **Create `hw/units/custom_cv32e40p/assets/cv32e40p_fpga_clock_gate.sv`**, with the same
+   module name and ports and `assign clk_o = clk_i;`.
+2. **Swap it in during the fetch.** In `fetch_sources.sh`, after the copy loop (the cwd is
+   the unit directory), add `rm -f rtl/cv32e40p_sim_clock_gate.sv` and
+   `cp assets/cv32e40p_fpga_clock_gate.sv rtl/`.
+3. **Re-fetch:** `make -C hw/units clean_custom_cv32e40p && make -C hw/units units`.
+4. **Rebuild the core IP.** Its make rule does not depend on `rtl/`, so run
+   `make -C hw/xilinx clean_ips/custom_cv32e40p.xci`, then `make xilinx`.
+5. **Check timing.**
+   - The hold endpoints into the core are gone.
+   - clk_20 WHS ≥ 0.
+   - One BUFG fewer.
+   - No TIMING-14.
+6. **Check on the board.**
+   - `hello_world` reaches `_exit_wfi_ok`.
+   - `ae_opt` gives 167,232.
+   - Optional: `interrupts`.
+
+### Step 1 — Baseline on the clean tree
+
+`make xilinx`, `ae_opt`. This is the control for every Stage 2 number, measured on
+exactly the static SoC the co-processor is added to.
+
+### Step 2 — Core APU patch + echo co-processor
+
+**The patch.** `hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch`, applied in
+`fetch_sources.sh` after the copy loop with `patch -p1 --batch --forward -d rtl`. The
+script exits on failure (CRC-32 precedent in `~/Simply-V`). It changes:
+
+| File | Change |
+|---|---|
+| `cv32e40p_top.sv` | `parameter COPROC=0`; APU ports; a `coproc_gen` branch (pass-through, no clock gate) |
+| `cv32e40p_core.sv:127` | `APU = (FPU==1 \|\| COPROC==1)`; pass `COPROC`/`APU` down |
+| `cv32e40p_ex_stage.sv:330` | `if (FPU==1)` → `if (APU==1)`; `fpu_fflags_we_o` only with FPU |
+| `cv32e40p_controller.sv:1372` | `FPU &&` → `APU &&` in the jalr-dependency stall (**required**) |
+| `cv32e40p_decoder.sv:1576-1629` | custom-0 under `COPROC`: `apu_en`, `apu_lat=2'h3`, `apu_op=funct7[5:0]`, rs1/rs2 used, `regfile_alu_we`; funct3≠0, funct7[6] or rd=x0 → illegal |
+
+**Wiring.**
+- `custom_top_wrapper.sv` gets APU ports and `COPROC=1`, and the IP is repackaged.
+- `rv_socket.sv:175-233` carries an APU bundle, tied off for the other cores.
+- `simplyv.sv` instantiates `nn_coproc_top`.
+- New RTL goes under `hw/xilinx/rtl/coproc/` and into `add_xilinx_sources.tcl`.
+
+**Echo RM.** INFO returns its magic, and op 0x3F returns `a+b` after N cycles.
+
+**Verilator.**
+- Lint the *patched* `rtl/` (port `~/Simply-V/hw/units/custom_cv32e40p/lint.sh`).
+- Integration testbench: `cv32e40p_top(COPROC=1)` + shim + echo RM + a 1-cycle memory.
+- Tests:
+  - dependent use of rd;
+  - `jalr` through rd;
+  - rd=x0 traps;
+  - an IRQ during WAIT;
+  - a debug request during an op;
+  - `CV32E40P_ASSERT_ON`.
+
+### Step 3 — Exporter, RM RTL, unit testbench
+
+**Exporter.** `sw/host/nn_rm_export.py`, run with `~/maintenance_prediction/.venv`. It
+reuses `build()`/`int_forward()`, plus the `c_array`/`check_against_header` helpers
+from Stage 1's `sw/host/ae_ride_export.py`.
+- **Writes:**
+  - `hw/xilinx/rtl/coproc/rm_<x>/nn_weights_pkg.sv` (localparam arrays, input reciprocal,
+    RM_ID, CRC);
+  - simulation golden vectors;
+  - `golden_rm_<x>.h`.
+- **Asserts:**
+  - RM_A equals `weights_i12.h`;
+  - weights fit 12 bits;
+  - the accumulator fits int32;
+  - L3 fits int16.
+- **RM_B:** a second same-shape `.pt`, re-quantized to int12. The owner picks the source;
+  the default suggestion is `daeparam_int10.pt`.
+
+**RTL.**
+- `nn_rp.sv`: command decode, feature registers, sequencer.
+- `nn_datapath.sv`: `N_MAC` = 8 output-stationary DSP lanes, weight banks by `o mod N`,
+  a shared requant unit.
+- Weights are constant arrays with `(* rom_style="distributed" *)`. Estimate: about 220
+  MAC cycles + about 90 requant cycles per window.
+
+**Unit testbench (Verilator/C++).**
+- Golden windows, all 2,166 hop-104 feature vectors, random vectors, rounding ties.
+- Negative tests: unknown op, decouple, timeout.
+
+### Step 4 — Static co-processor on the board (first Stage 2 result)
+
+- Build without DFX, with RM_A.
+- `sw/SoC/examples/ae_coproc`: `extract_features()`, then WRF2 ×11 + RUN + WAIT. It
+  compares against `golden.h` and against the CPU's `infer()` in the same run.
+- Record: inference cycles against 63,813; total against 167,232 and 176,769;
+  utilization of the co-processor.
+
+### Step 5 — NNMEM
+
+- A new MBUS range, e.g. `NNMEM` at `0x0005_0000`, 32 KiB. It needs a peripheral class
+  and a factory entry (legal names: `config/simply_config/buses/mbus.py`).
+- `axi_bram_ctrl` on port A, and an inferred true-dual-port RAM (UG901 template) with
+  port B to the shim/RP.
+- RUN reads the features from NNMEM and writes recon there.
+
+### Step 6 — Shim hardening
+
+- The VIO gets `C_NUM_PROBE_OUT 3`; `probe_out2` is the decouple bit.
+- While decoupled:
+  - RP `cmd_valid`/`en`/`we` are forced to 0 and `rst_n` is held low;
+  - the shim answers `ERR_DECOUPLED`.
+- A timeout counter.
+
+### Steps 7-8 — Pblock and DFX build
+
+**Pblock** (`hw/xilinx/synth/constraints/nn_rp_pblock.xdc`, only with `DFX=1`):
+- one full-height stripe in one clock region, about 800-1,000 slices + 1 DSP column;
+- region taken from where step 4 placed the co-processor;
+- not over the config/ICAP/BSCAN sites;
+- `SNAPPING_MODE ON` and `RESET_AFTER_RECONFIG true` (7-series needs full clock-region
+  height);
+- sized for the later feature ops (about 3k LUT).
+
+**Project-mode DFX** behind `DFX=1` in `build_bitstream.tcl`:
+- Lint and elaboration run first; then `dfx_setup.tcl`.
+- `dfx_setup.tcl` sets `PR_FLOW 1`, creates `create_partition_def nn_pd -module nn_rp`,
+  the RMs, 3 `create_pr_configuration`s, and the child runs `impl_b`/`impl_g`.
+- `pr_verify`.
+- No ILA inside the RP.
+
+### Step 9 — Swap on the board
+
+- **Script.** `program_partial.tcl` + `make program_partial RM=<a|b|grey>`: decouple = 1
+  → program the partial → decouple = 0.
+- **Test.** OpenOCD is stopped, and the CPU keeps running while the device loop prints
+  RM_ID + score.
+- **Record:**
+  - partial sizes;
+  - JTAG load time;
+  - static vs RP area;
+  - cycles per RM.
+
+### Step 10 — Results
+
+- `doc/STAGE2_RESULTS.md`, in the form of `STAGE1_RESULTS.md`.
+- Comparison columns: all-BRAM CPU | Stage 1 system | Stage 2 RM_A/RM_B.
+- Rows:
+  - cycles/window (feature/inference split);
+  - speed-up;
+  - smallest real-time hop;
+  - area;
+  - partial size;
+  - reconfiguration time.
+
+---
+
+## 4. How to build and run
+
+```bash
+# every new shell
+source /tools/Xilinx/Vivado/2024.2/settings64.sh
+export PATH=/opt/riscv32/bin:$PATH
+cd ~/riscv_co-processor && source settings.sh embedded arty_a7_35t
+export IP_SYNTH_JOBS=4                          # 4-core machine
+
+make config                                      # regenerate from CSVs
+make xilinx                                      # units + config + IPs + bitstream
+make -C sw/SoC lib && make -C sw/SoC/examples/hello_world
+
+make -C hw/xilinx program_bitstream
+pkill -x hw_server                               # frees the JTAG cable; never pkill -f
+make -C hw/xilinx openocd_run                    # background; wait for "Listening on port 3004"
+make -C hw/xilinx gdb_run EXAMPLE=hello_world    # loads, runs to _exit_wfi_ok / _exit_wfi_error
+```
+
+Known quirks (carried over from Stage 1):
+
+- **`.bss` is not zeroed** (no `.bss` output section, no clear loop in `startup.s`).
+  Initialize every C global explicitly. Do not fix this framework bug unless it blocks
+  the work.
+- **Line endings.** The device prints `"\n\r"`.
+- **Submodule.** `sw/SoC/lib/tinyio` must be checked out:
+  `git submodule update --init sw/SoC/lib/tinyio`.
+- **`program_bitstream` hangs** at `program_hw_devices` while OpenOCD holds the cable.
+  Run `pkill -x openocd` first. If `hw_server` survives `pkill -x hw_server`, use
+  `pkill -KILL -x hw_server`. Right after killing OpenOCD it can also fail with
+  `cs_server initialization`; wait a few seconds and retry.
+- **`screen` on the UART.** The owner may keep `screen /dev/ttyUSB1 9600` attached. Do not
+  kill it; read it with `screen -S <pid> -X hardcopy <file>`.
+- **Generated HLS header.** A build rewrites
+  `hw/units/custom_hls_conv_hbus/.../xkrnl_conv_hbus_hw.h`. Revert it with
+  `git checkout -- hw/units/custom_hls_conv_hbus` and never commit it.
+- **`bram_u_1` warnings.** `simplyv.sv` always instantiates `bram_u_1`; the "BlackBox
+  bram_u_1 unconnected pin" critical warnings are harmless.
+- **AxCACHE loop.** The core's AXI bridge still has the loop that sends AxCACHE = 0000
+  (`custom_axi_from_mem`). It is harmless without a cache.
+
+---
+
+## 5. Repository rules
+
+- `origin` = `git@github.com:mzahorodniuk/riscv_co-processor.git`. **Never push**; the
+  owner pushes.
+- Other remotes:
+  - `upstream` = HiSA-Team Simply-V;
+  - `stage1` = `~/simplyv_ddr` (Stage 1, read-only reference).
+- Work on branch `main`.
+- Local commits are encouraged, one per step or coherent sub-step. Style:
+  `[area] Imperative summary`. The body explains *why* and records hardware results.
+- **No co-author, "generated by", or tool attribution lines** in commits or files.
+
+---
+
+## 6. Log
+
+- 2026-09-24 — Stage 2 planned with the owner (decisions in §1).
+  - **Repository.** New repository from upstream `board/arty-a7` `f2cca54`, plus Stage 1's
+    build fixes, A7-35T retarget and CDMA removal (tree identical to Stage 1 `f1b8022`
+    apart from the doc), plus the AE kernel and `ae_opt`.
+  - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
+    in §2.
