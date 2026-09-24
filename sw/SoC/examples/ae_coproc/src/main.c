@@ -7,6 +7,11 @@
 //   expected results (golden_rm_<x>.h, from sw/host/nn_rm_export.py). For
 //   RM A the co-processor must also equal the CPU's infer() bit for bit, and
 //   the CPU inference runs in the same loop so both costs come from one run.
+//
+//   Second pass, through NNMEM (the memory the CPU shares with the
+//   co-processor): the golden windows are copied into NNMEM, features are
+//   extracted from there, the CPU stores the 11 feature words into NNMEM, and
+//   RUN reads them over port B and writes recon + score back into NNMEM.
 
 #include "simplyv.h"
 #include <stdint.h>
@@ -38,6 +43,21 @@ static __attribute__((noinline)) uint32_t infer_coproc(void)
     NN_OP(NN_OP_WRF2, 9, pack2(9));
     NN_OP(NN_OP_WRF2, 10, pack2(10));
     NN_OP(NN_OP_RUN, 0, 0);
+    return NN_OP(NN_OP_WAIT, 0, 0);
+}
+
+// NNMEM layout (bus addresses): raw windows, then per window 11 feature
+// words and 12 result words (11 recon words + score)
+#define NNMEM_BASE    ((uintptr_t)_peripheral_NNMEM_0_start)
+#define NNMEM_RAW     ((int16_t (*)[AE_WINDOW][3])NNMEM_BASE)
+#define NNMEM_FEAT(g) ((volatile uint32_t *)(NNMEM_BASE + 0x4000 + 0x80 * (g)))
+#define NNMEM_RES(g)  ((volatile uint32_t *)(NNMEM_BASE + 0x4000 + 0x80 * (g) + 0x40))
+
+static __attribute__((noinline)) uint32_t infer_coproc_nnmem(int g)
+{
+    volatile uint32_t *f = NNMEM_FEAT(g);
+    for (int k = 0; k < 11; k++) f[k] = pack2(k);
+    NN_OP(NN_OP_RUN, (uintptr_t)NNMEM_FEAT(g), (uintptr_t)NNMEM_RES(g));
     return NN_OP(NN_OP_WAIT, 0, 0);
 }
 
@@ -101,6 +121,35 @@ int main(void)
     uint32_t fa = feat_cyc / n, ca = cop_cyc / n, ia = cpu_cyc / n;
     uint32_t stat = NN_OP(NN_OP_STAT, 0, 0);
 
+    // Second pass: data in NNMEM
+    for (int g = 0; g < AE_GOLDEN_N; g++)
+        for (int i = 0; i < AE_WINDOW; i++)
+            for (int a = 0; a < 3; a++) NNMEM_RAW[g][i][a] = ae_golden_raw[g][i][a];
+
+    uint32_t mbad = 0, mfeat_cyc = 0, mcop_cyc = 0;
+    for (int g = 0; g < AE_GOLDEN_N; g++) {
+        BARRIER(); uint32_t t0 = rd_mcycle(); BARRIER();
+        extract_features(NNMEM_RAW[g]);
+        BARRIER(); uint32_t t1 = rd_mcycle(); BARRIER();
+        uint32_t score = infer_coproc_nnmem(g);
+        BARRIER(); uint32_t t2 = rd_mcycle(); BARRIER();
+        mfeat_cyc += t1 - t0;
+        mcop_cyc  += t2 - t1;
+
+        uint32_t mism = 0;
+        volatile uint32_t *res = NNMEM_RES(g);
+        for (int i = 0; i < N_FEAT; i++) {
+            if (feat[i] != ae_golden_feat[g][i]) mism++;
+            int16_t r = (int16_t)(res[i / 2] >> (16 * (i & 1)));
+            if (r != exp_recon[g][i]) mism++;
+        }
+        if (res[11] != (uint32_t)exp_score[g]) mism++;
+        if (mism || score != (uint32_t)exp_score[g]) mbad++;
+        printf("nnmem win %d: score=%u (exp %d) mismatch=%u  feat=%u coproc=%u cyc\n\r",
+               g, score, exp_score[g], mism, t1 - t0, t2 - t1);
+    }
+    bad += mbad;
+
     printf("\n\r--- averages over %u windows ---\n\r", n);
     printf("feature extraction (CPU)  : %u cycles\n\r", fa);
     printf("inference, co-processor   : %u cycles (RM busy %u of them)\n\r", ca, (stat >> 8) & 0x7FFFFF);
@@ -109,6 +158,11 @@ int main(void)
     printf("inference speed-up        : %u.%02ux\n\r", ia / ca, (ia % ca) * 100 / ca);
     printf("window speed-up           : %u.%02ux\n\r", (fa + ia) / (fa + ca),
            ((fa + ia) % (fa + ca)) * 100 / (fa + ca));
+
+    printf("\n\r--- through NNMEM, averages over %u windows ---\n\r", n);
+    printf("feature extraction (CPU, window in NNMEM) : %u cycles\n\r", mfeat_cyc / n);
+    printf("inference (11 stores + RUN + WAIT)        : %u cycles\n\r", mcop_cyc / n);
+    printf("total per window                          : %u cycles\n\r", (mfeat_cyc + mcop_cyc) / n);
 
     printf("\n\r%s\n\r", bad == 0 ? "RESULT: PASS (bit-exact)" : "RESULT: FAIL");
     return bad == 0 ? SIMPLYV_OK : SIMPLYV_ERROR;

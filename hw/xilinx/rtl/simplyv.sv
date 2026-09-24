@@ -163,6 +163,13 @@ module simplyv (
     logic [31:0] coproc_result;
     logic        coproc_busy;
 
+    // NNMEM port B (NN co-processor side)
+    logic        nnmem_b_en;
+    logic [ 3:0] nnmem_b_we;
+    logic [12:0] nnmem_b_addr;
+    logic [31:0] nnmem_b_wdata;
+    logic [31:0] nnmem_b_rdata;
+
     // Socket interrupts
     logic [31:0] rv_socket_interrupt_line;
 
@@ -629,8 +636,8 @@ module simplyv (
     );
 
     // NN co-processor: static shim + Reconfigurable Partition (nn_rp).
-    // It shares the core's clock and reset. Decoupling (step 6) and the shared
-    // memory port (step 5) are not connected yet.
+    // It shares the core's clock and reset; its memory port is NNMEM port B.
+    // Decoupling (step 6) is not connected yet.
     nn_coproc_top nn_coproc_u (
         .clk_i        ( MBUS_clk               ),
         .rst_ni       ( MBUS_rstn & vio_resetn ),
@@ -642,11 +649,11 @@ module simplyv (
         .apu_rvalid_o ( coproc_rvalid          ),
         .apu_result_o ( coproc_result          ),
         .decouple_i   ( 1'b0                   ),
-        .mem_en_o     (                        ),
-        .mem_we_o     (                        ),
-        .mem_addr_o   (                        ),
-        .mem_wdata_o  (                        ),
-        .mem_rdata_i  ( '0                     ),
+        .mem_en_o     ( nnmem_b_en             ),
+        .mem_we_o     ( nnmem_b_we             ),
+        .mem_addr_o   ( nnmem_b_addr           ),
+        .mem_wdata_o  ( nnmem_b_wdata          ),
+        .mem_rdata_i  ( nnmem_b_rdata          ),
         .spare_i      ( '0                     ),
         .irq_o        (                        ),
         .decoupled_o  (                        )
@@ -688,6 +695,81 @@ module simplyv (
         .s_axi_rvalid   ( MBUS_to_BRAM_0_axi_rvalid   ), // output wire s_axi_rvalid
         .s_axi_rready   ( MBUS_to_BRAM_0_axi_rready   )  // input wire s_axi_rready
     );
+
+`ifdef EMBEDDED
+    // NNMEM: memory shared by the CPU (port A, AXI BRAM controller on MBUS) and
+    // the NN co-processor (port B, from nn_coproc_u)
+    logic        nnmem_a_en;
+    logic [ 3:0] nnmem_a_we;
+    logic [14:0] nnmem_a_addr;
+    logic [31:0] nnmem_a_wdata;
+    logic [31:0] nnmem_a_rdata;
+
+    xlnx_nnmem_0 nnmem_ctrl_u (
+        .s_axi_aclk     ( NNMEM_0_clk                  ),
+        .s_axi_aresetn  ( NNMEM_0_rstn                 ),
+        .s_axi_awid     ( MBUS_to_NNMEM_0_axi_awid     ),
+        .s_axi_awaddr   ( MBUS_to_NNMEM_0_axi_awaddr[14:0] ),
+        .s_axi_awlen    ( MBUS_to_NNMEM_0_axi_awlen    ),
+        .s_axi_awsize   ( MBUS_to_NNMEM_0_axi_awsize   ),
+        .s_axi_awburst  ( MBUS_to_NNMEM_0_axi_awburst  ),
+        .s_axi_awlock   ( MBUS_to_NNMEM_0_axi_awlock   ),
+        .s_axi_awcache  ( MBUS_to_NNMEM_0_axi_awcache  ),
+        .s_axi_awprot   ( MBUS_to_NNMEM_0_axi_awprot   ),
+        .s_axi_awvalid  ( MBUS_to_NNMEM_0_axi_awvalid  ),
+        .s_axi_awready  ( MBUS_to_NNMEM_0_axi_awready  ),
+        .s_axi_wdata    ( MBUS_to_NNMEM_0_axi_wdata    ),
+        .s_axi_wstrb    ( MBUS_to_NNMEM_0_axi_wstrb    ),
+        .s_axi_wlast    ( MBUS_to_NNMEM_0_axi_wlast    ),
+        .s_axi_wvalid   ( MBUS_to_NNMEM_0_axi_wvalid   ),
+        .s_axi_wready   ( MBUS_to_NNMEM_0_axi_wready   ),
+        .s_axi_bid      ( MBUS_to_NNMEM_0_axi_bid      ),
+        .s_axi_bresp    ( MBUS_to_NNMEM_0_axi_bresp    ),
+        .s_axi_bvalid   ( MBUS_to_NNMEM_0_axi_bvalid   ),
+        .s_axi_bready   ( MBUS_to_NNMEM_0_axi_bready   ),
+        .s_axi_arid     ( MBUS_to_NNMEM_0_axi_arid     ),
+        .s_axi_araddr   ( MBUS_to_NNMEM_0_axi_araddr[14:0] ),
+        .s_axi_arlen    ( MBUS_to_NNMEM_0_axi_arlen    ),
+        .s_axi_arsize   ( MBUS_to_NNMEM_0_axi_arsize   ),
+        .s_axi_arburst  ( MBUS_to_NNMEM_0_axi_arburst  ),
+        .s_axi_arlock   ( MBUS_to_NNMEM_0_axi_arlock   ),
+        .s_axi_arcache  ( MBUS_to_NNMEM_0_axi_arcache  ),
+        .s_axi_arprot   ( MBUS_to_NNMEM_0_axi_arprot   ),
+        .s_axi_arvalid  ( MBUS_to_NNMEM_0_axi_arvalid  ),
+        .s_axi_arready  ( MBUS_to_NNMEM_0_axi_arready  ),
+        .s_axi_rid      ( MBUS_to_NNMEM_0_axi_rid      ),
+        .s_axi_rdata    ( MBUS_to_NNMEM_0_axi_rdata    ),
+        .s_axi_rresp    ( MBUS_to_NNMEM_0_axi_rresp    ),
+        .s_axi_rlast    ( MBUS_to_NNMEM_0_axi_rlast    ),
+        .s_axi_rvalid   ( MBUS_to_NNMEM_0_axi_rvalid   ),
+        .s_axi_rready   ( MBUS_to_NNMEM_0_axi_rready   ),
+        .bram_rst_a     (                              ),
+        .bram_clk_a     (                              ),
+        .bram_en_a      ( nnmem_a_en                   ),
+        .bram_we_a      ( nnmem_a_we                   ),
+        .bram_addr_a    ( nnmem_a_addr                 ),
+        .bram_wrdata_a  ( nnmem_a_wdata                ),
+        .bram_rddata_a  ( nnmem_a_rdata                )
+    );
+
+    nn_mem_tdp #(
+        .DEPTH ( 8192 )
+    ) nnmem_u (
+        .clk_i     ( NNMEM_0_clk        ),
+        .a_en_i    ( nnmem_a_en         ),
+        .a_we_i    ( nnmem_a_we         ),
+        .a_addr_i  ( nnmem_a_addr[14:2] ),
+        .a_wdata_i ( nnmem_a_wdata      ),
+        .a_rdata_o ( nnmem_a_rdata      ),
+        .b_en_i    ( nnmem_b_en         ),
+        .b_we_i    ( nnmem_b_we         ),
+        .b_addr_i  ( nnmem_b_addr       ),
+        .b_wdata_i ( nnmem_b_wdata      ),
+        .b_rdata_o ( nnmem_b_rdata      )
+    );
+`else
+    assign nnmem_b_rdata = '0;
+`endif
 
 	// Main memory
     xlnx_bram_1 bram_u_1 (

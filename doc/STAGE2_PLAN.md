@@ -175,7 +175,7 @@ per completed step, or per coherent sub-step.
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | done |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
 | 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing not closed: hold, clock gate) |
-| 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | |
+| 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | done (timing not closed: hold, clock gate) |
 | 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | |
 | 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | |
 | 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | |
@@ -427,6 +427,42 @@ Known quirks (carried over from Stage 1):
     apart from the doc), plus the AE kernel and `ae_opt`.
   - **Probed:** DFX is accepted on the part; clock-region resources and Stage 1 fill are
     in §2.
+- 2026-09-24 — **Step 5 done** (board; kept in `hw/xilinx/build_step5_nnmem/`, RM A).
+  - **Config.** `NNMEM_0` is a 32 KiB MBUS range at `0x0005_0000` (`config_mbus.csv`),
+    handled by the new `peripherals/nnmem.py`:
+    - registered in the factory, and a legal MBUS name on embedded only;
+    - main clock domain;
+    - `config_ip()` writes the depth into `ips/embedded/xlnx_nnmem_0/config.tcl`.
+
+    `make config` adds the crossbar port (MBUS 4 SI / 6 MI), the `NNMEM_0` linker
+    region and `_peripheral_NNMEM_0_*`.
+  - **RTL.** Port A: `xlnx_nnmem_0` (`axi_bram_ctrl`, AXI4, single BRAM port, external
+    memory). Storage: `coproc/nn_mem_tdp.sv` (inferred true dual-port RAM, byte
+    enables, read-first). Port B: `nn_coproc_u`. Under `` `ifdef EMBEDDED `` in
+    `simplyv.sv`.
+  - **Build.**
+
+    ```
+    Slices 6,457 (79.2%)   LUT functions 16,199   BRAM 26.5 (NNMEM 8 RAMB36)   DSP 17
+    nnmem_ctrl_u 279 LUT, nn_coproc_u 2,746 LUT / 2,430 FF / 12 DSP
+    WNS +13.989 ns   WHS -0.057 ns, 5 endpoints (all into the core, clock gate)
+    ```
+
+  - **Board.** `ae_coproc` gives RESULT: PASS, bit-exact in both passes. The NNMEM
+    pass: the golden windows are copied into NNMEM; features are extracted from there;
+    the CPU stores the 11 feature words into NNMEM; RUN reads them over port B and
+    writes recon + score back into NNMEM, and the CPU checks all of them.
+
+    ```
+    per window               via registers (WRF2)     via NNMEM
+    feature extraction       103,854 (BRAM_0)         105,013 (window in NNMEM)
+    inference                    555                    1,035 (11 stores + RUN + WAIT)
+    total                    104,409                  106,048
+    ```
+
+    For inference alone the register path is cheaper: 11 bus stores cost more than
+    11 co-processor instructions, and the RM adds load/store phases. NNMEM pays off
+    once the co-processor reads the raw window itself (step 11).
 - 2026-09-24 — **Step 4 done: first Stage 2 result** (RM A built into the static
   design, `NN_RM=a`, kept in `hw/xilinx/build_step4_rma/`).
   - **Build.**

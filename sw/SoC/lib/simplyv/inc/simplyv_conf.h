@@ -22,6 +22,8 @@
 #define _peripheral_TIM_1_end    (0x0000000000020640u)
 #define _peripheral_CLINT_start  (0x0000000000030000u)
 #define _peripheral_CLINT_end    (0x0000000000040000u)
+#define _peripheral_NNMEM_0_start  (0x0000000000050000u)
+#define _peripheral_NNMEM_0_end    (0x0000000000058000u)
 #define _peripheral_PLIC_start  (0x0000000004000000u)
 #define _peripheral_PLIC_end    (0x0000000008000000u)
 
@@ -36,6 +38,7 @@
 #define TIM_0_FREQ_MHz (10u)
 #define TIM_1_FREQ_MHz (10u)
 #define CLINT_FREQ_MHz (20u)
+#define NNMEM_0_FREQ_MHz (20u)
 #define PLIC_FREQ_MHz (20u)
 
 // Enabled devices, sorted alphabetically

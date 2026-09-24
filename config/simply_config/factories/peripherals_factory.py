@@ -13,6 +13,7 @@ from peripherals.gpioin import GPIO_in
 from peripherals.gpioout import GPIO_out
 from peripherals.ddr4 import DDR4
 from peripherals.bram import Bram
+from peripherals.nnmem import NNMem
 from peripherals.debug_module import Debug_Module
 from peripherals.hls import HLS
 from peripherals.plic import PLIC
@@ -39,6 +40,7 @@ class Peripherals_Factory(Factory):
 			"GPIOIN":     GPIO_in,
 			"UART":       Uart,
 			"BRAM":       Bram,
+			"NNMEM":      NNMem,
 			"DMMEM":      Debug_Module,
 			"PLIC":       PLIC,
 			"HLSCONTROL": HLS,

@@ -24,6 +24,7 @@ from templates.clocks_template import Clocks_Template
 from templates.ld_template import Ld_Template
 from peripherals.ddr4 import DDR4
 from peripherals.bram import Bram
+from peripherals.nnmem import NNMem
 from templates.bus_interconnect_template import Bus_Interconnect_Template
 from pathlib import Path
 from factories.buses_factory import Buses_Factory
@@ -269,3 +270,7 @@ class SimplyV(metaclass=Singleton):
 			# UART
 			if isinstance(p, Uart):
 			 	p.config_ip(paths[2])
+			# NNMEM (embedded IP, same root as the UART)
+			if isinstance(p, NNMem):
+				xlen_bytes = int(self.XLEN / 8)
+				p.config_ip(paths[2], xlen_bytes=xlen_bytes)

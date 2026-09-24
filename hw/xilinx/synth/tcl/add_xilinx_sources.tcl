@@ -19,6 +19,7 @@ set src_file_list [ list \
     $::env(XILINX_ROOT)/rtl/coproc/nn_coproc_pkg.sv                               \
     {*}$nn_rm_files                                                               \
     $::env(XILINX_ROOT)/rtl/coproc/nn_coproc_top.sv                               \
+    $::env(XILINX_ROOT)/rtl/coproc/nn_mem_tdp.sv                                  \
     $::env(XILINX_ROOT)/rtl/headers/simplyv_axi.svh                               \
     $::env(XILINX_ROOT)/rtl/headers/simplyv_pcie.svh                              \
     $::env(XILINX_ROOT)/rtl/headers/simplyv_ddr4.svh                              \
