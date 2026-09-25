@@ -58,6 +58,12 @@ for rtl_file in $(cat rtl.flist) ; do
     cp $rtl_file rtl
 done;
 
+# Swap the sim-only clock gate (forbidden for synthesis by its own header)
+# for an FPGA pass-through
+printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Swap in the FPGA clock gate${NC}\n"
+rm -f rtl/cv32e40p_sim_clock_gate.sv
+cp assets/cv32e40p_fpga_clock_gate.sv rtl/
+
 # Simply-V co-processor: expose the APU as ports and decode custom-0 to it
 printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Apply the co-processor APU patch${NC}\n"
 if ! patch -p1 --batch --forward -d rtl < assets/simplyv_coproc_apu.patch; then

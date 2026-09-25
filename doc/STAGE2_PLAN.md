@@ -204,9 +204,9 @@ per completed step, or per coherent sub-step.
   - a full `make xilinx`
 - **Gate:** `hello_world` stops at `_exit_wfi_ok` and prints "Hello World!".
 
-### Step 0 — Clock gate (owner)
+### Step 0 — Clock gate (owner) — done 2026-09-25
 
-The file is `hw/units/custom_cv32e40p/rtl/cv32e40p_sim_clock_gate.sv`, module
+The file was `hw/units/custom_cv32e40p/rtl/cv32e40p_sim_clock_gate.sv`, module
 `cv32e40p_clock_gate`. `cv32e40p_sleep_unit.sv:154` (`core_clock_gate_i`) instantiates it.
 The instance in `cv32e40p_top.sv:165` exists only with FPU=1.
 
@@ -227,6 +227,10 @@ The instance in `cv32e40p_top.sv:165` exists only with FPU=1.
    - `hello_world` reaches `_exit_wfi_ok`.
    - `ae_opt` gives 167,232.
    - Optional: `interrupts`.
+
+Results in the Log (2026-09-25). The owner had decided on 2026-09-24 not to do
+this for the DDR3 (Stage 1) side, then reversed that and had it done here and
+in `~/simplyv_ddr`.
 
 ### Step 1 — Baseline on the clean tree
 
@@ -695,3 +699,22 @@ Known quirks (carried over from Stage 1):
   On the board: `hello_world` stops at `_exit_wfi_ok` and prints "Hello World!". `ae_opt`
   gives feature 103,419 + inference 63,813 = **167,232 cycles/window**, bit-exact. That
   is the Stage 1 number, measured before the step-0 clock-gate change.
+- 2026-09-25 — **Step 0 done: clock gate fixed**, same day as `simplyv_ddr`'s (the
+  owner reversed the 2026-09-24 "not now" decision for both). Same change as there:
+  `cv32e40p_sim_clock_gate.sv` swapped for a pass-through
+  `assets/cv32e40p_fpga_clock_gate.sv` by `fetch_sources.sh`, core IP and full
+  bitstream rebuilt (`clean_ips/custom_cv32e40p.xci` + `make xilinx`), on top of the
+  current tree (NN co-processor + DFX already integrated, so not a Stage-1-clean
+  comparison):
+
+  ```
+  Slices 5,329 / 8,150 (65.4%)   LUTs 13,691 (65.8%)   FF 11,659
+  BRAM 26.5/50   DSP 5/90   BUFGCTRL 7
+  WNS +15.279 ns   WHS -0.168 ns -> +0.025 ns, 0 failing endpoints
+  No TIMING-14 in the DRC/methodology reports.
+  ```
+
+  On the board: `hello_world` reaches `_exit_wfi_ok` and prints "Hello World!";
+  `ae_opt` still gives 167,232 cycles/window, bit-exact — unchanged from the
+  pre-fix Step R number, as expected (the fix only removes clock-tree logic, it
+  doesn't touch the pipeline).
