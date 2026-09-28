@@ -92,6 +92,11 @@ Same as Stage 1: Arty A7-35T (`xc7a35ticsg324-1L`), 20,800 LUT, 50 BRAM36, 90 DS
 Vivado 2024.2 at `/tools/Xilinx/Vivado/2024.2`, RISC-V GCC in `/opt/riscv32/bin`, UART on
 `/dev/ttyUSB1` at 9600 baud, Verilator 5.052 at `~/.local/bin`.
 
+A Nexys A7-100T is also plugged in. `settings.sh` pins each board's USB serial
+(`XILINX_JTAG_SERIAL`: Arty `210319754174`, Nexys A7-100T `210292B065FF`), so
+Vivado and OpenOCD reach the board named by `source settings.sh` whatever the
+plug order. Use `$XILINX_UART_DEV` instead of `/dev/ttyUSBn`.
+
 ### DFX on this part
 
 - **DFX is available.** Vivado 2024.2 accepts `PR_FLOW 1` for `xc7a35ticsg324-1L` in an
@@ -393,6 +398,9 @@ Known quirks (carried over from Stage 1):
 - **Line endings.** The device prints `"\n\r"`.
 - **Submodule.** `sw/SoC/lib/tinyio` must be checked out:
   `git submodule update --init sw/SoC/lib/tinyio`.
+- **Two boards.** To run OpenOCD on both at once, give the second one its own port:
+  `make -C hw/xilinx openocd_run GDB_PORT=3014` and `gdb_run GDB_PORT=3014`.
+  `pkill -x openocd` stops both boards' OpenOCDs; `kill <pid>` stops one.
 - **`program_bitstream` hangs** at `program_hw_devices` while OpenOCD holds the cable.
   Run `pkill -x openocd` first. If `hw_server` survives `pkill -x hw_server`, use
   `pkill -KILL -x hw_server`. Right after killing OpenOCD it can also fail with
@@ -718,3 +726,11 @@ Known quirks (carried over from Stage 1):
   `ae_opt` still gives 167,232 cycles/window, bit-exact — unchanged from the
   pre-fix Step R number, as expected (the fix only removes clock-tree logic, it
   doesn't touch the pipeline).
+- 2026-09-28 — **Board selection by USB serial**, same change as
+  `simplyv_ddr` (its `doc/DDR3_PLAN.md` Log has the details and checks). A
+  Nexys A7-100T sits next to the Arty for remote work. Both enumerate as
+  "Digilent USB Device", and the old `xilinx_tcf/Digilent/*` index 0 plus
+  OpenOCD's description-only match picked whichever board came first.
+  `settings.sh` now sets `XILINX_JTAG_SERIAL` per board. `open_hw_manager.tcl`
+  (used by `program_bitstream`, `program_partial` and the VIO targets) and
+  `openocd.cfg` use it, and `GDB_PORT` selects OpenOCD's GDB port.

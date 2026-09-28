@@ -57,6 +57,12 @@ SIMPLYV_PROFILE=$1
 BOARD_CONFIG=$2
 CONFIG_SYSTEM=${CONFIG_ROOT}/configs/common/config_system.csv
 
+# USB serial of the board's Digilent JTAG/UART bridge (lab bench values), so
+# Vivado and OpenOCD reach the right board when several are plugged in.
+# Empty means "first Digilent cable found". List them with
+# ls /dev/serial/by-id/
+export XILINX_JTAG_SERIAL=
+
 if [[ ${SIMPLYV_PROFILE} == "hpc" ]]; then
 
     export SIMPLYV_PROFILE=hpc
@@ -88,9 +94,6 @@ else # Default
     # Set profile
     export SIMPLYV_PROFILE=embedded
 
-    # Use wildcard instead device specific part number
-    export XILINX_HW_SERVER_FPGA_PATH=xilinx_tcf/Digilent/*
-
     if [[ ${BOARD_CONFIG} == "nexys_a7_50t" ]]; then
         # Nexys A7-50t
         export XILINX_PART_NUMBER=xc7a50ticsg324-1L
@@ -104,13 +107,24 @@ else # Default
         export XILINX_BOARD_PART=digilentinc.com:arty-a7-35:part0:1.1
         export XILINX_HW_DEVICE=xc7a35t_0
         export BOARD=Arty-A7-35T-Master
-        
+        export XILINX_JTAG_SERIAL=210319754174
+
     else # Default
         # Nexsys A7-100T
         export XILINX_PART_NUMBER=xc7a100tcsg324-1
         export XILINX_BOARD_PART=digilentinc.com:nexys-a7-100t:part0:1.0
         export XILINX_HW_DEVICE=xc7a100t_0
         export BOARD=Nexys-A7-100T-Master
+        export XILINX_JTAG_SERIAL=210292B065FF
+    fi
+
+    # hw_server names Digilent targets <serial><channel letter>
+    export XILINX_HW_SERVER_FPGA_PATH=xilinx_tcf/Digilent/${XILINX_JTAG_SERIAL}*
+    # Stable UART path; /dev/ttyUSBn numbering depends on plug order
+    if [[ -n ${XILINX_JTAG_SERIAL} ]]; then
+        export XILINX_UART_DEV=/dev/serial/by-id/usb-Digilent_Digilent_USB_Device_${XILINX_JTAG_SERIAL}-if01-port0
+    else
+        export XILINX_UART_DEV=
     fi
 
     # Change default MAIN_CLOCK_DOMAIN
@@ -152,6 +166,8 @@ echo "[INFO] BOARD                 = $BOARD"
 echo "[INFO] XILINX_PART_NUMBER    = $XILINX_PART_NUMBER"
 echo "[INFO] XILINX_BOARD_PART     = $XILINX_BOARD_PART"
 echo "[INFO] XILINX_HW_DEVICE      = $XILINX_HW_DEVICE"
+echo "[INFO] XILINX_JTAG_SERIAL    = $XILINX_JTAG_SERIAL"
+echo "[INFO] XILINX_UART_DEV       = $XILINX_UART_DEV"
 echo "[INFO] XILINX_VIVADO_VERSION = $XILINX_VIVADO_VERSION"
 
 
