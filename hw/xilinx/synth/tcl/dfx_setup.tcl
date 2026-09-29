@@ -4,13 +4,14 @@
 #              after lint and RTL elaboration, with the first RM of NN_RMS in
 #              sources_1 (add_xilinx_sources.tcl added it as NN_RM).
 #
-#              Reconfigurable Modules: every RM in NN_RMS (default "a b"), plus a
+#              Reconfigurable Modules: every RM in NN_RMS (default "a b c"), plus a
 #              greybox. The first RM is implemented with the static design in
 #              impl_1; the others and the greybox are child runs impl_<rm> and
 #              impl_grey, which reuse impl_1's static routing. Each run writes a
 #              full bitstream and a partial one for the RP.
 # Env:
-#    NN_RMS   RMs to build (hw/xilinx/rtl/coproc/rm_<rm>)
+#    NN_RMS   RMs to build (hw/xilinx/rtl/coproc/rm_<rm>), default "a b c"
+#    XILINX_PART_NUMBER   picks the floorplan
 
 set rp_cell   nn_coproc_u/nn_rp_u
 set coproc    $::env(XILINX_ROOT)/rtl/coproc
@@ -49,8 +50,15 @@ foreach cfg [concat [lrange $rm_list 1 end] grey] {
 }
 set ::dfx_rm_synth_runs [lmap rm $rm_list {string cat rm_${rm}_synth_1}]
 
-# Floorplan
-add_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock.xdc
+# Floorplan: nn_rp_pblock_<device>.xdc if there is one for this part
+# (e.g. xc7a100t), otherwise nn_rp_pblock.xdc (the Arty's XC7A35T)
+set pblock_xdc $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock.xdc
+if { [regexp {^(xc7[a-z]\d+t)} $::env(XILINX_PART_NUMBER) -> device] } {
+    set dev_xdc $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock_${device}.xdc
+    if { [file exists $dev_xdc] } { set pblock_xdc $dev_xdc }
+}
+add_files -fileset constrs_1 -norecurse $pblock_xdc
+puts "\[DFX\] floorplan $pblock_xdc"
 
 puts "\[DFX\] RP $rp_cell, RMs $rm_list + greybox"
 puts "\[DFX\] synthesis runs: synth_1 $::dfx_rm_synth_runs"

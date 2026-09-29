@@ -19,5 +19,8 @@ for r in $runs/impl_*; do
 done
 cp $runs/impl_1/simplyv.ltx $dest/simplyv.ltx 2>/dev/null || true
 cp $runs/impl_1/simplyv_utilization_placed.rpt $dest/ 2>/dev/null || true
-vivado -mode batch -nojournal -nolog -source scripts/utils/report_runs.tcl -tclargs $runs $dest > $dest/report_runs.log 2>&1
+# Vivado leaves hd_visual/ in its working directory: run it in <dest>
+rr=$(realpath scripts/utils/report_runs.tcl); ar=$(realpath $runs)
+(cd $dest && vivado -mode batch -nojournal -nolog -source $rr -tclargs $ar . > report_runs.log 2>&1)
+rm -rf $dest/hd_visual
 ls -R $dest | head -40
