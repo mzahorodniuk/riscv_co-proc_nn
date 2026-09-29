@@ -175,7 +175,7 @@ per completed step, or per coherent sub-step.
 | # | Step | Gate | Status |
 |---|---|---|---|
 | R | Repository setup | `hello_world` on the board | done |
-| 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | |
+| 0 | Clock gate → pass-through (**owner**) | no TIMING-14; clk_20 WHS ≥ 0; `hello_world`, `ae_opt` 167,232 | done |
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | done |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
@@ -185,8 +185,16 @@ per completed step, or per coherent sub-step.
 | 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | merged into 8 (the DFX build checks the fit) |
 | 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | done |
 | 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | done (timing not closed: hold, clock gate) |
-| 10 | `doc/STAGE2_RESULTS.md` + comparison with Stage 1 | reproducible | |
+| 9b | Re-run 4/5/9 on the step-0 core (DFX build) | WHS ≥ 0 in impl_1/b/grey; `pr_verify`; `ae_coproc` PASS; swap bad = 0 | |
+| 12 | AXI front-end (NNCTL) + arbiter, for cores without the APU | APU and AXI paths bit-exact on CV32E40P; `ae_coproc_axi` PASS on Ibex (same RP, no core patch) | |
+| 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | |
+| 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | |
+| 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | |
 | (11) | Feature-extraction ops in the same Pblock | separate plan | |
+
+Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
+step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
+confirm") is left to the evaluation stage after Stage 2.
 
 ### Step R — Repository setup
 
@@ -357,7 +365,69 @@ from Stage 1's `sw/host/ae_ride_export.py`.
   - static vs RP area;
   - cycles per RM.
 
-### Step 10 — Results
+### Step 9b — Re-check after the clock-gate fix
+
+Steps 4, 5 and 9 closed functionally but not in timing (hold into the core through
+the simulation clock gate). Step 0 removed that gate, but was only checked on the
+echo-RM build. Rebuild `DFX=1 NN_RMS="a b"`, check WHS ≥ 0 in all three runs and
+`pr_verify`, then repeat `ae_coproc` and the `coproc_loop` swap on the board.
+
+### Step 12 — AXI front-end (NNCTL)
+
+The APU path needs the CV32E40P patch. Every other core (Ibex, PicoRV32,
+MicroBlaze-V, CVA6) reaches the co-processor over the bus instead.
+
+- **`coproc/nn_coproc_axi.sv`**: an AXI4 slave on MBUS (`NNCTL_0`, 4 KiB at
+  `0x0006_0000`) that turns bus accesses into shim requests. Register map (words):
+
+  | offset | access | meaning |
+  |---|---|---|
+  | 0x000 | RW | ARG_A |
+  | 0x004 | RW | ARG_B |
+  | 0x008 | R | RESULT of the last write-issued op |
+  | 0x00C | R | STATUS: {in flight, ...} |
+  | 0x100 + 4·op | R | issue `op(ARG_A, ARG_B)`; the read returns the result |
+  | 0x200 + 4·op | W | issue `op(ARG_A, wdata)`; the write response comes after the answer; result in RESULT |
+
+  Every access is answered in bounded time: the shim's timeout bounds each op.
+- **`coproc/nn_coproc_arb.sv`**: two requesters (core APU, NNCTL) share the shim, one
+  op in flight, round robin. The RP and its ports do not change, so every RM and
+  partial works unchanged.
+- **Software.** `nn_coproc.h` gets an AXI back-end with the same calls. `ae_coproc_axi`
+  runs the golden windows through NNCTL.
+- **Other core.** Build with `CORE_SELECTOR=CORE_IBEX` (APU tied off in `rv_socket`),
+  and run `ae_coproc_axi` there.
+- **Record:** cycles per op and per inference, APU vs AXI; area of NNCTL.
+
+### Step 13 — RM C: another network shape
+
+Shows that the RP holds networks of different shapes, not only different weights.
+
+- **Model.** `sw/host/nn_train_arch.py` trains `nn_arch.DAEArch(21-24-12-3-12-24-21)`:
+  6 layers, a 3-wide latent. Same data and recipe as the reference's DAEParam. The
+  exporter quantizes it with the reference's rules (int12 per-row weights, Q30
+  multipliers, calibrated activation scales).
+- **RTL.** `nn_ae/nn_rp.sv` takes the depth, the widths, the latent layer and its
+  width from `nn_weights_pkg`; RM A and B keep their exact behavior. RDO 32..32+N_LAT-1
+  is the latent. INFO 4 describes the network shape.
+- **Gate.** RM C bit-exact in the unit testbench (dataset + random vectors). DFX
+  `NN_RMS="a b c"`: A → C → B → grey → A on the board, bad = 0.
+
+### Step 14 — Nexys A7-100T
+
+Stage 2 needs no DDR3, so the Nexys A7-100T (`xc7a100tcsg324-1`, 63,400 LUT,
+135 BRAM36, 240 DSP) can run it too, with room for wider RMs and step 11.
+
+- A separate worktree (IPs are per part), `source settings.sh embedded nexys_a7_100t`.
+- A per-part Pblock file: the 100T's clock regions differ.
+- DFX build, then the `coproc_loop` swap test on the Nexys. Record area and timing
+  next to the Arty.
+
+### Step 10 — Evaluation and results
+
+Runs last (after 12-14). Questions first; then each question gets one test and one
+number, table or plot. The questions, the tests and the results are in
+`doc/STAGE2_RESULTS.md`, with its figures in `doc/figures/`.
 
 - `doc/STAGE2_RESULTS.md`, in the form of `STAGE1_RESULTS.md`.
 - Comparison columns: all-BRAM CPU | Stage 1 system | Stage 2 RM_A/RM_B.
