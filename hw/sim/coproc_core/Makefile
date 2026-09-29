@@ -3,6 +3,7 @@
 #
 #   make            build and run (NN_RM=echo, no stalls)
 #   make run STALL=30  random grant stalls on both memory ports (percent)
+#   make run AXI=20    background NNCTL (AXI) traffic sharing the shim (percent)
 #   make lint       lint the patched core and the co-processor RTL
 #
 # The core is taken from the pristine upstream clone that fetch_sources.sh leaves
@@ -19,13 +20,15 @@ BUILD     := build
 
 NN_RM     ?= echo
 STALL     ?= 0
+AXI       ?= 0
 VERILATOR ?= verilator
 RV_PREFIX ?= riscv32-unknown-elf-
 
 CORE_INC  := $(UNIT)/cv32e40p/rtl/vendor/pulp_platform_common_cells/include
 PATCH     := $(UNIT)/assets/simplyv_coproc_apu.patch
 
-COPROC_SRC := $(COPROC)/nn_coproc_pkg.sv $(COPROC)/rm_$(NN_RM)/nn_rp.sv $(COPROC)/nn_coproc_top.sv
+COPROC_SRC := $(COPROC)/nn_coproc_pkg.sv $(COPROC)/rm_$(NN_RM)/nn_rp.sv $(COPROC)/nn_coproc_top.sv \
+              $(COPROC)/nn_coproc_axi.sv $(COPROC)/nn_coproc_arb.sv
 TB_SRC     := tb_top.sv
 
 FW_SRC := fw/crt0.S fw/main.c
@@ -64,10 +67,10 @@ $(SIM): $(BUILD)/core.flist $(COPROC_SRC) $(TB_SRC)
 		> $(BUILD)/verilator_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(NN_RM).log; false)
 
 run: $(SIM) $(FW_HEX)
-	$(SIM) +firmware=$(FW_HEX) +stall=$(STALL)
+	$(SIM) +firmware=$(FW_HEX) +stall=$(STALL) +axi=$(AXI)
 
 lint: $(BUILD)/core.flist
-	$(VERILATOR) --lint-only -Wall -Wno-fatal --top-module nn_coproc_top $(COPROC_SRC) 2>&1 | grep -E '^%(Error|Warning)' || true
+	$(VERILATOR) --lint-only -Wall -Wno-fatal --top-module nn_coproc_top $(filter-out %axi.sv %arb.sv,$(COPROC_SRC)) 2>&1 | grep -E '^%(Error|Warning)' || true
 
 clean:
 	rm -rf $(BUILD)

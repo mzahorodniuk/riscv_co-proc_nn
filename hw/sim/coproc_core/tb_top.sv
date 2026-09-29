@@ -9,6 +9,9 @@
 //                +0x1C DECOUPLE  write: decouple_i of the shim
 //                +0x20 CYCLES    read: cycle counter
 //              Plusargs: +stall=<0..100> random grant stall percentage on both ports.
+//                        +axi=<0..100> background NNCTL traffic from an AXI master
+//                        model (percentage of idle cycles that start an access),
+//                        sharing the shim with the core through nn_coproc_arb.
 
 module tb_top;
 
@@ -106,19 +109,104 @@ module tb_top;
   logic [NN_MEM_AW-1:0] nm_addr;
   logic [         31:0] nm_wdata, nm_rdata;
 
+  // Core APU (port 0) and NNCTL (port 1) share the shim, as in simplyv.sv
+  logic        sh_req, sh_gnt, sh_rvalid;
+  logic [ 5:0] sh_op;
+  logic [31:0] sh_a, sh_b, sh_result;
+  logic        nc_req, nc_gnt, nc_rvalid;
+  logic [ 5:0] nc_op;
+  logic [31:0] nc_a, nc_b;
+
+  // AXI4 master model -> NNCTL
+  logic [4:0]  awid = '0, arid = '0, bid, rid;
+  logic [11:0] awaddr = '0, araddr = '0;
+  logic [7:0]  awlen = '0, arlen = '0;
+  logic [1:0]  awburst = 2'b01, arburst = 2'b01, bresp, rresp;
+  logic        awvalid = 1'b0, awready, wvalid = 1'b0, wready, bvalid, bready = 1'b0;
+  logic        arvalid = 1'b0, arready, rvalid_ax, rready = 1'b0, rlast;
+  logic [31:0] wdata = '0, rdata;
+  logic [3:0]  wstrb = 4'hF;
+
+  nn_coproc_axi #(
+      .ID_W  (5),
+      .ADDR_W(12)
+  ) nnctl_u (
+      .clk_i        (clk),
+      .rst_ni       (rst_n),
+      .cp_rst_ni    (rst_n),
+      .s_axi_awid   (awid),
+      .s_axi_awaddr (awaddr),
+      .s_axi_awlen  (awlen),
+      .s_axi_awburst(awburst),
+      .s_axi_awvalid(awvalid),
+      .s_axi_awready(awready),
+      .s_axi_wdata  (wdata),
+      .s_axi_wstrb  (wstrb),
+      .s_axi_wvalid (wvalid),
+      .s_axi_wready (wready),
+      .s_axi_bid    (bid),
+      .s_axi_bresp  (bresp),
+      .s_axi_bvalid (bvalid),
+      .s_axi_bready (bready),
+      .s_axi_arid   (arid),
+      .s_axi_araddr (araddr),
+      .s_axi_arlen  (arlen),
+      .s_axi_arburst(arburst),
+      .s_axi_arvalid(arvalid),
+      .s_axi_arready(arready),
+      .s_axi_rid    (rid),
+      .s_axi_rdata  (rdata),
+      .s_axi_rresp  (rresp),
+      .s_axi_rlast  (rlast),
+      .s_axi_rvalid (rvalid_ax),
+      .s_axi_rready (rready),
+      .req_o        (nc_req),
+      .gnt_i        (nc_gnt),
+      .op_o         (nc_op),
+      .a_o          (nc_a),
+      .b_o          (nc_b),
+      .rvalid_i     (nc_rvalid),
+      .result_i     (sh_result)
+  );
+
+  nn_coproc_arb arb_u (
+      .clk_i      (clk),
+      .rst_ni     (rst_n),
+      .p0_req_i   (cp_req),
+      .p0_gnt_o   (cp_gnt),
+      .p0_op_i    (cp_op),
+      .p0_a_i     (cp_a),
+      .p0_b_i     (cp_b),
+      .p0_rvalid_o(cp_rvalid),
+      .p1_req_i   (nc_req),
+      .p1_gnt_o   (nc_gnt),
+      .p1_op_i    (nc_op),
+      .p1_a_i     (nc_a),
+      .p1_b_i     (nc_b),
+      .p1_rvalid_o(nc_rvalid),
+      .result_o   (cp_result),
+      .req_o      (sh_req),
+      .gnt_i      (sh_gnt),
+      .op_o       (sh_op),
+      .a_o        (sh_a),
+      .b_o        (sh_b),
+      .rvalid_i   (sh_rvalid),
+      .result_i   (sh_result)
+  );
+
   nn_coproc_top #(
       .TIMEOUT_CYCLES(4096),
       .RESET_CYCLES  (16)
   ) coproc_u (
       .clk_i       (clk),
       .rst_ni      (rst_n),
-      .apu_req_i   (cp_req),
-      .apu_gnt_o   (cp_gnt),
-      .apu_op_i    (cp_op),
-      .apu_a_i     (cp_a),
-      .apu_b_i     (cp_b),
-      .apu_rvalid_o(cp_rvalid),
-      .apu_result_o(cp_result),
+      .apu_req_i   (sh_req),
+      .apu_gnt_o   (sh_gnt),
+      .apu_op_i    (sh_op),
+      .apu_a_i     (sh_a),
+      .apu_b_i     (sh_b),
+      .apu_rvalid_o(sh_rvalid),
+      .apu_result_o(sh_result),
       .decouple_i  (decouple),
       .mem_en_o    (nm_en),
       .mem_we_o    (nm_we),
@@ -239,6 +327,125 @@ module tb_top;
                  cycles, instr_addr, cp_busy, coproc_u.state_q, debug_req, debug_halted, irq);
         $finish;
       end
+    end
+  end
+
+  ////////////////////////////
+  // NNCTL background master //
+  ////////////////////////////
+
+  int unsigned axi_pct = 0;
+  int unsigned ax_ok = 0, ax_err = 0, ax_bad = 0, ax_regs = 0;
+
+  task automatic ax_write(input logic [11:0] addr, input logic [31:0] d);
+    @(negedge clk);
+    awaddr = addr; awlen = 0; awid = 5'(addr); awvalid = 1'b1;
+    while (!awready) @(negedge clk);
+    @(negedge clk);
+    awvalid = 1'b0;
+    wdata = d; wvalid = 1'b1;
+    while (!wready) @(negedge clk);
+    @(negedge clk);
+    wvalid = 1'b0;
+    bready = 1'b1;
+    while (!bvalid) @(negedge clk);
+    if (bid !== 5'(addr)) begin ax_bad++; $display("[tb] NNCTL: bid %0d", bid); end
+    @(negedge clk);
+    bready = 1'b0;
+  endtask
+
+  task automatic ax_read(input logic [11:0] addr, input logic [7:0] len, output logic [31:0] d[4]);
+    @(negedge clk);
+    araddr = addr; arlen = len; arid = 5'(addr >> 2); arvalid = 1'b1;
+    while (!arready) @(negedge clk);
+    @(negedge clk);
+    arvalid = 1'b0;
+    for (int i = 0; i <= int'(len); i++) begin
+      rready = 1'b1;
+      while (!rvalid_ax) @(negedge clk);
+      d[i] = rdata;
+      if (rlast !== (i == int'(len))) begin ax_bad++; $display("[tb] NNCTL: rlast"); end
+      @(negedge clk);
+      rready = 1'b0;
+    end
+  endtask
+
+  // An echo-RM result is right, or an error the shim may give at that moment
+  task automatic ax_check(input string what, input logic [31:0] got, input logic [31:0] exp);
+    if (got === exp) ax_ok++;
+    else if (got === NN_ERR_DECOUPLED || got === NN_ERR_TIMEOUT) ax_err++;
+    else begin
+      ax_bad++;
+      if (ax_bad <= 10) $display("[tb] NNCTL FAIL %s: got 0x%08x expected 0x%08x", what, got, exp);
+    end
+  endtask
+
+  initial begin
+    logic [31:0] d[4], a, b;
+    int unsigned kind;
+    if (!$value$plusargs("axi=%d", axi_pct)) axi_pct = 0;
+    @(posedge rst_n);
+    if (axi_pct != 0) forever begin
+      @(negedge clk);
+      if (($urandom % 100) < axi_pct) begin
+        a = $urandom;
+        b = $urandom;
+        kind = $urandom % 5;
+        unique case (kind)
+          0: begin  // read-issued ECHO
+            ax_write(12'h000, a);
+            ax_write(12'h004, b);
+            ax_read(12'h100 + 4 * 12'h3F, 0, d);
+            ax_check("rop echo", d[0], a + b);
+          end
+          1: begin  // write-issued ECHO, result from RESULT
+            ax_write(12'h000, a);
+            ax_write(12'h200 + 4 * 12'h3F, b);
+            ax_read(12'h008, 0, d);
+            ax_check("wop echo", d[0], a + b);
+          end
+          2: begin  // read-issued DELAY (holds the shim for up to 200 cycles)
+            ax_write(12'h000, a);
+            ax_write(12'h004, 32'($urandom % 200));
+            ax_read(12'h100 + 4 * 12'h3E, 0, d);
+            ax_check("rop delay", d[0], a);
+          end
+          3: begin  // INFO 0 (shim)
+            ax_write(12'h000, 0);
+            ax_read(12'h100, 0, d);
+            if (d[0][31:16] === NN_SHIM_MAGIC) ax_ok++;
+            else begin ax_bad++; $display("[tb] NNCTL FAIL shim info 0x%08x", d[0]); end
+          end
+          default: begin  // registers only: burst write A, B then burst read A, B, RESULT, STATUS
+            @(negedge clk);
+            awaddr = 12'h000; awlen = 1; awid = 5'd1; awvalid = 1'b1;
+            while (!awready) @(negedge clk);
+            @(negedge clk);
+            awvalid = 1'b0;
+            for (int i = 0; i < 2; i++) begin
+              wdata = i ? b : a; wvalid = 1'b1;
+              while (!wready) @(negedge clk);
+              @(negedge clk);
+              wvalid = 1'b0;
+            end
+            bready = 1'b1;
+            while (!bvalid) @(negedge clk);
+            @(negedge clk);
+            bready = 1'b0;
+            ax_read(12'h000, 3, d);
+            if (d[0] === a && d[1] === b && d[3][31:16] === 16'h4E43) ax_regs++;
+            else begin ax_bad++; $display("[tb] NNCTL FAIL burst regs %08x %08x %08x", d[0], d[1], d[3]); end
+          end
+        endcase
+      end
+    end
+  end
+
+  final begin
+    if (axi_pct != 0) begin
+      $display("[tb] NNCTL: %0d ops right, %0d error answers, %0d register bursts, %0d wrong",
+               ax_ok, ax_err, ax_regs, ax_bad);
+      $display("[tb] NNCTL: %s", (ax_bad == 0 && ax_ok > 0) ? "PASS" : "FAIL");
     end
   end
 

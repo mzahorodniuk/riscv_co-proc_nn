@@ -33,4 +33,8 @@ logic NNMEM_0_clk;
 assign NNMEM_0_clk = clk_MBUS_20MHz;
 logic NNMEM_0_rstn;
 assign NNMEM_0_rstn = rstn_MBUS_20MHz;
+logic NNCTL_0_clk;
+assign NNCTL_0_clk = clk_MBUS_20MHz;
+logic NNCTL_0_rstn;
+assign NNCTL_0_rstn = rstn_MBUS_20MHz;
 

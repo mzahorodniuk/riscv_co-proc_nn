@@ -638,17 +638,112 @@ module simplyv (
 
     // NN co-processor: static shim + Reconfigurable Partition (nn_rp).
     // It shares the core's clock and reset; its memory port is NNMEM port B;
-    // the host decouples it through the VIO while reconfiguring.
+    // the host decouples it through the VIO while reconfiguring. Two ways in:
+    // the core's APU port (CV32E40P only) and, on embedded, NNCTL, an AXI
+    // slave on MBUS that any core (or the JTAG-to-AXI master) can use; an
+    // arbiter lets them share the shim.
+    logic        shim_req;
+    logic        shim_gnt;
+    logic [ 5:0] shim_op;
+    logic [31:0] shim_a;
+    logic [31:0] shim_b;
+    logic        shim_rvalid;
+    logic [31:0] shim_result;
+
+`ifdef EMBEDDED
+    logic        nnctl_req;
+    logic        nnctl_gnt;
+    logic [ 5:0] nnctl_op;
+    logic [31:0] nnctl_a;
+    logic [31:0] nnctl_b;
+    logic        nnctl_rvalid;
+
+    nn_coproc_axi #(
+        .ID_W   ( MBUS_ID_WIDTH ),
+        .ADDR_W ( 12            )
+    ) nnctl_u (
+        .clk_i          ( NNCTL_0_clk                       ),
+        .rst_ni         ( NNCTL_0_rstn                      ),
+        .cp_rst_ni      ( MBUS_rstn & vio_resetn            ),
+        .s_axi_awid     ( MBUS_to_NNCTL_0_axi_awid          ),
+        .s_axi_awaddr   ( MBUS_to_NNCTL_0_axi_awaddr[11:0]  ),
+        .s_axi_awlen    ( MBUS_to_NNCTL_0_axi_awlen         ),
+        .s_axi_awburst  ( MBUS_to_NNCTL_0_axi_awburst       ),
+        .s_axi_awvalid  ( MBUS_to_NNCTL_0_axi_awvalid       ),
+        .s_axi_awready  ( MBUS_to_NNCTL_0_axi_awready       ),
+        .s_axi_wdata    ( MBUS_to_NNCTL_0_axi_wdata         ),
+        .s_axi_wstrb    ( MBUS_to_NNCTL_0_axi_wstrb         ),
+        .s_axi_wvalid   ( MBUS_to_NNCTL_0_axi_wvalid        ),
+        .s_axi_wready   ( MBUS_to_NNCTL_0_axi_wready        ),
+        .s_axi_bid      ( MBUS_to_NNCTL_0_axi_bid           ),
+        .s_axi_bresp    ( MBUS_to_NNCTL_0_axi_bresp         ),
+        .s_axi_bvalid   ( MBUS_to_NNCTL_0_axi_bvalid        ),
+        .s_axi_bready   ( MBUS_to_NNCTL_0_axi_bready        ),
+        .s_axi_arid     ( MBUS_to_NNCTL_0_axi_arid          ),
+        .s_axi_araddr   ( MBUS_to_NNCTL_0_axi_araddr[11:0]  ),
+        .s_axi_arlen    ( MBUS_to_NNCTL_0_axi_arlen         ),
+        .s_axi_arburst  ( MBUS_to_NNCTL_0_axi_arburst       ),
+        .s_axi_arvalid  ( MBUS_to_NNCTL_0_axi_arvalid       ),
+        .s_axi_arready  ( MBUS_to_NNCTL_0_axi_arready       ),
+        .s_axi_rid      ( MBUS_to_NNCTL_0_axi_rid           ),
+        .s_axi_rdata    ( MBUS_to_NNCTL_0_axi_rdata         ),
+        .s_axi_rresp    ( MBUS_to_NNCTL_0_axi_rresp         ),
+        .s_axi_rlast    ( MBUS_to_NNCTL_0_axi_rlast         ),
+        .s_axi_rvalid   ( MBUS_to_NNCTL_0_axi_rvalid        ),
+        .s_axi_rready   ( MBUS_to_NNCTL_0_axi_rready        ),
+        .req_o          ( nnctl_req                         ),
+        .gnt_i          ( nnctl_gnt                         ),
+        .op_o           ( nnctl_op                          ),
+        .a_o            ( nnctl_a                           ),
+        .b_o            ( nnctl_b                           ),
+        .rvalid_i       ( nnctl_rvalid                      ),
+        .result_i       ( shim_result                       )
+    );
+
+    nn_coproc_arb nn_arb_u (
+        .clk_i       ( MBUS_clk               ),
+        .rst_ni      ( MBUS_rstn & vio_resetn ),
+        .p0_req_i    ( coproc_req             ),
+        .p0_gnt_o    ( coproc_gnt             ),
+        .p0_op_i     ( coproc_op              ),
+        .p0_a_i      ( coproc_operand_a       ),
+        .p0_b_i      ( coproc_operand_b       ),
+        .p0_rvalid_o ( coproc_rvalid          ),
+        .p1_req_i    ( nnctl_req              ),
+        .p1_gnt_o    ( nnctl_gnt              ),
+        .p1_op_i     ( nnctl_op               ),
+        .p1_a_i      ( nnctl_a                ),
+        .p1_b_i      ( nnctl_b                ),
+        .p1_rvalid_o ( nnctl_rvalid           ),
+        .result_o    ( coproc_result          ),
+        .req_o       ( shim_req               ),
+        .gnt_i       ( shim_gnt               ),
+        .op_o        ( shim_op                ),
+        .a_o         ( shim_a                 ),
+        .b_o         ( shim_b                 ),
+        .rvalid_i    ( shim_rvalid            ),
+        .result_i    ( shim_result            )
+    );
+`else
+    assign shim_req      = coproc_req;
+    assign coproc_gnt    = shim_gnt;
+    assign shim_op       = coproc_op;
+    assign shim_a        = coproc_operand_a;
+    assign shim_b        = coproc_operand_b;
+    assign coproc_rvalid = shim_rvalid;
+    assign coproc_result = shim_result;
+`endif
+
     nn_coproc_top nn_coproc_u (
         .clk_i        ( MBUS_clk               ),
         .rst_ni       ( MBUS_rstn & vio_resetn ),
-        .apu_req_i    ( coproc_req             ),
-        .apu_gnt_o    ( coproc_gnt             ),
-        .apu_op_i     ( coproc_op              ),
-        .apu_a_i      ( coproc_operand_a       ),
-        .apu_b_i      ( coproc_operand_b       ),
-        .apu_rvalid_o ( coproc_rvalid          ),
-        .apu_result_o ( coproc_result          ),
+        .apu_req_i    ( shim_req               ),
+        .apu_gnt_o    ( shim_gnt               ),
+        .apu_op_i     ( shim_op                ),
+        .apu_a_i      ( shim_a                 ),
+        .apu_b_i      ( shim_b                 ),
+        .apu_rvalid_o ( shim_rvalid            ),
+        .apu_result_o ( shim_result            ),
         .decouple_i   ( nn_decouple            ),
         .mem_en_o     ( nnmem_b_en             ),
         .mem_we_o     ( nnmem_b_we             ),

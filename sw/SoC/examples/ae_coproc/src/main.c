@@ -1,7 +1,10 @@
 // Description:
-//   Autoencoder with inference on the NN co-processor (Stage 2, step 4).
+//   Autoencoder with inference on the NN co-processor (Stage 2, steps 4, 12).
 //   Feature extraction runs on the CPU exactly as in ae_opt; inference is
 //   11 x WRF2 (features into the co-processor) + RUN + WAIT (score back).
+//   Built here with the APU back-end (custom-0 instructions); ae_coproc_axi
+//   builds the same source with -DNN_BACKEND_AXI (loads/stores to NNCTL),
+//   which any core can run.
 //
 //   The loaded RM is identified by INFO RM_ID and checked against its own
 //   expected results (golden_rm_<x>.h, from sw/host/nn_rm_export.py). For
@@ -17,9 +20,8 @@
 #include <stdint.h>
 
 #include "../../ae_common/ae_kernel.h"
-#include "../../ae_common/golden_rm_a.h"
-#include "../../ae_common/golden_rm_b.h"
 #include "../../ae_common/nn_coproc.h"
+#include "../../ae_common/nn_rm_table.h"
 
 static inline uint32_t pack2(int k) {
     uint32_t lo = (uint16_t)feat[2 * k];
@@ -31,6 +33,12 @@ static inline uint32_t pack2(int k) {
 // caller pays.
 static __attribute__((noinline)) uint32_t infer_coproc(void)
 {
+#ifdef NN_BACKEND_AXI
+    // WRF2 answers are not needed: issue them by writes (2 stores each)
+    for (int k = 0; k < 11; k++) NN_OPW_AXI(NN_OP_WRF2, k, pack2(k));
+    NN_OPW_AXI(NN_OP_RUN, 0, 0);
+    return NN_OP_AXI(NN_OP_WAIT, 0, 0);
+#else
     NN_OP(NN_OP_WRF2, 0, pack2(0));
     NN_OP(NN_OP_WRF2, 1, pack2(1));
     NN_OP(NN_OP_WRF2, 2, pack2(2));
@@ -44,6 +52,7 @@ static __attribute__((noinline)) uint32_t infer_coproc(void)
     NN_OP(NN_OP_WRF2, 10, pack2(10));
     NN_OP(NN_OP_RUN, 0, 0);
     return NN_OP(NN_OP_WAIT, 0, 0);
+#endif
 }
 
 // NNMEM layout (bus addresses): raw windows, then per window 11 feature
@@ -66,7 +75,10 @@ int main(void)
     simplyv_init();
     enable_perf_counters();
 
-    printf("\n\r=== AE, inference on the NN co-processor ===\n\r");
+    printf("\n\r=== AE, inference on the NN co-processor, %s ===\n\r", NN_BACKEND_NAME);
+#ifdef NN_BACKEND_AXI
+    printf("NNCTL status 0x%08x\n\r", NNCTL[NNCTL_STATUS]);
+#endif
 
     uint32_t shim = nn_info(NN_INFO_SHIM);
     uint32_t id   = nn_info(NN_INFO_RM_ID);
@@ -74,18 +86,26 @@ int main(void)
     printf("shim 0x%08x  RM_ID 0x%08x  CRC 0x%08x  caps 0x%08x\n\r", shim, id, crc,
            nn_info(NN_INFO_CAPS));
 
-    const int16_t (*exp_recon)[21];
-    const int32_t *exp_score;
-    int is_a = 0;
-    if (id == RM_A_ID && crc == RM_A_CRC) {
-        exp_recon = rm_a_golden_recon; exp_score = rm_a_golden_score; is_a = 1;
-        printf("RM A (weights_i12.h)\n\r\n\r");
-    } else if (id == RM_B_ID && crc == RM_B_CRC) {
-        exp_recon = rm_b_golden_recon; exp_score = rm_b_golden_score;
-        printf("RM B\n\r\n\r");
-    } else {
+    const nn_rm_t *rm = nn_rm_lookup(id, crc);
+    if (!rm) {
         printf("unknown RM\n\r\n\rRESULT: FAIL\n\r");
         return SIMPLYV_ERROR;
+    }
+    const int16_t (*exp_recon)[21] = rm->recon;
+    const int32_t *exp_score = rm->score;
+    int is_a = (rm->name == 'A');   // RM A is weights_i12.h, the CPU's network
+
+    // Network shape, as the RM describes it
+    uint32_t shape = nn_info(NN_INFO_SHAPE);
+    if (NN_IS_ERR(shape)) {
+        printf("RM %c (no shape INFO)\n\r\n\r", rm->name);
+    } else {
+        uint32_t n_layers = shape >> 24;
+        printf("RM %c: %u layers, latent after layer %u (%u wide): 21", rm->name, n_layers,
+               (shape >> 16) & 0xFF, (shape >> 8) & 0xFF);
+        for (uint32_t i = 0; i < n_layers && i < 16; i++)
+            printf("-%u", nn_info(NN_INFO_LAYER + i) & 0xFF);
+        printf("\n\r\n\r");
     }
 
     uint32_t bad = 0;

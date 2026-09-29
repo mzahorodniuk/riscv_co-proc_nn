@@ -14,9 +14,8 @@
 #include <stdint.h>
 
 #include "../../ae_common/golden.h"
-#include "../../ae_common/golden_rm_a.h"
-#include "../../ae_common/golden_rm_b.h"
 #include "../../ae_common/nn_coproc.h"
+#include "../../ae_common/nn_rm_table.h"
 
 #ifndef DURATION_S
 #define DURATION_S 300
@@ -33,7 +32,7 @@ int main(void) {
   simplyv_init();
   __asm__ volatile("csrw 0x320, zero");  // mcountinhibit: enable mcycle
 
-  printf("\n\r=== NN co-processor swap monitor, %u s ===\n\r", DURATION_S);
+  printf("\n\r=== NN co-processor swap monitor, %s, %u s ===\n\r", NN_BACKEND_NAME, DURATION_S);
 
   uint32_t ok = 0, bad = 0, dec = 0, norm = 0, tmo = 0, err = 0;
   uint32_t tot_ok = 0, tot_bad = 0;
@@ -43,9 +42,8 @@ int main(void) {
     for (int g = 0; g < AE_GOLDEN_N; g++) {
       id = nn_info(NN_INFO_RM_ID);
       uint32_t crc = nn_info(NN_INFO_CRC);
-      const int32_t *exp = 0;
-      if (id == RM_A_ID && crc == RM_A_CRC) exp = rm_a_golden_score;
-      else if (id == RM_B_ID && crc == RM_B_CRC) exp = rm_b_golden_score;
+      const nn_rm_t *rm = nn_rm_lookup(id, crc);
+      const int32_t *exp = rm ? rm->score : 0;
 
       uint32_t r = 0;
       for (int k = 0; k < 11 && !NN_IS_ERR(r); k++) {
