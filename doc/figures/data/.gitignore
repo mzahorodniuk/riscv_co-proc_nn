@@ -1,0 +1,6 @@
+# Raw board logs are evaluation data: keep them (the repository ignores *.log)
+!*.log
+# helper files of sw/host/board.sh
+*.gdb
+*.pid
+*.vivado

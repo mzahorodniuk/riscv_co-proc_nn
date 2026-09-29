@@ -1,0 +1,11 @@
+[SWAP] 1790723826111 start TCK 30000000 Hz, dwell 10 s
+[SWAP] 1790723836134 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1790723836323 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 495067 bytes program_hw_devices 189 ms
+[SWAP] 1790723836660 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 526 ms
+[SWAP] 1790723846681 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1790723846864 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 495067 bytes program_hw_devices 183 ms
+[SWAP] 1790723847251 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 570 ms
+[SWAP] 1790723857268 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1790723857450 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 495067 bytes program_hw_devices 182 ms
+[SWAP] 1790723857766 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 498 ms
+[SWAP] 1790723867767 end

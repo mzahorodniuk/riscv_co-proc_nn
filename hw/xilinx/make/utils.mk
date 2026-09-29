@@ -72,6 +72,23 @@ program_partial:
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/open_hw_manager.tcl \
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/program_partial.tcl -tclargs $(abspath ${NN_PARTIAL})
 
+# A sequence of partial reconfigurations with a timeline (swap test), e.g.
+#   make swap_sequence NN_DWELL=10 NN_SWAPS="build/.../impl_c/..._partial.bit ..."
+NN_DWELL ?= 10
+NN_TCK   ?= 0
+NN_SWAPS ?=
+swap_sequence:
+	${XILINX_VIVADO} \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/open_hw_manager.tcl \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/swap_sequence.tcl -tclargs ${NN_DWELL} ${NN_TCK} $(abspath ${NN_SWAPS})
+
+# NNCTL traffic from the JTAG-to-AXI master (arbiter test while the CPU runs)
+NN_ITER ?= 200
+nnctl_jtag:
+	${XILINX_VIVADO} \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/open_hw_manager.tcl \
+		-source ${XILINX_SCRIPTS_UTILS_ROOT}/nnctl_jtag.tcl -tclargs ${NN_ITER}
+
 # Program the bitstream based on the SoC profile
 program_bitstream: program_bitstream_${SIMPLYV_PROFILE}
 

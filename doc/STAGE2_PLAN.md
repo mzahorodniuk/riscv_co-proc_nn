@@ -179,13 +179,13 @@ per completed step, or per coherent sub-step.
 | 1 | Baseline on the clean tree | about 12.3k LUT functions; `ae_opt` 167,232 bit-exact | skipped (owner): covered by step R |
 | 2 | Core APU patch + echo co-processor (static) | Verilator integration sim; board echo test; `ae_opt` still 167,232 | done |
 | 3 | RM exporter + `nn_rp` RTL + unit testbench | RM_A and RM_B bit-exact in sim | done |
-| 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing not closed: hold, clock gate) |
-| 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | done (timing not closed: hold, clock gate) |
+| 4 | **Static co-processor on the board (no DFX)** | 8 golden windows bit-exact; inference cycles vs 63,813; utilization | done (timing closed in 9b) |
+| 5 | NNMEM dual-port BRAM + port B | RUN from NNMEM bit-exact | done (timing closed in 9b) |
 | 6 | Shim hardening: VIO decouple, timeout, RP reset | decouple mid-loop gives errors, not a hang; GDB still halts | done |
 | 7 | Pblock in the non-DFX build | RM ≤ 60% of the Pblock; timing met | merged into 8 (the DFX build checks the fit) |
 | 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | done |
-| 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | done (timing not closed: hold, clock gate) |
-| 9b | Re-run 4/5/9 on the step-0 core (DFX build) | WHS ≥ 0 in impl_1/b/grey; `pr_verify`; `ae_coproc` PASS; swap bad = 0 | |
+| 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | done (timing closed in 9b) |
+| 9b | Re-run 4/5/9 on the step-0 core (DFX build) | WHS ≥ 0 in impl_1/b/grey; `pr_verify`; `ae_coproc` PASS; swap bad = 0 | done |
 | 12 | AXI front-end (NNCTL) + arbiter, for cores without the APU | APU and AXI paths bit-exact on CV32E40P; `ae_coproc_axi` PASS on Ibex (same RP, no core patch) | |
 | 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | |
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | |
@@ -503,6 +503,31 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
+- 2026-09-30 — **Step 9b done: steps 4, 5 and 9 with timing closed** (DFX build on
+  the step-0 core, `DFX=1 NN_RMS="a b"`, kept in `hw/xilinx/build_dfx_s0/`).
+
+  ```
+  impl_1 / impl_b / impl_grey: WNS +15.506 ns, WHS +0.023 ns, 0 failing endpoints
+  pr_verify: impl_b and impl_grey compatible with impl_1
+  ```
+
+  - **Board** (Arty, full bitstream with RM A):
+    - `ae_opt`: 103,419 + 63,813 = 167,232 cycles/window, bit-exact.
+    - `ae_coproc`: PASS, bit-exact in both passes. Registers: feature 103,859 +
+      inference 550 (RM busy 391) = 104,409 cycles/window. NNMEM: 105,013 + 1,035.
+      Same as steps 4 and 5.
+    - Swap test (`coproc_loop` running, OpenOCD stopped, 30 MHz TCK, 10 s between
+      swaps, `sw/host/board.sh swap`): A → B → greybox → A, **bad = 0**, 906,891
+      checked inferences, CPU never reset. `program_hw_devices` 182-189 ms, RP
+      decoupled 498-570 ms per swap; greybox answers NN_ERR_NO_RM ~118,300/s.
+  - **Tooling for the evaluation.** `sw/host/uart_log.py` (UART with host time),
+    `sw/host/board.sh` (program / run / start / swap), `scripts/utils/swap_sequence.tcl`
+    (a swap sequence with a timeline in one Vivado session), `keep_build.sh` +
+    `report_runs.tcl` (keep a build with per-run and Pblock reports),
+    `sw/host/stage2_collect.py` (area and timing from the reports).
+  - `open_hw_manager.tcl` needs the probe file of the build that is on the board
+    (the VIO decouple probe): with a kept build, pass `XILINX_BITSTREAM` and
+    `XILINX_PROBE_LTX` (`board.sh` does).
 - 2026-09-24 — Stage 2 planned with the owner (decisions in §1).
   - **Repository.** New repository from upstream `board/arty-a7` `f2cca54`, plus Stage 1's
     build fixes, A7-35T retarget and CDMA removal (tree identical to Stage 1 `f1b8022`
