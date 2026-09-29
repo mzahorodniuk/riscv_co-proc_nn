@@ -3,6 +3,7 @@
 #
 #   make NN_RM=a     build and run against vectors_a.txt
 #   make NN_RM=b
+#   make NN_RM=c     RM C: another network shape (21-24-12-3-12-24-21)
 #   make vectors     re-export all RMs (needs the Python reference's venv)
 #
 # vectors_<rm>.txt and the weight packages come from sw/host/nn_rm_export.py.
@@ -41,6 +42,8 @@ lint:
 vectors:
 	$(REF_PY) $(ROOT)/sw/host/nn_rm_export.py --rm a
 	$(REF_PY) $(ROOT)/sw/host/nn_rm_export.py --rm b --model models/quantized/daeparam_mxfp8_e4m3.pt
+	$(REF_PY) $(ROOT)/sw/host/nn_rm_export.py --rm c --model sw/host/models/daearch_c.pt \
+		--dims 21-24-12-3-12-24-21
 
 clean:
 	rm -rf $(BUILD)

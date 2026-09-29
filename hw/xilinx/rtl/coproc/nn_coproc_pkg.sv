@@ -22,6 +22,8 @@ package nn_coproc_pkg;
   localparam logic [31:0] NN_INFO_RM_ID = 32'd1;
   localparam logic [31:0] NN_INFO_CRC   = 32'd2;
   localparam logic [31:0] NN_INFO_CAPS  = 32'd3;
+  localparam logic [31:0] NN_INFO_SHAPE = 32'd4;   // {N_LAYERS, LAT_LAYER, N_LAT, MAX_W}
+  localparam logic [31:0] NN_INFO_LAYER = 32'd16;  // + i: layer i {RELU, 15'b0, n_in, n_out}
 
   localparam logic [15:0] NN_SHIM_MAGIC   = 16'h4E4E;  // "NN"
   localparam logic [ 7:0] NN_SHIM_VERSION = 8'h01;

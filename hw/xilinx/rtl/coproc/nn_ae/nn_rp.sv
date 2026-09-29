@@ -1,12 +1,15 @@
 // Description: Autoencoder Reconfigurable Module of the NN co-processor. The
-//              network itself (weights, biases, multipliers, input scale, RM_ID)
-//              comes from the rm_<x>/nn_weights_pkg.sv compiled with this file,
-//              so every network RM shares this RTL.
+//              network itself (shape, weights, biases, multipliers, input scale,
+//              RM_ID) comes from the rm_<x>/nn_weights_pkg.sv compiled with this
+//              file, so every network RM shares this RTL. Any chain of fully
+//              connected layers with 21 inputs and 21 outputs fits: the depth,
+//              the widths and the latent layer are package parameters.
 //
 //              Bit-exact with infer() in sw/SoC/examples/ae_common/ae_kernel.h:
 //                h   = clamp(round(feat * IN_SCALE_RECIP >> 30), +-2047)
-//                acc = sum(h * w) + b;  ReLU on acc (L0, L2)
-//                y   = round(acc * m >> 30), clamp +-2047 (L0-L2), int16 cast (L3)
+//                acc = sum(h * w) + b;  ReLU on acc where LAYER_RELU
+//                y   = round(acc * m >> 30), clamp +-2047 (hidden layers),
+//                      int16 cast (last layer)
 //                score = sum |recon - feat|
 //              round() is round-half-away-from-zero, as rshift_round() in C.
 //
@@ -16,6 +19,8 @@
 //
 //              Ops (nn_coproc_pkg):
 //                INFO sel   1: RM_ID, 2: WEIGHT_CRC, 3: {8'b0, N_MAC, 8'b0, 8'h01 (inference)}
+//                           4: {N_LAYERS, LAT_LAYER, N_LAT, MAX_W}
+//                           16+i: layer i {RELU, 15'b0, n_in, n_out}
 //                WRF2 k, b  feature[2k] = b[15:0], feature[2k+1] = b[31:16] (k = 0..10)
 //                RUN  src, dst
 //                           src = 0: use the feature registers; else the NNMEM bus
@@ -25,7 +30,7 @@
 //                           Returns 0 at once; the run continues in the background.
 //                STAT       {1'b0, cycles of the last run [22:0], 6'b0, done, busy}
 //                WAIT       blocks until the run is done; returns the score
-//                RDO idx    0-20: recon, 32-33: latent, 63: score (sign-extended)
+//                RDO idx    0-20: recon, 32..32+N_LAT-1: latent, 63: score
 
 module nn_rp
   import nn_coproc_pkg::*;
@@ -54,10 +59,12 @@ module nn_rp
 
   localparam int unsigned N_FEAT  = 21;
   localparam int unsigned N_WORDS = (N_FEAT + 1) / 2;  // 11 packed feature/recon words
-  localparam int unsigned MAX_W   = 32;                // widest layer
   localparam int unsigned WA_W    = $clog2(W_DEPTH);
   localparam int unsigned OA_W    = $clog2(N_OUTS);
   localparam int unsigned LANE_W  = $clog2(N_MAC) > 0 ? $clog2(N_MAC) : 1;
+  localparam int unsigned LAYER_W = $clog2(N_LAYERS) > 0 ? $clog2(N_LAYERS) : 1;
+  localparam int unsigned LAT_W   = $clog2(N_LAT) > 0 ? $clog2(N_LAT) : 1;
+  localparam logic [LAYER_W-1:0] LAST = LAYER_W'(N_LAYERS - 1);
 
   localparam logic signed [31:0] AQMAX = 32'sd2047;
 
@@ -67,7 +74,7 @@ module nn_rp
 
   logic signed [15:0] feat_q  [N_FEAT];
   logic signed [15:0] recon_q [N_FEAT];
-  logic signed [15:0] latent_q[2];
+  logic signed [15:0] latent_q[N_LAT];
   logic signed [15:0] act_q   [2][MAX_W];   // ping-pong activation buffers (int12 codes)
   logic        [31:0] score_q;
   logic        [22:0] cycles_q;
@@ -90,7 +97,7 @@ module nn_rp
   } seq_e;
 
   seq_e              seq_q;
-  logic [       1:0] layer_q;
+  logic [LAYER_W-1:0] layer_q;
   logic [       2:0] pass_q;
   logic [       5:0] idx_q;     // input index (MAC), lane or feature index (REQ/INREQ), word (LOAD/STORE)
   logic [NN_MEM_AW-1:0] src_q, dst_q;
@@ -244,11 +251,11 @@ module nn_rp
       rq_v      = acc_q[idx_q[LANE_W-1:0]] + B_ROM[rq_oidx];
       rq_m      = M_ROM[rq_oidx];
       rq_relu   = LAYER_RELU[layer_q];
-      rq_clamp  = (layer_q != 2'(N_LAYERS - 1));
-      rq_dst    = (layer_q == 2'(N_LAYERS - 1)) ? D_RECON : D_ACT;
+      rq_clamp  = (layer_q != LAST);
+      rq_dst    = (layer_q == LAST) ? D_RECON : D_ACT;
       rq_buf    = ~layer_q[0];
       rq_o      = lane_o;
-      rq_latent = (layer_q == 2'd1);
+      rq_latent = (layer_q == LAYER_W'(LAT_LAYER));
     end
   end
 
@@ -303,8 +310,7 @@ module nn_rp
         recon_q[i] <= '0;
       end
       for (int b = 0; b < 2; b++) for (int i = 0; i < MAX_W; i++) act_q[b][i] <= '0;
-      latent_q[0] <= '0;
-      latent_q[1] <= '0;
+      for (int i = 0; i < N_LAT; i++) latent_q[i] <= '0;
     end else begin
       mem_en_o <= 1'b0;
       mem_we_o <= '0;
@@ -338,7 +344,7 @@ module nn_rp
           recon_q[r2_o[4:0]] <= r2_out;
           score_q <= score_q + r2_absdiff;
         end
-        if (r2_latent) latent_q[r2_o[0]] <= r2_out;
+        if (r2_latent) latent_q[r2_o[LAT_W-1:0]] <= r2_out;
       end
 
       unique case (seq_q)
@@ -418,7 +424,7 @@ module nn_rp
             if (!last_pass) begin
               pass_q <= pass_q + 1'b1;
               seq_q  <= S_MAC;
-            end else if (layer_q != 2'(N_LAYERS - 1)) begin
+            end else if (layer_q != LAST) begin
               layer_q <= layer_q + 1'b1;
               pass_q  <= '0;
               seq_q   <= S_MAC;
@@ -460,9 +466,16 @@ module nn_rp
   logic busy;
   assign busy = (seq_q != S_IDLE);
 
+  function automatic logic [31:0] layer_info(input logic [31:0] sel);
+    for (int i = 0; i < N_LAYERS; i++)
+      if (sel == NN_INFO_LAYER + i)
+        return {LAYER_RELU[i], 15'b0, 8'(LAYER_N_IN[i]), 8'(LAYER_N_OUT[i])};
+    return NN_ERR_ARG;
+  endfunction
+
   function automatic logic [31:0] rdo(input logic [31:0] i);
     if (i < N_FEAT) return 32'(recon_q[i[4:0]]);
-    if (i == 32 || i == 33) return 32'(latent_q[i[0]]);
+    if (i >= 32 && i < 32 + N_LAT) return 32'(latent_q[LAT_W'(i - 32)]);
     if (i == 63) return score_q;
     return NN_ERR_ARG;
   endfunction
@@ -478,7 +491,8 @@ module nn_rp
             NN_INFO_RM_ID: rsp_now_data = RM_ID;
             NN_INFO_CRC:   rsp_now_data = WEIGHT_CRC;
             NN_INFO_CAPS:  rsp_now_data = {8'b0, 8'(N_MAC), 8'b0, 8'h01};
-            default:       rsp_now_data = NN_ERR_ARG;
+            NN_INFO_SHAPE: rsp_now_data = {8'(N_LAYERS), 8'(LAT_LAYER), 8'(N_LAT), 8'(MAX_W)};
+            default:       rsp_now_data = layer_info(cmd_a_i);
           endcase
         end
         NN_OP_WRF2: rsp_now_data = (busy || cmd_a_i >= N_WORDS) ? NN_ERR_ARG : '0;
@@ -520,7 +534,8 @@ module nn_rp
 
 `ifndef SYNTHESIS
   initial begin
-    if (N_MAC * 8 < 32) $fatal(1, "nn_rp: N_MAC too small for the pass counter");
+    if (N_MAC * 8 < MAX_W) $fatal(1, "nn_rp: N_MAC too small for the pass counter");
+    if (MAX_W > 32) $fatal(1, "nn_rp: layers wider than 32 need wider activation indices");
   end
 `endif
 

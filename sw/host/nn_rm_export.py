@@ -6,6 +6,8 @@ Run with the Python reference's venv:
     ~/maintenance_prediction/.venv/bin/python sw/host/nn_rm_export.py --rm a
     ~/maintenance_prediction/.venv/bin/python sw/host/nn_rm_export.py --rm b \
         --model models/quantized/daeparam_mxfp8_e4m3.pt
+    ~/maintenance_prediction/.venv/bin/python sw/host/nn_rm_export.py --rm c \
+        --model sw/host/models/daearch_c.pt --dims 21-24-12-3-12-24-21
 
 Writes:
   hw/xilinx/rtl/coproc/rm_<rm>/nn_weights_pkg.sv   weights, biases, multipliers,
@@ -14,10 +16,13 @@ Writes:
   sw/SoC/examples/ae_common/golden_rm_<rm>.h       expected recon/score of the
                                                    8 golden windows on the board
 
-The network comes from the reference's own build() (same calibration and
-quantisation as weights_i12.h) and the expected values from its int_forward(),
+The network is quantised with the reference's rules (build() of
+export_weights_c.py, generalised here to any layer chain nn_arch.DAEArch(dims):
+per-row int12 weights, one calibrated activation scale per layer boundary, Q30
+multipliers) and the expected values come from the reference's int_forward(),
 with the one difference of the C port applied: the last layer is cast to int16
-(truncation). For RM A the network is checked against weights_i12.h.
+(truncation). For RM A the network is checked against weights_i12.h, which
+also checks that the generalised build() equals the reference's.
 
 Weight layout: output-stationary, N_MAC lanes. Output o of a layer is lane
 o % N_MAC in pass o // N_MAC; lane j's ROM holds, per layer and pass, the n_in
@@ -61,6 +66,50 @@ def check_against_header(L, recip, header_path):
                 raise SystemExit("%s differs between build() and %s" % (name, header_path))
 
 
+def build_net(ref, model_path, dims):
+    """The reference's build() for any DAEArch(dims) (the reference hard-codes
+    DAEParam(21)): returns L, scales, feats_q214, windows, tags as build() does."""
+    import torch
+    from nn_arch import DAEArch, relu_after
+    from lib.fixed_features import fixed_features, to_fixed, SCALE
+
+    relu = relu_after(dims)
+    ae = DAEArch(dims)
+    ae.load_state_dict(torch.load(model_path, map_location="cpu"))
+    ae.eval()
+    layers = ae.linears()
+    biases = [l.bias.detach().numpy().astype(np.float64) for l in layers]
+
+    windows, tags = ref._all_windows()
+    feats_q214 = np.stack([fixed_features(to_fixed(w)) for w in windows]).astype(np.int64)
+
+    # _calibrate() with this network's ReLU placement
+    scales = []
+    x = feats_q214.astype(np.float64) / SCALE
+    scales.append(np.abs(x).max() / AQMAX)
+    for li, l in enumerate(layers):
+        W = l.weight.detach().numpy().astype(np.float64)
+        x = x @ W.T + biases[li][None, :]
+        if relu[li]:
+            x = np.maximum(x, 0.0)
+        if li == len(layers) - 1:
+            scales.append(1.0 / SCALE)
+        else:
+            m = np.abs(x).max()
+            scales.append((m if m > 0 else 1.0) / AQMAX)
+
+    L = []
+    for li, l in enumerate(layers):
+        W = l.weight.detach().numpy().astype(np.float64)
+        wc, ws = ref._qcode_per_row(W, WQMAX)
+        s_x, s_y = scales[li], scales[li + 1]
+        bias_acc = np.round(biases[li] / (s_x * ws)).astype(np.int64)
+        mul = np.round((s_x * ws) / s_y * (1 << ref.REQUANT_SHIFT)).astype(np.int64)
+        L.append(dict(wc=wc, ws=ws, bias_acc=bias_acc, mul=mul, s_x=s_x, s_y=s_y,
+                      relu=relu[li], n_in=W.shape[1], n_out=W.shape[0]))
+    return L, scales, feats_q214, windows, tags
+
+
 def trunc16(v):
     """C's (int16_t) cast of an int32 value."""
     return ((np.asarray(v, dtype=np.int64) + 32768) % 65536) - 32768
@@ -98,7 +147,7 @@ def sv_list(vals, width, signed, per_line=12, indent="      "):
     return ",\n".join(out)
 
 
-def write_pkg(path, rm, rm_id, crc, recip, n_mac, rom, layers, L, model):
+def write_pkg(path, rm, rm_id, crc, recip, n_mac, rom, layers, L, model, lat_layer):
     depth = len(rom[0])
     bias = np.concatenate([lay["bias_acc"] for lay in L])
     mul = np.concatenate([lay["mul"] for lay in L])
@@ -117,6 +166,10 @@ def write_pkg(path, rm, rm_id, crc, recip, n_mac, rom, layers, L, model):
         "  localparam int unsigned N_LAYERS = %d;" % len(layers),
         "  localparam int unsigned N_OUTS   = %d;  // outputs of all layers (bias/multiplier ROM depth)" % len(bias),
         "  localparam int unsigned W_DEPTH  = %d;  // per-lane weight ROM depth" % depth,
+        "  localparam int unsigned MAX_W    = %d;  // widest layer (activation buffer depth)" %
+        max(max(l["n_in"], l["n_out"]) for l in layers),
+        "  localparam int unsigned LAT_LAYER = %d;  // layer whose output is the latent" % lat_layer,
+        "  localparam int unsigned N_LAT    = %d;  // latent width" % layers[lat_layer]["n_out"],
         "",
         "  localparam int unsigned LAYER_N_IN   [N_LAYERS] = '{%s};" % ", ".join(str(l["n_in"]) for l in layers),
         "  localparam int unsigned LAYER_N_OUT  [N_LAYERS] = '{%s};" % ", ".join(str(l["n_out"]) for l in layers),
@@ -149,7 +202,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rm", required=True, help="RM name: a, b, ...")
     ap.add_argument("--model", default="models/daeparam_fhi.pt",
-                    help="float state dict, relative to --ref (same 21-32-2-32-21 shape)")
+                    help="float state dict, relative to --ref (or absolute)")
+    ap.add_argument("--dims", default="21-32-2-32-21",
+                    help="layer widths of the network (nn_arch.DAEArch), 21 in and out")
     ap.add_argument("--rm-id", type=lambda s: int(s, 0), default=None,
                     help="RM_ID (default 0x4E4E00<letter>)")
     ap.add_argument("--n-mac", type=int, default=8)
@@ -163,11 +218,20 @@ def main():
     rm_id = args.rm_id if args.rm_id is not None else 0x4E4E0000 | (ord(rm[0]) & 0xFF)
     check = args.check_header or rm == "a"
 
+    sys.path.insert(0, HERE)
+    from nn_arch import parse_dims, latent_layer  # noqa: E402
+    dims = parse_dims(args.dims)
+    if dims[0] != 21 or dims[-1] != 21:
+        raise SystemExit("the RP takes 21 features in and gives 21 out")
+    lat_layer = latent_layer(dims)
+    model = args.model if os.path.isabs(args.model) or not os.path.exists(os.path.join(ROOT, args.model)) \
+        else os.path.join(ROOT, args.model)
+
     os.chdir(args.ref)
     sys.path.insert(0, args.ref)
     import scripts.export_weights_c as ref  # noqa: E402
 
-    _, _, _, L, scales, feats, windows, tags = ref.build(args.model)
+    L, scales, feats, windows, tags = build_net(ref, model, dims)
     recip = ref.in_scale_recip(scales)
     if check:
         check_against_header(L, recip, os.path.join(AE_COMMON, "weights_i12.h"))
@@ -194,9 +258,9 @@ def main():
     if score.max() >= 2**31:
         raise SystemExit("score exceeds int32")
 
-    # Latent (layer-1 output) for RDO 32/33, recomputed the same way as int_forward()
+    # Latent (output of layer lat_layer) for RDO 32.., recomputed as int_forward() does
     h = np.clip(ref._rshift_round(feats.astype(np.int64) * recip, 30), -AQMAX, AQMAX)
-    for lay in L[:2]:
+    for lay in L[:lat_layer + 1]:
         acc = h @ lay["wc"].T + lay["bias_acc"][None, :]
         if lay["relu"]:
             acc = np.maximum(acc, 0)
@@ -218,22 +282,24 @@ def main():
     crc = zlib.crc32(blob) & 0xFFFFFFFF
 
     pkg = os.path.join(ROOT, "hw", "xilinx", "rtl", "coproc", "rm_%s" % rm, "nn_weights_pkg.sv")
-    write_pkg(pkg, rm, rm_id, crc, recip, args.n_mac, rom, layers, L, args.model)
+    write_pkg(pkg, rm, rm_id, crc, recip, args.n_mac, rom, layers, L, args.model, lat_layer)
+    n_lat = latent.shape[1]
 
-    # Simulation vectors: one line per vector
-    #   <kind> 21 x feature  21 x recon  score  latent0 latent1
+    # Simulation vectors: a header "<vectors> <latent width>", then one line per vector
+    #   <kind> 21 x feature  21 x recon  score  n_lat x latent
     # kind: D = dataset window (hop 104), R = random (latent not checked: -99999)
     vec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "vectors_%s.txt" % rm)
     os.makedirs(os.path.dirname(vec), exist_ok=True)
     with open(vec, "w") as f:
-        f.write("%d\n" % (len(feats) + len(rfeat)))
+        f.write("%d %d\n" % (len(feats) + len(rfeat), n_lat))
         for i in range(len(feats)):
             f.write("D " + " ".join(str(int(v)) for v in feats[i]) + " " +
-                    " ".join(str(int(v)) for v in recon[i]) + " %d %d %d\n" %
-                    (score[i], latent[i][0], latent[i][1]))
+                    " ".join(str(int(v)) for v in recon[i]) + " %d " % score[i] +
+                    " ".join(str(int(v)) for v in latent[i]) + "\n")
         for i in range(len(rfeat)):
             f.write("R " + " ".join(str(int(v)) for v in rfeat[i]) + " " +
-                    " ".join(str(int(v)) for v in rrecon[i]) + " %d -99999 -99999\n" % rscore[i])
+                    " ".join(str(int(v)) for v in rrecon[i]) + " %d " % rscore[i] +
+                    " ".join(["-99999"] * n_lat) + "\n")
 
     # Board: expected results of the 8 golden windows (same windows as golden.h)
     step = max(1, len(windows) // N_GOLDEN)
@@ -252,7 +318,7 @@ def main():
         f.write("};\n\nstatic const int32_t rm_%s_golden_score[%d] = {" % (rm, len(idx)))
         f.write(", ".join(str(int(score[i])) for i in idx) + "};\n\n#endif\n")
 
-    print("RM %s: %s" % (rm.upper(), args.model))
+    print("RM %s: %s, dims %s, latent = layer %d (%d wide)" % (rm.upper(), args.model, dims, lat_layer, n_lat))
     print("  RM_ID 0x%08X, CRC 0x%08X, IN_SCALE_RECIP %d" % (rm_id, crc, recip))
     print("  %d lanes, ROM depth %d, passes %s" % (args.n_mac, len(rom[0]), [l["passes"] for l in layers]))
     print("  accmax %d, |recon| max %d, score max %d" % (accmax, int(np.abs(recon).max()), int(score.max())))

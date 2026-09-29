@@ -1,7 +1,7 @@
 // Description: Unit testbench of one network RM behind the static shim, driven
 //              through the APU handshake (no core). Checks every vector that
 //              sw/host/nn_rm_export.py wrote for the RM: score, all 21 recon
-//              values and, for dataset windows, the latent pair. Also covers
+//              values and, for dataset windows, the latent. Also covers
 //              the NNMEM source/destination path, error answers and the run
 //              length. Plusargs: +vectors=<file>.
 
@@ -84,7 +84,7 @@ module tb_rm;
     string       vfile;
     int          fd, n, code;
     string       kind;
-    int          feat[21], recon[21], score, lat0, lat1;
+    int          feat[21], recon[21], score, lat[N_LAT], n_lat;
     logic [31:0] r;
     longint unsigned t0, t1, run_min, run_max;
     int          n_d, n_r;
@@ -102,6 +102,15 @@ module tb_rm;
     check("weight crc", r, WEIGHT_CRC);
     nn(NN_OP_INFO, NN_INFO_CAPS, 0, r);
     check("caps", r, {8'b0, 8'(N_MAC), 8'b0, 8'h01});
+    nn(NN_OP_INFO, NN_INFO_SHAPE, 0, r);
+    check("shape", r, {8'(N_LAYERS), 8'(LAT_LAYER), 8'(N_LAT), 8'(MAX_W)});
+    for (int i = 0; i < N_LAYERS; i++) begin
+      nn(NN_OP_INFO, NN_INFO_LAYER + i, 0, r);
+      check($sformatf("layer %0d", i), r,
+            {LAYER_RELU[i], 15'b0, 8'(LAYER_N_IN[i]), 8'(LAYER_N_OUT[i])});
+    end
+    nn(NN_OP_INFO, NN_INFO_LAYER + N_LAYERS, 0, r);
+    check("info bad layer", r, NN_ERR_ARG);
     nn(NN_OP_INFO, 7, 0, r);
     check("info bad selector", r, NN_ERR_ARG);
     nn(NN_OP_WAIT, 0, 0, r);
@@ -112,11 +121,14 @@ module tb_rm;
     check("wrf2 bad index", r, NN_ERR_ARG);
     nn(NN_OP_RDO, 40, 0, r);
     check("rdo bad index", r, NN_ERR_ARG);
+    nn(NN_OP_RDO, 32 + N_LAT, 0, r);
+    check("rdo past the latent", r, NN_ERR_ARG);
 
     // Every vector through the feature registers
     fd = $fopen(vfile, "r");
     if (fd == 0) $fatal(1, "cannot open %s", vfile);
-    code = $fscanf(fd, "%d\n", n);
+    code = $fscanf(fd, "%d %d\n", n, n_lat);
+    if (n_lat != N_LAT) $fatal(1, "%s: latent width %0d, RM has %0d", vfile, n_lat, N_LAT);
     run_min = '1;
     run_max = 0;
     n_d = 0;
@@ -125,7 +137,8 @@ module tb_rm;
       code = $fscanf(fd, "%s", kind);
       for (int i = 0; i < 21; i++) code = $fscanf(fd, "%d", feat[i]);
       for (int i = 0; i < 21; i++) code = $fscanf(fd, "%d", recon[i]);
-      code = $fscanf(fd, "%d %d %d\n", score, lat0, lat1);
+      code = $fscanf(fd, "%d", score);
+      for (int i = 0; i < N_LAT; i++) code = $fscanf(fd, "%d", lat[i]);
 
       for (int k = 0; k < 11; k++) begin
         nn(NN_OP_WRF2, k, {(2 * k + 1 < 21) ? 16'(feat[2*k+1]) : 16'd0, 16'(feat[2*k])}, r);
@@ -148,10 +161,10 @@ module tb_rm;
       nn(NN_OP_RDO, 63, 0, r);
       check("rdo score", r, 32'(score));
       if (kind == "D") begin
-        nn(NN_OP_RDO, 32, 0, r);
-        check($sformatf("D%0d latent0", v), r, 32'(lat0));
-        nn(NN_OP_RDO, 33, 0, r);
-        check($sformatf("D%0d latent1", v), r, 32'(lat1));
+        for (int i = 0; i < N_LAT; i++) begin
+          nn(NN_OP_RDO, 32 + i, 0, r);
+          check($sformatf("D%0d latent%0d", v, i), r, 32'(lat[i]));
+        end
         n_d++;
       end else n_r++;
 

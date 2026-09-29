@@ -11,6 +11,9 @@ package nn_weights_pkg;
   localparam int unsigned N_LAYERS = 4;
   localparam int unsigned N_OUTS   = 87;  // outputs of all layers (bias/multiplier ROM depth)
   localparam int unsigned W_DEPTH  = 220;  // per-lane weight ROM depth
+  localparam int unsigned MAX_W    = 32;  // widest layer (activation buffer depth)
+  localparam int unsigned LAT_LAYER = 1;  // layer whose output is the latent
+  localparam int unsigned N_LAT    = 2;  // latent width
 
   localparam int unsigned LAYER_N_IN   [N_LAYERS] = '{21, 32, 2, 32};
   localparam int unsigned LAYER_N_OUT  [N_LAYERS] = '{32, 2, 32, 21};
