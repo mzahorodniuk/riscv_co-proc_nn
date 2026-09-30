@@ -188,8 +188,8 @@ per completed step, or per coherent sub-step.
 | 9b | Re-run 4/5/9 on the step-0 core (DFX build) | WHS ≥ 0 in impl_1/b/grey; `pr_verify`; `ae_coproc` PASS; swap bad = 0 | done |
 | 12 | AXI front-end (NNCTL) + arbiter, for cores without the APU | APU and AXI paths bit-exact on CV32E40P; `ae_coproc_axi` PASS on Ibex (same RP, no core patch) | done |
 | 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | done |
-| 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | |
-| 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | |
+| 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
+| 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | (11) | Feature-extraction ops in the same Pblock | separate plan | |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
@@ -503,6 +503,32 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
+- 2026-09-30 — **Step 10 done: `doc/STAGE2_RESULTS.md`.** Eight questions (correctness,
+  performance, access path, portability, flexibility, reconfiguration, robustness, cost),
+  each answered by a test on the kept builds. Raw logs in `doc/figures/data/`; figures from
+  `sw/host/stage2_plots.py`, area and timing from `sw/host/stage2_collect.py`, detection
+  quality from `sw/host/nn_eval_models.py`. Headline: `bad = 0` over 33,565,059 checked
+  inferences across 63 partial reconfigurations with the application running (4 builds,
+  2 boards, 2 cores).
+- 2026-09-30 — **Step 14 done: the Nexys A7-100T** (worktree `~/riscv_co-processor_nexys`,
+  IPs are per part; `source settings.sh embedded nexys_a7_100t`; kept in its
+  `hw/xilinx/build_nexys_final/`).
+  - **Floorplan.** `nn_rp_pblock_xc7a100t.xdc`: all of clock region X1Y1, 1,900 slices,
+    40 DSP. A `CLOCKREGION_X1Y1` range snapped to an empty Pblock (HDPR-74), so it is
+    given as explicit site ranges (SLICE_X52Y50:X89Y99, DSP48 X1-X2, RAMB X1-X3).
+  - **UART.** The upstream constraints put it on Pmod JC (E7/J3). It is now on the on-board
+    USB-UART (C4 in, D4 out), as on the Arty.
+  - **Build:** 16,385 / 63,400 LUT (26 %); RM A 2,417 LUT in the Pblock (32 %); all four
+    runs WNS +16.127 ns, WHS +0.023 ns, 0 failing endpoints; `pr_verify` passes; partial
+    1,071,171 B (Arty: 495,067).
+  - **Board** (`stage2_eval.sh nexys ... apu`): control 167,232; every RM bit-exact on both
+    paths, cycle for cycle as on the Arty; swap test bad = 0 over 2,747,724; TCK sweep
+    1,794 / 928 / 656 / 370 ms at 5 / 10 / 15 / 30 MHz (bad = 0 over 8,587,824);
+    two masters: 600 NNCTL ops right.
+  - The first implementation run was stopped for low memory (two builds next to a Vivado
+    GUI). Run one build at a time on this 15 GB machine. The worktree needs its own
+    `make -C sw/SoC lib`, since the example Makefiles take the libraries from
+    `SIMPLYV_ROOT_DIR`.
 - 2026-09-30 — **Step 12 done on Ibex** (Arty, `CORE_SELECTOR=CORE_IBEX`, AXI path
   only, kept in `hw/xilinx/build_arty_ibex/`).
   - **Ibex PERFORMANCE does not fit.** RV32IMCB with 16 PMP regions takes 10,550 LUT for

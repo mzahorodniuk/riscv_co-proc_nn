@@ -16,6 +16,8 @@
 set -e
 XIL=${SIMPLYV_ROOT_DIR}/hw/xilinx
 HERE=$(dirname $(realpath $0))
+# Programs come from this script's tree (settings.sh may be another worktree's)
+EXAMPLES=$(realpath $HERE/../SoC/examples)
 
 openocd_stop() {
     pkill -x openocd 2>/dev/null || true
@@ -59,7 +61,7 @@ run)
     python3 $HERE/uart_log.py --out $log --until "RESULT:" --timeout ${4:-300} &
     ul=$!
     sleep 1
-    (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$2) > $log.gdb 2>&1 || true
+    (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1 || true
     wait $ul
     grep -E "_exit_wfi_ok|_exit_wfi_error" $log.gdb | tail -1
     ;;
@@ -69,7 +71,7 @@ start)
     python3 $HERE/uart_log.py --out $log --until "RESULT:" --timeout ${4:-600} &
     echo $! > $log.pid
     sleep 1
-    (cd $XIL && make gdb_start EXAMPLE=$2) > $log.gdb 2>&1
+    (cd $XIL && make gdb_start EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1
     openocd_stop
     ;;
 swap)

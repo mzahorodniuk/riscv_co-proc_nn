@@ -1,0 +1,730 @@
+{
+ "runs": {
+  "arty_A_apu": {
+   "feature": 103859,
+   "inference": 550,
+   "rm_busy": 391,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1035,
+   "pass": true,
+   "rm": "A"
+  },
+  "arty_B_apu": {
+   "feature": 103859,
+   "inference": 550,
+   "rm_busy": 391,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1035,
+   "pass": true,
+   "rm": "B"
+  },
+  "arty_C_apu": {
+   "feature": 103859,
+   "inference": 586,
+   "rm_busy": 427,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1071,
+   "pass": true,
+   "rm": "C"
+  },
+  "arty_A_axi": {
+   "feature": 103855,
+   "inference": 958,
+   "rm_busy": 391,
+   "cpu_infer": 64006,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1107,
+   "pass": true,
+   "rm": "A"
+  },
+  "arty_C_axi": {
+   "feature": 103855,
+   "inference": 994,
+   "rm_busy": 427,
+   "cpu_infer": 64006,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1143,
+   "pass": true,
+   "rm": "C"
+  },
+  "ibex_A_axi": {
+   "feature": 105953,
+   "inference": 940,
+   "rm_busy": 391,
+   "cpu_infer": 70093,
+   "nnmem_feature": 106796,
+   "nnmem_inference": 1110,
+   "pass": true,
+   "rm": "A"
+  },
+  "ibex_C_axi": {
+   "feature": 105953,
+   "inference": 976,
+   "rm_busy": 427,
+   "cpu_infer": 70093,
+   "nnmem_feature": 106796,
+   "nnmem_inference": 1146,
+   "pass": true,
+   "rm": "C"
+  },
+  "nexys_A_apu": {
+   "feature": 103859,
+   "inference": 550,
+   "rm_busy": 391,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1035,
+   "pass": true,
+   "rm": "A"
+  },
+  "nexys_C_apu": {
+   "feature": 103859,
+   "inference": 586,
+   "rm_busy": 427,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1071,
+   "pass": true,
+   "rm": "C"
+  },
+  "s0_A_apu": {
+   "feature": 103859,
+   "inference": 550,
+   "rm_busy": 391,
+   "cpu_infer": 64000,
+   "nnmem_feature": 105013,
+   "nnmem_inference": 1035,
+   "pass": true,
+   "rm": "A"
+  },
+  "ibex_cpu": {
+   "feature": 105337,
+   "inference": 69764,
+   "text": "78) mismatch=0  feat=105343 inf=69526 cyc\nwin 3: score=7270 (exp 7270) mismatch=0  feat=104915 inf=69825 cyc\nwin 4: score=4673 (exp 4673) mismatch=0  feat=104776 inf=69785 cyc\nwin 5: score=4829 (exp 4829) mismatch=0  feat=105737 inf=69702 cyc\nwin 6: score=15279 (exp 15279) mismatch=0  feat=105998 inf=69873 cyc\nwin 7: score=18628 (exp 18628) mismatch=0  feat=105995 inf=69878 cyc\n\n--- averages over 8 windows ---\nfeature extraction : 105337 cycles\ninference          : 69764 cycles\ntotal per window   : 175101 cycles\nat 20 MHz          : 8755 us\nvs ae_int (204295) : 85/100\n\nRESULT: PASS (bit-exact)"
+  }
+ },
+ "bench_cv32e40p": {
+  "empty loop (reference)": 1.79,
+  "BRAM load": 13.79,
+  "BRAM store": 7.85,
+  "NNCTL register load (ARG_A)": 13.85,
+  "NNCTL register store (ARG_A)": 7.25,
+  "APU  INFO 0 (answered by the shim)": 10.25,
+  "APU  INFO 1 (round trip through the RP)": 15.23,
+  "APU  WRF2": 7.43,
+  "AXI  INFO 0 (2 stores + load)": 30.31,
+  "AXI  INFO 1 (2 stores + load)": 33.39,
+  "AXI  INFO 1, read-issue only (load)": 18.92,
+  "AXI  WRF2 (2 stores + load)": 33.31,
+  "AXI  WRF2, write-issued (2 stores)": 18.62,
+  "APU  inference (11 WRF2 + RUN + WAIT)": 920.87,
+  "AXI  inference, read-issued ops": 1117.87,
+  "AXI  inference, write-issued WRF2/RUN": 1025.87
+ },
+ "bench_ibex": {
+  "empty loop (reference)": 1.78,
+  "BRAM load": 13.87,
+  "BRAM store": 8.4,
+  "NNCTL register load (ARG_A)": 14.64,
+  "NNCTL register store (ARG_A)": 7.31,
+  "AXI  INFO 0 (2 stores + load)": 30.71,
+  "AXI  INFO 1 (2 stores + load)": 33.71,
+  "AXI  INFO 1, read-issue only (load)": 19.48,
+  "AXI  WRF2 (2 stores + load)": 33.82,
+  "AXI  WRF2, write-issued (2 stores)": 19.07,
+  "AXI  inference, read-issued ops": 1200.87,
+  "AXI  inference, write-issued WRF2/RUN": 1052.87
+ },
+ "fig_cycles": [
+  [
+   "CPU only\n(ae_opt)",
+   103419,
+   63813
+  ],
+  [
+   "Stage 1\n(DDR3+cache)",
+   106203,
+   70566
+  ],
+  [
+   "Stage 2 RM A\nAPU",
+   103859,
+   550
+  ],
+  [
+   "RM B\nAPU",
+   103859,
+   550
+  ],
+  [
+   "RM C\nAPU",
+   103859,
+   586
+  ],
+  [
+   "RM A\nAXI (CV32E40P)",
+   103855,
+   958
+  ],
+  [
+   "Ibex CPU only\n(ae_opt)",
+   105337,
+   69764
+  ],
+  [
+   "Ibex + RM A\nAXI",
+   105953,
+   940
+  ],
+  [
+   "RM A APU\n(Nexys 100T)",
+   103859,
+   550
+  ]
+ ],
+ "swaps": {
+  "stage2_swap_timeline.png": {
+   "bad_total": 0,
+   "ok_total": 2569668,
+   "err_other": 1,
+   "windows_s": [
+    [
+     42.51,
+     43.08,
+     "C"
+    ],
+    [
+     53.1,
+     53.67,
+     "B"
+    ],
+    [
+     63.69,
+     64.19,
+     "grey"
+    ],
+    [
+     74.22,
+     74.78,
+     "A"
+    ]
+   ]
+  },
+  "stage2_swap_timeline_ibex.png": {
+   "bad_total": 0,
+   "ok_total": 2099805,
+   "err_other": 3,
+   "windows_s": [
+    [
+     28.87,
+     29.36,
+     "C"
+    ],
+    [
+     39.37,
+     39.87,
+     "B"
+    ],
+    [
+     49.88,
+     50.34,
+     "grey"
+    ],
+    [
+     60.35,
+     60.84,
+     "A"
+    ]
+   ]
+  },
+  "stage2_swap_timeline_nexys.png": {
+   "bad_total": 0,
+   "ok_total": 2747724,
+   "err_other": 2,
+   "windows_s": [
+    [
+     34.71,
+     35.4,
+     "C"
+    ],
+    [
+     45.42,
+     46.11,
+     "B"
+    ],
+    [
+     56.12,
+     56.83,
+     "grey"
+    ],
+    [
+     66.84,
+     67.5,
+     "A"
+    ]
+   ]
+  }
+ },
+ "load_points": [
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   194
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   191
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   191
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   189
+  ],
+  [
+   "Arty A7-35T",
+   10000000,
+   495067,
+   460
+  ],
+  [
+   "Arty A7-35T",
+   10000000,
+   495067,
+   456
+  ],
+  [
+   "Arty A7-35T",
+   10000000,
+   495067,
+   445
+  ],
+  [
+   "Arty A7-35T",
+   10000000,
+   495067,
+   446
+  ],
+  [
+   "Arty A7-35T",
+   15000000,
+   495067,
+   324
+  ],
+  [
+   "Arty A7-35T",
+   15000000,
+   495067,
+   318
+  ],
+  [
+   "Arty A7-35T",
+   15000000,
+   495067,
+   311
+  ],
+  [
+   "Arty A7-35T",
+   15000000,
+   495067,
+   326
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   179
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   187
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   178
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   190
+  ],
+  [
+   "Arty A7-35T",
+   5000000,
+   495067,
+   858
+  ],
+  [
+   "Arty A7-35T",
+   5000000,
+   495067,
+   852
+  ],
+  [
+   "Arty A7-35T",
+   5000000,
+   495067,
+   853
+  ],
+  [
+   "Arty A7-35T",
+   5000000,
+   495067,
+   847
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   395
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   378
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   367
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   367
+  ],
+  [
+   "Nexys A7-100T",
+   10000000,
+   1071171,
+   927
+  ],
+  [
+   "Nexys A7-100T",
+   10000000,
+   1071171,
+   928
+  ],
+  [
+   "Nexys A7-100T",
+   10000000,
+   1071171,
+   929
+  ],
+  [
+   "Nexys A7-100T",
+   10000000,
+   1071171,
+   922
+  ],
+  [
+   "Nexys A7-100T",
+   15000000,
+   1071171,
+   675
+  ],
+  [
+   "Nexys A7-100T",
+   15000000,
+   1071171,
+   669
+  ],
+  [
+   "Nexys A7-100T",
+   15000000,
+   1071171,
+   638
+  ],
+  [
+   "Nexys A7-100T",
+   15000000,
+   1071171,
+   643
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   373
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   399
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   360
+  ],
+  [
+   "Nexys A7-100T",
+   30000000,
+   1071171,
+   364
+  ],
+  [
+   "Nexys A7-100T",
+   5000000,
+   1071171,
+   1797
+  ],
+  [
+   "Nexys A7-100T",
+   5000000,
+   1071171,
+   1790
+  ],
+  [
+   "Nexys A7-100T",
+   5000000,
+   1071171,
+   1802
+  ],
+  [
+   "Nexys A7-100T",
+   5000000,
+   1071171,
+   1790
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   189
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   183
+  ],
+  [
+   "Arty A7-35T",
+   30000000,
+   495067,
+   182
+  ]
+ ],
+ "area_rows": [
+  [
+   "Arty A7-35T, CV32E40P",
+   13326,
+   280,
+   87,
+   278,
+   2418,
+   20800
+  ],
+  [
+   "Arty A7-35T, Ibex (AXI only)",
+   10721,
+   281,
+   88,
+   258,
+   2415,
+   20800
+  ],
+  [
+   "Nexys A7-100T, CV32E40P",
+   13320,
+   282,
+   88,
+   278,
+   2417,
+   63400
+  ]
+ ],
+ "pblock_fill": {
+  "Arty A7-35T, CV32E40P": {
+   "A": {
+    "lut": {
+     "used": 2418,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 914,
+     "avail": 1000
+    }
+   },
+   "B": {
+    "lut": {
+     "used": 2459,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 964,
+     "avail": 1000
+    }
+   },
+   "C": {
+    "lut": {
+     "used": 2394,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 1931,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 968,
+     "avail": 1000
+    }
+   }
+  },
+  "Arty A7-35T, Ibex (AXI only)": {
+   "A": {
+    "lut": {
+     "used": 2415,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 937,
+     "avail": 1000
+    }
+   },
+   "B": {
+    "lut": {
+     "used": 2464,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 962,
+     "avail": 1000
+    }
+   },
+   "C": {
+    "lut": {
+     "used": 2393,
+     "avail": 4000
+    },
+    "ff": {
+     "used": 1931,
+     "avail": 8000
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 20
+    },
+    "slice": {
+     "used": 914,
+     "avail": 1000
+    }
+   }
+  },
+  "Nexys A7-100T, CV32E40P": {
+   "A": {
+    "lut": {
+     "used": 2417,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1218,
+     "avail": 1900
+    }
+   },
+   "B": {
+    "lut": {
+     "used": 2465,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1235,
+     "avail": 1900
+    }
+   },
+   "C": {
+    "lut": {
+     "used": 2392,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 1931,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1154,
+     "avail": 1900
+    }
+   }
+  }
+ }
+}

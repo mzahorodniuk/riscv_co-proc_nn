@@ -892,5 +892,452 @@
    "Number of static cells compared           = 24736"
   ],
   "label": "Arty A7-35T, Ibex (AXI only)"
+ },
+ {
+  "dir": "/home/misha/riscv_co-processor_nexys/hw/xilinx/build_nexys_final",
+  "summary": {
+   "device": "xc7a100tcsg324-1",
+   "lut": {
+    "used": 16385,
+    "avail": 63400
+   },
+   "ff": {
+    "used": 14009,
+    "avail": 126800
+   },
+   "bram": {
+    "used": 26.5,
+    "avail": 135
+   },
+   "dsp": {
+    "used": 17,
+    "avail": 240
+   },
+   "slice": {
+    "used": 6816,
+    "avail": 15850
+   }
+  },
+  "hier": {
+   "nn_arb_u": {
+    "module": "nn_coproc_arb",
+    "lut": 77,
+    "ff": 3,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 0
+   },
+   "nn_coproc_u": {
+    "module": "nn_coproc_top",
+    "lut": 2505,
+    "ff": 2409,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 12
+   },
+   "nn_rp_u": {
+    "module": "nn_rp",
+    "lut": 2417,
+    "ff": 2171,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 12
+   },
+   "nnctl_u": {
+    "module": "nn_coproc_axi",
+    "lut": 201,
+    "ff": 200,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 0
+   },
+   "nnmem_ctrl_u": {
+    "module": "xlnx_nnmem_0",
+    "lut": 282,
+    "ff": 231,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 0
+   },
+   "nnmem_u": {
+    "module": "nn_mem_tdp",
+    "lut": 0,
+    "ff": 0,
+    "ramb36": 8,
+    "ramb18": 0,
+    "dsp": 0
+   },
+   "rv_socket_u": {
+    "module": "rv_socket",
+    "lut": 6728,
+    "ff": 3644,
+    "ramb36": 0,
+    "ramb18": 0,
+    "dsp": 5
+   }
+  },
+  "hier_runs": {
+   "impl_1": {
+    "nn_arb_u": {
+     "module": "nn_coproc_arb",
+     "lut": 77,
+     "ff": 3,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nn_coproc_u": {
+     "module": "nn_coproc_top",
+     "lut": 2505,
+     "ff": 2409,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nn_rp_u": {
+     "module": "nn_rp",
+     "lut": 2417,
+     "ff": 2171,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nnctl_u": {
+     "module": "nn_coproc_axi",
+     "lut": 201,
+     "ff": 200,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_ctrl_u": {
+     "module": "xlnx_nnmem_0",
+     "lut": 282,
+     "ff": 231,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_u": {
+     "module": "nn_mem_tdp",
+     "lut": 0,
+     "ff": 0,
+     "ramb36": 8,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "rv_socket_u": {
+     "module": "rv_socket",
+     "lut": 6728,
+     "ff": 3644,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 5
+    }
+   },
+   "impl_b": {
+    "nn_arb_u": {
+     "module": "nn_coproc_arb",
+     "lut": 77,
+     "ff": 3,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nn_coproc_u": {
+     "module": "nn_coproc_top",
+     "lut": 2553,
+     "ff": 2409,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nn_rp_u": {
+     "module": "nn_rp",
+     "lut": 2465,
+     "ff": 2171,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nnctl_u": {
+     "module": "nn_coproc_axi",
+     "lut": 201,
+     "ff": 200,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_ctrl_u": {
+     "module": "xlnx_nnmem_0",
+     "lut": 282,
+     "ff": 231,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_u": {
+     "module": "nn_mem_tdp",
+     "lut": 0,
+     "ff": 0,
+     "ramb36": 8,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "rv_socket_u": {
+     "module": "rv_socket",
+     "lut": 6728,
+     "ff": 3644,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 5
+    }
+   },
+   "impl_c": {
+    "nn_arb_u": {
+     "module": "nn_coproc_arb",
+     "lut": 77,
+     "ff": 3,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nn_coproc_u": {
+     "module": "nn_coproc_top",
+     "lut": 2480,
+     "ff": 2169,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nn_rp_u": {
+     "module": "nn_rp",
+     "lut": 2392,
+     "ff": 1931,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 12
+    },
+    "nnctl_u": {
+     "module": "nn_coproc_axi",
+     "lut": 201,
+     "ff": 200,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_ctrl_u": {
+     "module": "xlnx_nnmem_0",
+     "lut": 282,
+     "ff": 231,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_u": {
+     "module": "nn_mem_tdp",
+     "lut": 0,
+     "ff": 0,
+     "ramb36": 8,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "rv_socket_u": {
+     "module": "rv_socket",
+     "lut": 6728,
+     "ff": 3644,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 5
+    }
+   },
+   "impl_grey": {
+    "nn_arb_u": {
+     "module": "nn_coproc_arb",
+     "lut": 77,
+     "ff": 3,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nn_coproc_u": {
+     "module": "nn_coproc_top",
+     "lut": 309,
+     "ff": 239,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nn_rp_u": {
+     "module": "nn_rp_bb_bb",
+     "lut": 221,
+     "ff": 1,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnctl_u": {
+     "module": "nn_coproc_axi",
+     "lut": 201,
+     "ff": 200,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_ctrl_u": {
+     "module": "xlnx_nnmem_0",
+     "lut": 282,
+     "ff": 231,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "nnmem_u": {
+     "module": "nn_mem_tdp",
+     "lut": 0,
+     "ff": 0,
+     "ramb36": 8,
+     "ramb18": 0,
+     "dsp": 0
+    },
+    "rv_socket_u": {
+     "module": "rv_socket",
+     "lut": 6728,
+     "ff": 3644,
+     "ramb36": 0,
+     "ramb18": 0,
+     "dsp": 5
+    }
+   }
+  },
+  "timing": {
+   "impl_1": {
+    "wns": 16.127,
+    "tns": 0.0,
+    "setup_fail": 0,
+    "whs": 0.023,
+    "ths": 0.0,
+    "hold_fail": 0
+   },
+   "impl_b": {
+    "wns": 16.127,
+    "tns": 0.0,
+    "setup_fail": 0,
+    "whs": 0.023,
+    "ths": 0.0,
+    "hold_fail": 0
+   },
+   "impl_c": {
+    "wns": 16.127,
+    "tns": 0.0,
+    "setup_fail": 0,
+    "whs": 0.023,
+    "ths": 0.0,
+    "hold_fail": 0
+   },
+   "impl_grey": {
+    "wns": 16.127,
+    "tns": 0.0,
+    "setup_fail": 0,
+    "whs": 0.023,
+    "ths": 0.0,
+    "hold_fail": 0
+   }
+  },
+  "pblock": {
+   "impl_1": {
+    "lut": {
+     "used": 2417,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1218,
+     "avail": 1900
+    }
+   },
+   "impl_b": {
+    "lut": {
+     "used": 2465,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 2171,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1235,
+     "avail": 1900
+    }
+   },
+   "impl_c": {
+    "lut": {
+     "used": 2392,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 1931,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 12,
+     "avail": 40
+    },
+    "slice": {
+     "used": 1154,
+     "avail": 1900
+    }
+   },
+   "impl_grey": {
+    "lut": {
+     "used": 221,
+     "avail": 7600
+    },
+    "ff": {
+     "used": 1,
+     "avail": 15200
+    },
+    "dsp": {
+     "used": 0,
+     "avail": 40
+    },
+    "slice": {
+     "used": 127,
+     "avail": 1900
+    }
+   }
+  },
+  "partials": {
+   "nn_coproc_u_nn_rp_u_rm_a_partial.bit": 1071171,
+   "nn_coproc_u_nn_rp_u_rm_b_partial.bit": 1071171,
+   "nn_coproc_u_nn_rp_u_rm_c_partial.bit": 1071171,
+   "nn_coproc_u_nn_rp_u_greybox_partial.bit": 1071171
+  },
+  "pr_verify": [
+   "Number of reconfigurable modules compared = 1",
+   "Number of partition pins compared         = 189",
+   "Number of static tiles compared           = 2907",
+   "Number of static sites compared           = 5653",
+   "Number of static cells compared           = 29266",
+   "Number of static routed nodes compared    = 384547",
+   "Number of static routed pips compared     = 359497",
+   "Number of reconfigurable modules compared = 1",
+   "Number of partition pins compared         = 189",
+   "Number of static tiles compared           = 2907",
+   "Number of static sites compared           = 5653",
+   "Number of static cells compared           = 29266"
+  ],
+  "label": "Nexys A7-100T, CV32E40P"
  }
 ]
