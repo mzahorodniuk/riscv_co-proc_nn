@@ -63,14 +63,14 @@ done
 
 echo "== swap test A -> C -> B -> grey -> A"
 only_swap a
-build_loop 70
-$BOARDSH start coproc_loop$sfx $D/loop_$tag.log 150
+build_loop 160
+$BOARDSH start coproc_loop$sfx $D/loop_$tag.log 240
 $BOARDSH swap $B 10 30000000 $D/swap_${tag}_30mhz.log c b grey a
 wait_log $D/loop_$tag.log
 
 echo "== load time vs TCK"
-build_loop 150
-$BOARDSH start coproc_loop$sfx $D/loop_tck_$tag.log 240
+build_loop 420
+$BOARDSH start coproc_loop$sfx $D/loop_tck_$tag.log 500
 for tck in 5000000 10000000 15000000 30000000; do
     $BOARDSH swap $B 3 $tck $D/swap_${tag}_tck$((tck / 1000000)).log c a c a
 done

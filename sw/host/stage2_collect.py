@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Area and timing of the kept Stage 2 builds, from Vivado's own reports.
 
-    python3 sw/host/stage2_collect.py hw/xilinx/build_<x> [...] > out.json
+    python3 sw/host/stage2_collect.py [label=]hw/xilinx/build_<x> [...] > out.json
 
 Per build directory (as kept by the steps: post_impl.utilization.rpt,
 *_timing_summary_routed.rpt, and for DFX builds pblock_utilization_*.rpt and
@@ -119,5 +119,11 @@ def collect(d):
 
 
 if __name__ == "__main__":
-    json.dump([collect(d.rstrip("/")) for d in sys.argv[1:]], sys.stdout, indent=1)
+    out = []
+    for a in sys.argv[1:]:
+        label, _, d = a.rpartition("=")
+        r = collect(d.rstrip("/"))
+        r["label"] = label or os.path.basename(d.rstrip("/"))
+        out.append(r)
+    json.dump(out, sys.stdout, indent=1)
     print()

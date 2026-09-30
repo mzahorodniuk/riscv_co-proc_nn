@@ -41,7 +41,10 @@ program)
     pkill -x hw_server 2>/dev/null || true
     sleep 2
     bit=$(realpath $2)
-    ltx=$(realpath ${3:-$(dirname $2)/simplyv.ltx})
+    # probe file: given, next to the bitstream, or at a kept build's root
+    ltx=${3:-$(dirname $2)/simplyv.ltx}
+    [ -e $ltx ] || ltx=$(dirname $2)/../simplyv.ltx
+    ltx=$(realpath $ltx)
     for try in 1 2 3; do
         if (cd $XIL && make program_bitstream XILINX_BITSTREAM=$bit XILINX_PROBE_LTX=$ltx) \
             > /tmp/claude_program.log 2>&1; then break; fi

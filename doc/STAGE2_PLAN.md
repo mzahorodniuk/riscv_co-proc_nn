@@ -186,8 +186,8 @@ per completed step, or per coherent sub-step.
 | 8 | Project-mode DFX build | `pr_verify`; full + partial A/B/grey | done |
 | 9 | Swap on the board: A → B → grey → A | bit-exact after every swap, no CPU reset; size and load time | done (timing closed in 9b) |
 | 9b | Re-run 4/5/9 on the step-0 core (DFX build) | WHS ≥ 0 in impl_1/b/grey; `pr_verify`; `ae_coproc` PASS; swap bad = 0 | done |
-| 12 | AXI front-end (NNCTL) + arbiter, for cores without the APU | APU and AXI paths bit-exact on CV32E40P; `ae_coproc_axi` PASS on Ibex (same RP, no core patch) | |
-| 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | |
+| 12 | AXI front-end (NNCTL) + arbiter, for cores without the APU | APU and AXI paths bit-exact on CV32E40P; `ae_coproc_axi` PASS on Ibex (same RP, no core patch) | done |
+| 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | done |
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | |
 | (11) | Feature-extraction ops in the same Pblock | separate plan | |
@@ -503,6 +503,33 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
+- 2026-09-30 — **Step 12 done on Ibex** (Arty, `CORE_SELECTOR=CORE_IBEX`, AXI path
+  only, kept in `hw/xilinx/build_arty_ibex/`).
+  - **Ibex PERFORMANCE does not fit.** RV32IMCB with 16 PMP regions takes 10,550 LUT for
+    the socket (CV32E40P: 6,733); impl_b needs 22,759 LUT of 20,800 (UTLZ-1), and impl_1
+    only routes at WNS +0.472 ns / WHS -0.027 ns. `custom_top_wrapper.sv` now selects
+    LIGHTWEIGHT (RV32IMC, 4,139 LUT), which runs the same rv32imc binaries.
+  - **Build:** 13,763 LUT; all four runs WNS +14.871 ns, WHS +0.025 ns, 0 failing
+    endpoints; `pr_verify` passes.
+  - **Board** (`sw/host/stage2_eval.sh ibex ... axi`):
+    - `ae_opt`: 105,337 + 69,764 = 175,101 cycles/window, bit-exact (Ibex LIGHTWEIGHT
+      is slower than the CV32E40P: 167,232).
+    - `ae_coproc_axi`: PASS for A, B, C. RM A: inference 940 cycles vs 70,093 for Ibex's
+      `infer()` (74.6x); window 106,893 vs 176,046 (1.65x).
+    - `coproc_bench_axi`: AXI op 19.1 (write-issued) / 19.5 (read-issue) cycles, within a
+      cycle of the CV32E40P's.
+    - Swap test A -> C -> B -> grey -> A at 30 MHz with `coproc_loop_axi`: bad = 0 over
+      2,099,805; 16 more swaps at 5-30 MHz: bad = 0.
+- 2026-09-30 — **Steps 12 and 13 on the Arty with the CV32E40P** (kept in
+  `hw/xilinx/build_arty_final/`: NNCTL + arbiter, RMs A/B/C; all four runs WNS +17.178 ns,
+  WHS +0.021 ns, 0 failing endpoints; `pr_verify` passes). All results in
+  `doc/STAGE2_RESULTS.md`:
+  - every RM bit-exact over both paths; inference A 550 (APU) / 958 (AXI), C 586 / 994;
+  - swap test A -> C -> B -> grey -> A and a TCK sweep (16 swaps): bad = 0;
+  - 600 NNCTL ops from the JTAG-to-AXI master while the CPU's APU loop ran: all right.
+  - The first swap-test loop (70 s) ended before the first swap: under load Vivado's
+    hardware manager takes up to 60 s to open. `stage2_eval.sh` now runs 160 s / 420 s
+    loops.
 - 2026-09-30 — **Step 9b done: steps 4, 5 and 9 with timing closed** (DFX build on
   the step-0 core, `DFX=1 NN_RMS="a b"`, kept in `hw/xilinx/build_dfx_s0/`).
 

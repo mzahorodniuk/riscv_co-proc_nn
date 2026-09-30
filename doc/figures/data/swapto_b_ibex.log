@@ -1,0 +1,5 @@
+[SWAP] 1790732816313 start TCK 30000000 Hz, dwell 0 s
+[SWAP] 1790732816317 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1790732816500 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 495067 bytes program_hw_devices 183 ms
+[SWAP] 1790732816794 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 477 ms
+[SWAP] 1790732816795 end
