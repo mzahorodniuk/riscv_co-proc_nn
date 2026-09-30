@@ -1,0 +1,37 @@
+1790726231288 
+1790726231488 === AE, inference on the NN co-processor, AXI (NNCTL) ===
+1790726231488 NNCTL status 0x4e430000
+1790726231488 shim 0x4e4e0102  RM_ID 0x4e4e0062  CRC 0x5553449f  caps 0x00080001
+1790726231688 RM B: 4 layers, latent after layer 1 (2 wide): 21-32-2-32-21
+1790726231688 
+1790726231688 win 0: score=6722 (exp 6722) mismatch=0  feat=103057 coproc=958 cpu_infer=63798 cyc
+1790726231888 win 1: score=13820 (exp 13820) mismatch=0  feat=103792 coproc=958 cpu_infer=64198 cyc
+1790726231888 win 2: score=5349 (exp 5349) mismatch=0  feat=104147 coproc=958 cpu_infer=63763 cyc
+1790726232088 win 3: score=6952 (exp 6952) mismatch=0  feat=103274 coproc=958 cpu_infer=64046 cyc
+1790726232088 win 4: score=4943 (exp 4943) mismatch=0  feat=103103 coproc=958 cpu_infer=64041 cyc
+1790726232088 win 5: score=4718 (exp 4718) mismatch=0  feat=104328 coproc=958 cpu_infer=63950 cyc
+1790726232288 win 6: score=15261 (exp 15261) mismatch=0  feat=104578 coproc=958 cpu_infer=64112 cyc
+1790726232489 win 7: score=16543 (exp 16543) mismatch=0  feat=104564 coproc=958 cpu_infer=64147 cyc
+1790726232489 nnmem win 0: score=6722 (exp 6722) mismatch=0  feat=104212 coproc=1107 cyc
+1790726232489 nnmem win 1: score=13820 (exp 13820) mismatch=0  feat=104951 coproc=1107 cyc
+1790726232689 nnmem win 2: score=5349 (exp 5349) mismatch=0  feat=105306 coproc=1107 cyc
+1790726232689 nnmem win 3: score=6952 (exp 6952) mismatch=0  feat=104433 coproc=1107 cyc
+1790726232892 nnmem win 4: score=4943 (exp 4943) mismatch=0  feat=104262 coproc=1107 cyc
+1790726232892 nnmem win 5: score=4718 (exp 4718) mismatch=0  feat=105487 coproc=1107 cyc
+1790726232892 nnmem win 6: score=15261 (exp 15261) mismatch=0  feat=105737 coproc=1107 cyc
+1790726233092 nnmem win 7: score=16543 (exp 16543) mismatch=0  feat=105723 coproc=1107 cyc
+1790726233092 
+1790726233092 --- averages over 8 windows ---
+1790726233092 feature extraction (CPU)  : 103855 cycles
+1790726233292 inference, co-processor   : 958 cycles (RM busy 391 of them)
+1790726233292 inference, CPU infer()    : 64006 cycles
+1790726233292 total per window, coproc  : 104813 cycles (CPU only: 167861)
+1790726233292 inference speed-up        : 66.81x
+1790726233292 window speed-up           : 1.60x
+1790726233292 
+1790726233492 --- through NNMEM, averages over 8 windows ---
+1790726233492 feature extraction (CPU, window in NNMEM) : 105013 cycles
+1790726233492 inference (11 stores + RUN + WAIT)        : 1107 cycles
+1790726233693 total per window                          : 106120 cycles
+1790726233693 
+1790726233693 RESULT: PASS (bit-exact)

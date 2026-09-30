@@ -43,19 +43,28 @@ def summary(path):
 
 
 def hier(path):
-    """Rows of the hierarchical utilization report: Total LUTs, FFs, RAMB36, RAMB18, DSP."""
+    """Rows of a hierarchical utilization report (columns found by header name,
+    DFX reports add 'PR Attribute' and 'Total PPLOCs')."""
     out = {}
     if not os.path.exists(path):
         return out
+    idx = None
     for line in open(path):
         cols = [c.strip() for c in line.split("|")]
-        if len(cols) < 12:
+        if len(cols) < 8:
+            continue
+        if cols[1] == "Instance":
+            idx = {name: k for k, name in enumerate(cols)}
+            continue
+        if idx is None:
             continue
         inst = cols[1]
         if inst in ROWS and inst not in out:
-            v = [re.match(r"([\d.]+)", c).group(1) if re.match(r"([\d.]+)", c) else "0" for c in cols[3:11]]
-            out[inst] = {"module": cols[2], "lut": num(v[0]), "ff": num(v[4]), "ramb36": num(v[5]),
-                         "ramb18": num(v[6]), "dsp": num(v[7])}
+            def v(name):
+                m = re.match(r"([\d.]+)", cols[idx[name]]) if name in idx else None
+                return num(m.group(1)) if m else 0
+            out[inst] = {"module": cols[2], "lut": v("Total LUTs"), "ff": v("FFs"), "ramb36": v("RAMB36"),
+                         "ramb18": v("RAMB18"), "dsp": v("DSP Blocks")}
     return out
 
 
@@ -92,6 +101,8 @@ def collect(d):
     placed = glob.glob(os.path.join(d, "*utilization_placed.rpt"))
     res["summary"] = summary(placed[0]) if placed else {}
     res["hier"] = hier(os.path.join(d, "post_impl.utilization.rpt"))
+    res["hier_runs"] = {os.path.basename(p)[len("hier_utilization_"):-4]: hier(p)
+                        for p in sorted(glob.glob(os.path.join(d, "hier_utilization_*.rpt")))}
     res["timing"] = {}
     for t in sorted(glob.glob(os.path.join(d, "**", "*timing_summary_routed.rpt"), recursive=True)):
         run = os.path.basename(os.path.dirname(t))

@@ -27,7 +27,7 @@ openocd_up() {
         pkill -x hw_server 2>/dev/null || true
         sleep 1
         (cd $XIL && nohup make openocd_run > /tmp/claude_openocd.log 2>&1 &)
-        for i in $(seq 1 60); do
+        for i in $(seq 1 180); do
             grep -q "Listening on port 3004" /tmp/claude_openocd.log 2>/dev/null && break
             sleep 0.5
         done
