@@ -76,8 +76,11 @@ Decisions already taken (owner, 2026-09-24; do not reopen):
 | 0x02 | RUN rs1=src, rs2=dst | start inference. src 0 = feature registers, else an NNMEM address. dst = recon output address (0 = none) |
 | 0x03 | STAT | busy/done/error, cycles of the last run |
 | 0x04 | WAIT | block until done (bounded by the shim timeout); returns the score, or <0 on error |
-| 0x05 | RDO rs1=idx | recon[0-20], latent 32-33, score 63 |
-| 0x10-0x1F | reserved | feature extraction (FCLR/FACC/FWIN/FFIN) |
+| 0x05 | RDO rs1=idx | recon[0-20], latent 32-33, score 63, features 64-84 |
+| 0x10 | FCLR | clear the feature accumulators (step 11) |
+| 0x11 | FWIN rs1=addr, rs2=n | accumulate n samples `int16[n][3]` from NNMEM; answers when read, with the sample count |
+| 0x12 | FFIN rs1=chain, rs2=dst | 21 features into the feature registers; chain = 1 then runs the network (dst as RUN) |
+| 0x13-0x1F | reserved | feature extraction |
 | 0x20-0x3F | RM-specific | |
 
 The input scale `AE_IN_SCALE_RECIP_Q30` is per model, so it lives inside the RM.
@@ -190,7 +193,7 @@ per completed step, or per coherent sub-step.
 | 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | done |
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
-| (11) | Feature-extraction ops in the same Pblock | separate plan | |
+| 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -422,6 +425,44 @@ Stage 2 needs no DDR3, so the Nexys A7-100T (`xc7a100tcsg324-1`, 63,400 LUT,
 - A per-part Pblock file: the 100T's clock regions differ.
 - DFX build, then the `coproc_loop` swap test on the Nexys. Record area and timing
   next to the Arty.
+
+### Step 11 — Feature extraction in the RM (Nexys first)
+
+Feature extraction is 99.5 % of a window once inference is on the co-processor
+(`STAGE2_RESULTS.md` §6). Step 11 moves it into the network RM, next to the network.
+Owner decisions (2026-10-03): the Nexys A7-100T first (worktree
+`~/riscv_co-processor_nexys`, branch `step11`); the Arty later, if it fits. Input only
+from NNMEM (FWIN), no per-sample op. FFIN may chain into the inference.
+
+- **Ops.** A whole window is `FCLR; FWIN addr,208; FFIN 1,dst; WAIT` → score.
+  - FCLR clears the accumulators and the sample count.
+  - FWIN reads `int16[n][3]` (4-byte aligned) over port B, one word per cycle, and
+    answers when the reads are done (~3n/2 cycles; the shim timeout is 4,096). It
+    accumulates, so a window may come in pieces.
+  - FFIN needs exactly 208 samples (`NN_ERR_ARG` otherwise). It answers at once and
+    runs in the background; WAIT waits for it. With a = 1 it continues as `RUN 0,b`.
+  - RDO 64+i reads feature i; CAPS bit 1 says the RM has the feature ops.
+  - The shim, the greybox and the echo RM are unchanged (UNSUPPORTED / NO_RM).
+- **RTL.** `nn_ae/nn_feat.sv`, instantiated by `nn_ae/nn_rp.sv`, so every network RM
+  has it (the features do not depend on the model).
+  - Accumulate: 6 MACs (Σx², Σy², Σz², Σxy, Σxz, Σyz, 48 bits), 3 sums, min, max and
+    peak per axis.
+  - Finalize: one multiplier, one 48-bit digit-recurrence isqrt, one 14-step divider.
+    `T = 208·Σa²`, `V = max(T − s², 0)`, `rms = div_n(isqrt(T))`,
+    `std = div_n(isqrt(V))`, `mean = div_n(s)`; `corr = 0` if `den = 0`, ±16384 if
+    `|num| ≥ den`, else `floor(|num|·2^14/den)` with the sign. Results are cast to
+    int16 like C.
+  - Bit-exact with `extract_features()` and `lib/fixed_features.py` (all values
+    < 2^47).
+- **Vectors.** `nn_rm_export.py` also writes `fvectors_<x>.txt`: raw window, 21
+  features, score. All 2,166 dataset windows plus edge windows (full-range random,
+  −32768 samples, constant axes, ±1 correlation).
+- **Software.** `ae_feat` / `ae_feat_axi` (golden windows in NNMEM, checked against
+  `golden.h`, the RM's golden table and, for RM A, the CPU in the same run);
+  `coproc_loop` with `FEAT=1` for the swap test.
+- **Gate.** Unit testbench bit-exact for A, B, C; DFX build on the Nexys with timing
+  met and `pr_verify`; `ae_feat` / `ae_feat_axi` PASS for A, B, C; swap test
+  A → C → B → grey → A with the feature loop, bad = 0.
 
 ### Step 10 — Evaluation and results
 
