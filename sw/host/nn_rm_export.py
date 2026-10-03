@@ -13,6 +13,8 @@ Writes:
   hw/xilinx/rtl/coproc/rm_<rm>/nn_weights_pkg.sv   weights, biases, multipliers,
                                                    input scale, RM_ID, CRC
   hw/sim/coproc_rm/vectors_<rm>.txt                expected outputs for simulation
+  hw/sim/coproc_rm/fvectors_<rm>.txt               raw windows with their expected
+                                                   features and score (step 11)
   sw/SoC/examples/ae_common/golden_rm_<rm>.h       expected recon/score of the
                                                    8 golden windows on the board
 
@@ -108,6 +110,43 @@ def build_net(ref, model_path, dims):
         L.append(dict(wc=wc, ws=ws, bias_acc=bias_acc, mul=mul, s_x=s_x, s_y=s_y,
                       relu=relu[li], n_in=W.shape[1], n_out=W.shape[0]))
     return L, scales, feats_q214, windows, tags
+
+
+def c_array_nd(text, name):
+    """Flat integer contents of a multi-dimensional C array initialiser."""
+    m = re.search(r"\b%s(?:\[[^\]]*\])+\s*=\s*\{([^}]*)\}" % re.escape(name), text)
+    if not m:
+        raise SystemExit("%s not found" % name)
+    return np.array([int(v) for v in m.group(1).replace("\n", " ").split(",") if v.strip()],
+                    dtype=np.int64)
+
+
+def edge_windows(rng, n_random):
+    """Raw windows (int16 Q2.14, [208][3]) beyond the dataset, for the feature unit:
+    full-range and dataset-range noise, -32768 samples (the int16 casts of peak and
+    rms), constant axes (V = 0, den = 0) and exactly (anti-)correlated axes (the
+    +-16384 clamp)."""
+    n = 208
+    w = []
+    for _ in range(n_random):
+        w.append(rng.integers(-32768, 32768, size=(n, 3)))
+    for _ in range(n_random):
+        w.append(rng.integers(-17000, 17000, size=(n, 3)))
+    w.append(np.full((n, 3), -32768))
+    w.append(np.full((n, 3), 32767))
+    w.append(np.zeros((n, 3), dtype=np.int64))
+    alt = np.where(np.arange(n) % 2 == 0, -32768, 32767)
+    w.append(np.stack([alt, alt, -alt - 1], 1))
+    for _ in range(8):
+        x = rng.integers(-32768, 32768, size=n)
+        c = rng.integers(-32768, 32768)
+        w.append(np.stack([x, np.full(n, c), x], 1))           # y constant, z = x
+        w.append(np.stack([x, -np.clip(x, -32767, 32767), np.full(n, c)], 1))  # y = -x
+        w.append(np.stack([x // 2, x, x // 4 - 7], 1))          # near-linear
+    spike = np.zeros((n, 3), dtype=np.int64)
+    spike[17] = (-32768, 32767, -1)
+    w.append(spike)
+    return [np.asarray(v, dtype=np.int64) for v in w]
 
 
 def trunc16(v):
@@ -304,6 +343,32 @@ def main():
     # Board: expected results of the 8 golden windows (same windows as golden.h)
     step = max(1, len(windows) // N_GOLDEN)
     idx = list(range(0, len(windows), step))[:N_GOLDEN]
+
+    # Feature-unit vectors (step 11): raw window, the features extract_features()
+    # computes (fixed_features() with C's int16 casts), and the score of the
+    # network on them. A header "<windows>", then one line per window:
+    #   <kind> 624 x raw  21 x feature  score     kind: D = dataset, E = edge
+    from lib.fixed_features import fixed_features, to_fixed  # noqa: E402
+    raw_d = [to_fixed(w) for w in windows]
+    if not np.array_equal(trunc16(feats), feats):
+        raise SystemExit("a dataset feature exceeds int16")
+    gtext = open(os.path.join(AE_COMMON, "golden.h")).read()
+    graw = c_array_nd(gtext, "ae_golden_raw").reshape(N_GOLDEN, 208, 3)
+    gfeat = c_array_nd(gtext, "ae_golden_feat").reshape(N_GOLDEN, 21)
+    for g, i in enumerate(idx):
+        if not (np.array_equal(graw[g], raw_d[i]) and np.array_equal(gfeat[g], feats[i])):
+            raise SystemExit("golden window %d differs from golden.h" % g)
+    raw_e = edge_windows(np.random.default_rng(2), 64)
+    feat_e = np.stack([trunc16(fixed_features(w)) for w in raw_e])
+    recon_e, _ = ref.int_forward(feat_e, L, scales)
+    score_e = np.abs(trunc16(recon_e) - feat_e).sum(1)
+    fvec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "fvectors_%s.txt" % rm)
+    with open(fvec, "w") as f:
+        f.write("%d\n" % (len(raw_d) + len(raw_e)))
+        for kind, raws, fs, scs in (("D", raw_d, feats, score), ("E", raw_e, feat_e, score_e)):
+            for r, fv, sc in zip(raws, fs, scs):
+                f.write(kind + " " + " ".join(str(int(v)) for v in r.reshape(-1)) + " " +
+                        " ".join(str(int(v)) for v in fv) + " %d\n" % sc)
     gh = os.path.join(AE_COMMON, "golden_rm_%s.h" % rm)
     guard = "AE_GOLDEN_RM_%s_H" % rm.upper()
     with open(gh, "w") as f:
@@ -323,7 +388,8 @@ def main():
     print("  %d lanes, ROM depth %d, passes %s" % (args.n_mac, len(rom[0]), [l["passes"] for l in layers]))
     print("  accmax %d, |recon| max %d, score max %d" % (accmax, int(np.abs(recon).max()), int(score.max())))
     print("  golden scores %s" % [int(score[i]) for i in idx])
-    print("  wrote %s\n        %s (%d vectors)\n        %s" % (pkg, vec, len(feats) + len(rfeat), gh))
+    print("  wrote %s\n        %s (%d vectors)\n        %s (%d windows)\n        %s"
+          % (pkg, vec, len(feats) + len(rfeat), fvec, len(raw_d) + len(raw_e), gh))
 
 
 if __name__ == "__main__":
