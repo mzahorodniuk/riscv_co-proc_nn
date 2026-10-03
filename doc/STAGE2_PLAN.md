@@ -193,7 +193,7 @@ per completed step, or per coherent sub-step.
 | 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | done |
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
-| 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | |
+| 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys; Arty does not fit yet |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -544,6 +544,33 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
+- 2026-10-03 — **Step 11 done on the Nexys A7-100T: feature extraction in the RM**
+  (worktree `~/riscv_co-processor_nexys`, branch `step11`; kept in
+  `hw/xilinx/build_nexys_feat/`; results in `STAGE2_RESULTS.md` Q9).
+  - **RTL.** `nn_ae/nn_feat.sv` in every network RM; FCLR / FWIN / FFIN (0x10-0x12),
+    RDO 64+i, CAPS bit 1. The static design is unchanged.
+  - **Simulation.** RMs A, B, C: 2,166 dataset + 157 edge windows, features bit-exact,
+    775 chained scores; old vectors still pass. Corrupted vectors and two RTL mutations
+    are caught. FWIN 325 cycles, FFIN 226-271, whole window 955-1,013 (A).
+  - **Build** (`DFX=1`, RMs a b c): all four runs WNS +14.446 ns, WHS +0.019 ns, 0
+    failing endpoints; `pr_verify` passes. RP with RM A 4,758 LUT (63 % of the Pblock),
+    3,435 FF, 20 DSP; the feature unit 3,126 LUT, 1,224 FF, 8 DSP (its 48-bit
+    accumulators landed in fabric). Partial 1,071,171 B.
+  - **Board** (Nexys):
+    - control 167,232;
+    - `ae_feat` / `ae_feat_axi` PASS for A, B, C;
+    - features 654 cycles (CPU 103,410); window 1,086 (A, B) / 1,122 (C) vs 167,234;
+    - swap test A → C → B → grey → A with `coproc_loop_feat`: bad = 0 over 1,084,265
+      windows.
+  - **UART.** A detached `screen` session held the Nexys UART. `uart_log.py --screen` reads
+    the board through that session's log instead of opening the tty a second time.
+  - **First board run.** `stage2_feat_eval.sh` stopped (exit 1) after building the loop;
+    the cause was not captured, and the same steps by hand passed. The first loop counted
+    every window as an error: RDO returns features sign-extended, and the monitor took
+    negative features for error codes (fixed: only an upper half of 0x8000 is an error).
+  - **Arty: not attempted.** RM A with features (4,758 LUT) exceeds the Arty Pblock's
+    4,000. It needs the accumulators in the DSPs (synchronous clear, no asynchronous
+    reset) and one shared ALU in the finalisation.
 - 2026-09-30 — **Step 10 done: `doc/STAGE2_RESULTS.md`.** Eight questions (correctness,
   performance, access path, portability, flexibility, reconfiguration, robustness, cost),
   each answered by a test on the kept builds. Raw logs in `doc/figures/data/`; figures from

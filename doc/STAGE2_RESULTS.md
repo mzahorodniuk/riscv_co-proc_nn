@@ -37,10 +37,16 @@ JTAG while the CPU keeps running.
 | infrastructure area (shim + NNCTL + arbiter) | **365 LUT (2.2 %)**; RP with an RM: 2,394-2,459 LUT, 12 DSP |
 | timing | met in every run of every build (WNS ≥ +14.8 ns, WHS ≥ +0.021 ns) |
 | Nexys A7-100T port | same results cycle for cycle; SoC at 26 % of the LUTs; a Pblock of 1,900 slices (7,600 LUT, 40 DSP) that RM A fills to 32 % |
+| **feature extraction in the RP (step 11, Nexys)** | **raw window → score in 1,086 cycles vs 167,234 on the CPU (154x)**; features bit-exact; RP 4,758 LUT, 20 DSP; swap test `bad = 0` over 1,084,265 windows |
 
 - **Inference is no longer the problem:** it is 0.5 % of a window. Feature extraction (99.5 %)
   bounds the speed-up at 1.60x, which makes step 11 (feature ops in the same RP) the next
   lever.
+- **With step 11 the whole window runs in the RP** (Nexys A7-100T, Q9): the RM reads the raw
+  window from NNMEM and computes the features bit-exact with the CPU, then the network:
+  1,086 cycles per window instead of 104,409. A new window can now be scored at every
+  sample. The feature unit doubles the RM's LUTs (3,126 more), so it does not fit the Arty's
+  Pblock as built.
 - **A swap never gives a wrong answer and never stalls the CPU.** During the ~0.6 s the RP is
   decoupled, every request is answered at once with `NN_ERR_DECOUPLED`; the greybox answers
   `NN_ERR_NO_RM`.
@@ -96,6 +102,7 @@ differs: six layers instead of four, a 3-wide latent instead of 2.
 | `build_arty_final` | Arty A7-35T | CV32E40P | A, B, C, greybox | main results: both paths, RM C, swaps, two masters |
 | `build_arty_ibex` | Arty A7-35T | Ibex (LIGHTWEIGHT), no APU | A, B, C, greybox | Q4: the same RP from a core without the APU |
 | `build_nexys_final` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C, greybox | Q8: the 100T port, a Pblock twice the size |
+| `build_nexys_feat` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C with feature ops, greybox | Q9: step 11, feature extraction in the RP |
 
 ---
 
@@ -114,6 +121,7 @@ order.
 | Q6 | **Reconfiguration.** How large is a partial, how long does loading it take, what does it depend on, and what does the running application see during a swap? | swap test with timeline; load time at 5/10/15/30 MHz TCK |
 | Q7 | **Robustness.** Can any swap, decouple, greybox, timeout or second bus master produce a wrong result or a hang? | swap monitor (`bad` counter); two-master test; testbench fault tests |
 | Q8 | **Cost.** What does each piece of infrastructure cost in area, how full is the Pblock for each RM, does timing close, and how much headroom is left on the 35T and on the 100T? | Vivado reports of every kept build (`stage2_collect.py`) |
+| Q9 | **Feature extraction (step 11).** Can the RP also compute the features from the raw window, bit-exact, and what does that do to the window, the area and the swap behavior? | unit testbench with raw windows; `ae_feat[_axi]` per RM; swap test with `coproc_loop_feat` (Nexys) |
 
 ---
 
@@ -461,11 +469,86 @@ Two ports were needed:
 
 ---
 
+### Q9 — Feature extraction in the RP (step 11, Nexys A7-100T)
+
+Step 11 adds three ops to every network RM (`nn_ae/nn_feat.sv`). A window is
+`FCLR; FWIN addr, 208; FFIN 1, dst; WAIT`:
+- FWIN makes the RM read the raw `int16[208][3]` window from NNMEM over port B, one word
+  per cycle, into 6 DSP MACs (the sums of squares and cross products), sums, min, max and
+  peak.
+- FFIN computes the 21 features with one multiplier, a 24-step square root and a 14-step
+  divider, into the feature registers WRF2 fills, and then runs the network on them.
+
+The static design does not change.
+
+**Correctness.**
+- **Unit testbench, RMs A, B and C:** the expected 21 features, bit-exact, for all 2,166
+  dataset windows and 157 edge windows (full-range noise, −32768 samples, constant axes,
+  exactly correlated axes). The edge windows exercise the int16 casts, `den = 0` and the
+  ±16384 clamp. 775 windows are chained into the network and give the expected score,
+  also in NNMEM. The vectors come from `lib/fixed_features.py` and agree with the C
+  `extract_features()` on every window.
+- **Board** (`ae_feat`, `ae_feat_axi`): every RM passes on both paths. For each golden
+  window, the features equal `golden.h` and the CPU's `extract_features()` in the same run.
+  The score and recon equal the RM's golden table, and for RM A also the CPU's `infer()`.
+
+**Performance** (8 golden windows, 20 MHz, build `build_nexys_feat`):
+
+| Per window | CPU (same binary) | Co-processor, APU | AXI (NNCTL) |
+|---|---|---|---|
+| features (FCLR + FWIN + FFIN 0 + WAIT) | 103,410 | **654** (158x) | 718 (145x) |
+| whole window, RM A / B | 167,234 | **1,086** (154x) | 1,141 |
+| whole window, RM C | — | 1,122 | 1,177 |
+| raw window into NNMEM by the CPU (int16 copy loop) | — | 5,172 | 5,172 |
+
+- **The window is no longer CPU-bound:** 1,086 cycles against 167,232 for `ae_opt` (154x),
+  104,409 with inference alone on the co-processor (96x) and 176,769 for Stage 1 (163x).
+  Inside the RM, FWIN takes 325 cycles and FFIN 265. RUN takes 391 (A, B) or 427 (C).
+- **Real time.** 1,086 cycles is 54 µs; a sample arrives every 2.4 ms at 416 Hz. A window
+  can be scored at every sample (hop 1). That still holds when the CPU first copies the
+  window into NNMEM (6,258 cycles).
+- **The copy is now the largest cost** when the samples arrive in the CPU's memory: 5,172
+  cycles of plain int16 stores, nearly 5x the co-processor's whole window. A sensor or
+  a DMA writing straight into NNMEM removes it.
+
+**Reconfiguration with the feature ops.** The swap test ran A → C → B → greybox → A at
+30 MHz TCK with `coproc_loop_feat` running. That loop takes every window from its raw
+samples, and it counts a result as ok only when all 21 features and the score match.
+- **bad = 0 and err = 0** over 1,084,265 checked windows.
+- `NN_ERR_DECOUPLED` answers appear only around the swaps, and `NN_ERR_NO_RM` only on the
+  greybox.
+- Partial: 1,071,171 B. Load: 366-380 ms. Decoupled: 671-776 ms per swap.
+
+The raw windows stay in NNMEM, which is static, across every swap.
+
+**Cost.**
+
+| | without features (`build_nexys_final`) | with features (`build_nexys_feat`) |
+|---|---|---|
+| RP with RM A: LUT / FF / DSP | 2,417 / 2,171 / 12 | **4,758 / 3,435 / 20** |
+| of which the feature unit | — | 3,126 / 1,224 / 8 |
+| Pblock fill, LUT (A / B / C) | 32 / 32 / 31 % | 63 / 63 / 62 % |
+| Pblock fill, slices (RM A) | — | 88 % |
+| whole design, LUT | 16,385 (26 %) | 18,728 (30 %) |
+| timing, all four runs | WNS +16.127, WHS +0.023 ns | WNS +14.446, WHS +0.019 ns, 0 failing endpoints |
+
+- `pr_verify` passes.
+- The feature unit is larger than planned (~1,000 LUT were expected). Two causes are
+  visible in the netlist:
+  - the six 48-bit accumulators are built in fabric (their asynchronous reset keeps them
+    out of the DSPs' P registers);
+  - the finalisation has its own 48-bit adders and comparators for the square root, the
+    divider and the operand selection.
+- **On the Arty** the Pblock has 4,000 LUT, so RM A with features (4,758) does not fit as
+  built. A smaller feature unit, with the accumulators in the DSPs and one shared 48-bit
+  ALU, is the way to try it there.
+
 ## 6. Limitations and next steps
 
-- **Feature extraction bounds the window** (99.5 %). Step 11 moves it into the same RP
-  (FCLR/FACC/FWIN/FFIN ops), which is where the APU's low per-op cost and NNMEM's port B
-  matter.
+- **Feature extraction** bounded the window (99.5 %) until step 11 moved it into the RP
+  (Q9, on the Nexys). On the Arty the feature unit does not fit the Pblock yet; it needs
+  the area reductions listed in Q9. Where the samples come from matters next: a CPU copy
+  into NNMEM costs 5x the co-processor's whole window.
 - **Reconfiguration is host-driven** (JTAG, Vivado). Most of the ~0.6 s decoupled window is
   host overhead. Loading partials from on-chip memory through ICAP would make the SoC
   self-reconfiguring and cut the window to the load itself.
@@ -485,7 +568,8 @@ source settings.sh embedded arty_a7_35t          # or nexys_a7_100t
 DFX=1 make xilinx                                # RMs a b c + greybox (NN_RMS)
 hw/xilinx/scripts/utils/keep_build.sh build_x    # from hw/xilinx
 sw/host/stage2_eval.sh arty hw/xilinx/build_x apu     # board sequence, logs to doc/figures/data
-make -C hw/sim/coproc_rm NN_RM=c                 # unit testbench (a, b, c)
+make -C hw/sim/coproc_rm NN_RM=c                 # unit testbench (a, b, c), with the feature ops
+sw/host/stage2_feat_eval.sh s11nexys hw/xilinx/build_x   # step 11 board sequence (Nexys)
 make -C hw/sim/coproc_core run AXI=50 STALL=50   # integration testbench
 ~/maintenance_prediction/.venv/bin/python sw/host/nn_eval_models.py --out doc/figures/stage2_models.json
 python3 sw/host/stage2_collect.py "<label>=hw/xilinx/build_x" ... > doc/figures/data/area.json
