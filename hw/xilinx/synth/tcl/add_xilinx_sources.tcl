@@ -3,13 +3,15 @@
 
 # NN co-processor Reconfigurable Module built into the static design:
 # rm_<NN_RM>/nn_rp.sv if the RM has its own RTL (echo), otherwise the shared
-# network RTL nn_ae/nn_rp.sv with rm_<NN_RM>/nn_weights_pkg.sv (a, b, ...)
+# network RTL nn_ae/nn_rp.sv (+ its feature unit nn_feat.sv) with
+# rm_<NN_RM>/nn_weights_pkg.sv (a, b, ...)
 if { [info exists ::env(NN_RM)] } { set nn_rm $::env(NN_RM) } else { set nn_rm echo }
 set nn_rm_dir $::env(XILINX_ROOT)/rtl/coproc/rm_${nn_rm}
 if { [file exists ${nn_rm_dir}/nn_rp.sv] } {
     set nn_rm_files [list ${nn_rm_dir}/nn_rp.sv]
 } else {
-    set nn_rm_files [list ${nn_rm_dir}/nn_weights_pkg.sv $::env(XILINX_ROOT)/rtl/coproc/nn_ae/nn_rp.sv]
+    set nn_rm_files [list ${nn_rm_dir}/nn_weights_pkg.sv $::env(XILINX_ROOT)/rtl/coproc/nn_ae/nn_feat.sv \
+                         $::env(XILINX_ROOT)/rtl/coproc/nn_ae/nn_rp.sv]
 }
 puts "\[NN_RM\] $nn_rm: $nn_rm_files"
 

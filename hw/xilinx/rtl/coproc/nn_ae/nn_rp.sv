@@ -17,8 +17,14 @@
 //              o = pass * N_MAC + j), then one shared, pipelined requantisation
 //              unit that also adds the bias.
 //
+//              Feature extraction (step 11, nn_feat.sv): the RM reads a raw window
+//              from NNMEM and computes the 21 features into the feature registers,
+//              bit-exact with extract_features(); a whole window is
+//                FCLR; FWIN addr, 208; FFIN 1, dst; WAIT -> score
+//
 //              Ops (nn_coproc_pkg):
-//                INFO sel   1: RM_ID, 2: WEIGHT_CRC, 3: {8'b0, N_MAC, 8'b0, 8'h01 (inference)}
+//                INFO sel   1: RM_ID, 2: WEIGHT_CRC,
+//                           3: {8'b0, N_MAC, 8'b0, 8'h03 (inference, features)}
 //                           4: {N_LAYERS, LAT_LAYER, N_LAT, MAX_W}
 //                           16+i: layer i {RELU, 15'b0, n_in, n_out}
 //                WRF2 k, b  feature[2k] = b[15:0], feature[2k+1] = b[31:16] (k = 0..10)
@@ -29,8 +35,19 @@
 //                           words {recon[2k+1], recon[2k]} and the score are written.
 //                           Returns 0 at once; the run continues in the background.
 //                STAT       {1'b0, cycles of the last run [22:0], 6'b0, done, busy}
-//                WAIT       blocks until the run is done; returns the score
-//                RDO idx    0-20: recon, 32..32+N_LAT-1: latent, 63: score
+//                WAIT       blocks until the background job (RUN or FFIN) is done;
+//                           returns the score of a run, 0 after FFIN 0
+//                RDO idx    0-20: recon, 32..32+N_LAT-1: latent, 63: score,
+//                           64-84: features
+//                FCLR       clears the feature accumulators and the sample count
+//                FWIN a, n  accumulates n (1..2048) samples int16[n][3] at the NNMEM
+//                           bus address a (4-byte aligned); answers when they are
+//                           read, with the samples accumulated since FCLR
+//                FFIN c, dst
+//                           the 21 features of the 208 accumulated samples into the
+//                           feature registers (NN_ERR_ARG unless exactly 208); answers
+//                           at once and continues in the background. c = 1: then
+//                           runs the network on them, as RUN 0, dst
 
 module nn_rp
   import nn_coproc_pkg::*;
@@ -79,7 +96,8 @@ module nn_rp
   logic        [31:0] score_q;
   logic        [22:0] cycles_q;
   logic               done_q;
-  logic               ran_q;                // at least one run since reset
+  logic               ran_q;                // at least one run or FFIN since reset
+  logic               last_run_q;           // the last background job ran the network
 
   // Sequencer
   typedef enum logic [3:0] {
@@ -93,7 +111,10 @@ module nn_rp
     S_REQ,       // requantise the pass's lanes
     S_REQ_DRAIN,
     S_STORE,     // write recon and score to NNMEM
-    S_DONE
+    S_DONE,
+    S_FWIN,      // read a raw window from NNMEM into the feature unit
+    S_FWIN_DRAIN,
+    S_FFIN       // feature unit computing the features
   } seq_e;
 
   seq_e              seq_q;
@@ -102,6 +123,8 @@ module nn_rp
   logic [       5:0] idx_q;     // input index (MAC), lane or feature index (REQ/INREQ), word (LOAD/STORE)
   logic [NN_MEM_AW-1:0] src_q, dst_q;
   logic              use_dst_q;
+  logic              chain_q;   // FFIN 1: run the network after the features
+  logic [NN_MEM_AW-1:0] fw_cnt_q, fw_nw_q;  // FWIN: words issued, words to read
 
   ////////////////////
   // Lanes and ROMs //
@@ -265,6 +288,35 @@ module nn_rp
   assign r2_diff    = 32'(r2_out) - 32'(feat_q[r2_o[4:0]]);
   assign r2_absdiff = $unsigned((r2_diff < 0) ? -r2_diff : r2_diff);
 
+  //////////////////////////
+  // Feature unit (FWIN)  //
+  //////////////////////////
+
+  localparam int unsigned FWIN_MAX = 2048;  // samples per FWIN (3,072 words, < shim timeout)
+
+  logic        fe_clr, fe_start, fe_fin_start, fe_acc_idle, fe_fin_busy;
+  logic        fe_we;
+  logic [ 4:0] fe_idx;
+  logic [15:0] fe_val, fe_count;
+  logic [NN_MEM_RD_LAT:0] fw_pipe_q;   // read tags of FWIN words
+
+  nn_feat u_feat (
+      .clk_i      (clk_i),
+      .rst_ni     (rst_ni),
+      .clr_i      (fe_clr),
+      .start_i    (fe_start),
+      .n_i        (cmd_b_i[11:0]),
+      .w_valid_i  (fw_pipe_q[NN_MEM_RD_LAT]),
+      .w_data_i   (mem_rdata_i),
+      .acc_idle_o (fe_acc_idle),
+      .count_o    (fe_count),
+      .fin_start_i(fe_fin_start),
+      .fin_busy_o (fe_fin_busy),
+      .feat_we_o  (fe_we),
+      .feat_idx_o (fe_idx),
+      .feat_val_o (fe_val)
+  );
+
   //////////////////////////////
   // Sequencer and write-back //
   //////////////////////////////
@@ -281,11 +333,18 @@ module nn_rp
   end
 
   // Commands
-  logic        wait_pending_q;
+  logic        wait_pending_q, fwin_pending_q;
   logic        rsp_now;
   logic [31:0] rsp_now_data;
 
+  logic fwin_ok, ffin_ok;
+
   assign run_start = cmd_valid_i && (cmd_op_i == NN_OP_RUN) && (seq_q == S_IDLE);
+  assign fwin_ok   = (cmd_a_i[1:0] == 2'b00) && (cmd_b_i != '0) && (cmd_b_i <= FWIN_MAX);
+  assign ffin_ok   = (fe_count == 16'd208);
+  assign fe_clr       = cmd_valid_i && (cmd_op_i == NN_OP_FCLR) && (seq_q == S_IDLE);
+  assign fe_start     = cmd_valid_i && (cmd_op_i == NN_OP_FWIN) && (seq_q == S_IDLE) && fwin_ok;
+  assign fe_fin_start = cmd_valid_i && (cmd_op_i == NN_OP_FFIN) && (seq_q == S_IDLE) && ffin_ok;
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
@@ -300,6 +359,11 @@ module nn_rp
       cycles_q  <= '0;
       done_q    <= 1'b0;
       ran_q     <= 1'b0;
+      last_run_q <= 1'b0;
+      chain_q   <= 1'b0;
+      fw_cnt_q  <= '0;
+      fw_nw_q   <= '0;
+      fw_pipe_q <= '0;
       ld_pipe_q <= '0;
       mem_en_o    <= 1'b0;
       mem_we_o    <= '0;
@@ -315,14 +379,21 @@ module nn_rp
       mem_en_o <= 1'b0;
       mem_we_o <= '0;
 
-      // Read-tag pipeline for NNMEM loads
+      // Read-tag pipelines for NNMEM loads
       ld_pipe_q[0] <= 1'b0;
+      fw_pipe_q[0] <= 1'b0;
       for (int s = 1; s <= NN_MEM_RD_LAT; s++) begin
         ld_pipe_q[s] <= ld_pipe_q[s-1];
         ld_word_q[s] <= ld_word_q[s-1];
+        fw_pipe_q[s] <= fw_pipe_q[s-1];
       end
 
-      if (seq_q != S_IDLE && seq_q != S_DONE) cycles_q <= cycles_q + 1'b1;
+      // Cycles of the last background job (RUN or FFIN); FWIN answers itself
+      if (seq_q != S_IDLE && seq_q != S_DONE && seq_q != S_FWIN && seq_q != S_FWIN_DRAIN)
+        cycles_q <= cycles_q + 1'b1;
+
+      // Features from the feature unit
+      if (fe_we) feat_q[fe_idx] <= fe_val;
 
       // Feature registers
       if (cmd_valid_i && cmd_op_i == NN_OP_WRF2 && seq_q == S_IDLE && cmd_a_i < N_WORDS) begin
@@ -357,8 +428,48 @@ module nn_rp
             cycles_q  <= '0;
             done_q    <= 1'b0;
             ran_q     <= 1'b1;
+            last_run_q <= 1'b1;
             idx_q     <= '0;
             seq_q     <= (cmd_a_i != '0) ? S_LOAD : S_INREQ;
+          end else if (fe_start) begin
+            src_q    <= cmd_a_i[NN_MEM_AW+1:2];
+            fw_cnt_q <= '0;
+            // 3 halfwords per sample, rounded up to words
+            fw_nw_q  <= NN_MEM_AW'((3 * cmd_b_i[11:0] + 1) / 2);
+            seq_q    <= S_FWIN;
+          end else if (fe_fin_start) begin
+            chain_q    <= (cmd_a_i != '0);
+            use_dst_q  <= (cmd_b_i != '0);
+            dst_q      <= cmd_b_i[NN_MEM_AW+1:2];
+            cycles_q   <= '0;
+            done_q     <= 1'b0;
+            ran_q      <= 1'b1;
+            last_run_q <= (cmd_a_i != '0);
+            if (cmd_a_i != '0) score_q <= '0;
+            seq_q      <= S_FFIN;
+          end
+        end
+
+        S_FWIN: begin
+          mem_en_o     <= 1'b1;
+          mem_addr_o   <= src_q + fw_cnt_q;
+          fw_pipe_q[0] <= 1'b1;
+          fw_cnt_q     <= fw_cnt_q + 1'b1;
+          if (fw_cnt_q == fw_nw_q - 1'b1) seq_q <= S_FWIN_DRAIN;
+        end
+
+        S_FWIN_DRAIN: begin
+          // every word back and through the accumulators
+          if (fw_pipe_q == '0 && fe_acc_idle) seq_q <= S_IDLE;
+        end
+
+        S_FFIN: begin
+          // the unit left F_IDLE on the edge that entered S_FFIN, and its last
+          // feature write lands before it is idle again
+          if (!fe_fin_busy) begin
+            idx_q <= '0;
+            if (chain_q) seq_q <= S_INREQ;
+            else         seq_q <= S_IDLE;
           end
         end
 
@@ -475,6 +586,7 @@ module nn_rp
 
   function automatic logic [31:0] rdo(input logic [31:0] i);
     if (i < N_FEAT) return 32'(recon_q[i[4:0]]);
+    if (i >= 64 && i < 64 + N_FEAT) return 32'(feat_q[5'(i - 64)]);
     if (i >= 32 && i < 32 + N_LAT) return 32'(latent_q[LAT_W'(i - 32)]);
     if (i == 63) return score_q;
     return NN_ERR_ARG;
@@ -490,7 +602,7 @@ module nn_rp
           unique case (cmd_a_i)
             NN_INFO_RM_ID: rsp_now_data = RM_ID;
             NN_INFO_CRC:   rsp_now_data = WEIGHT_CRC;
-            NN_INFO_CAPS:  rsp_now_data = {8'b0, 8'(N_MAC), 8'b0, 8'h01};
+            NN_INFO_CAPS:  rsp_now_data = {8'b0, 8'(N_MAC), 8'b0, 8'h03};
             NN_INFO_SHAPE: rsp_now_data = {8'(N_LAYERS), 8'(LAT_LAYER), 8'(N_LAT), 8'(MAX_W)};
             default:       rsp_now_data = layer_info(cmd_a_i);
           endcase
@@ -499,10 +611,16 @@ module nn_rp
         NN_OP_RUN:  rsp_now_data = busy ? NN_ERR_ARG : '0;
         NN_OP_STAT: rsp_now_data = {1'b0, cycles_q, 6'b0, done_q, busy};
         NN_OP_WAIT: begin
-          if (busy) rsp_now = 1'b0;  // answered when the run ends
-          else rsp_now_data = ran_q ? score_q : NN_ERR_ARG;
+          if (busy) rsp_now = 1'b0;  // answered when the job ends
+          else rsp_now_data = !ran_q ? NN_ERR_ARG : last_run_q ? score_q : '0;
         end
         NN_OP_RDO:  rsp_now_data = rdo(cmd_a_i);
+        NN_OP_FCLR: rsp_now_data = busy ? NN_ERR_ARG : '0;
+        NN_OP_FWIN: begin
+          if (busy || !fwin_ok) rsp_now_data = NN_ERR_ARG;
+          else rsp_now = 1'b0;     // answered when the window is read
+        end
+        NN_OP_FFIN: rsp_now_data = (busy || !ffin_ok) ? NN_ERR_ARG : '0;
         default:    rsp_now_data = NN_ERR_UNSUPPORTED;
       endcase
     end
@@ -513,6 +631,7 @@ module nn_rp
       rsp_valid_o    <= 1'b0;
       rsp_data_o     <= '0;
       wait_pending_q <= 1'b0;
+      fwin_pending_q <= 1'b0;
     end else begin
       rsp_valid_o <= 1'b0;
       if (rsp_now) begin
@@ -520,11 +639,17 @@ module nn_rp
         rsp_data_o  <= rsp_now_data;
       end else if (cmd_valid_i && cmd_op_i == NN_OP_WAIT) begin
         wait_pending_q <= 1'b1;
+      end else if (cmd_valid_i && cmd_op_i == NN_OP_FWIN) begin
+        fwin_pending_q <= 1'b1;
       end else if (wait_pending_q && seq_q == S_IDLE) begin
-        // Back in S_IDLE: the run, its write-backs and the NNMEM store are finished
+        // Back in S_IDLE: the job, its write-backs and the NNMEM store are finished
         rsp_valid_o    <= 1'b1;
-        rsp_data_o     <= score_q;
+        rsp_data_o     <= last_run_q ? score_q : '0;
         wait_pending_q <= 1'b0;
+      end else if (fwin_pending_q && seq_q == S_IDLE) begin
+        rsp_valid_o    <= 1'b1;
+        rsp_data_o     <= 32'(fe_count);
+        fwin_pending_q <= 1'b0;
       end
     end
   end

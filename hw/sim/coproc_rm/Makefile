@@ -6,7 +6,8 @@
 #   make NN_RM=c     RM C: another network shape (21-24-12-3-12-24-21)
 #   make vectors     re-export all RMs (needs the Python reference's venv)
 #
-# vectors_<rm>.txt and the weight packages come from sw/host/nn_rm_export.py.
+# vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
+# weight packages come from sw/host/nn_rm_export.py.
 
 SHELL := /bin/bash
 
@@ -19,7 +20,7 @@ VERILATOR ?= verilator
 REF_PY    ?= $(HOME)/maintenance_prediction/.venv/bin/python
 
 SRC := $(COPROC)/nn_coproc_pkg.sv $(COPROC)/rm_$(NN_RM)/nn_weights_pkg.sv \
-       $(COPROC)/nn_ae/nn_rp.sv $(COPROC)/nn_coproc_top.sv tb_rm.sv
+       $(COPROC)/nn_ae/nn_feat.sv $(COPROC)/nn_ae/nn_rp.sv $(COPROC)/nn_coproc_top.sv tb_rm.sv
 SIM := $(BUILD)/obj_$(NN_RM)/Vtb_rm
 
 VFLAGS := --binary --timing -j 0 -Wno-fatal -Wno-WIDTH --top-module tb_rm
@@ -32,8 +33,8 @@ $(SIM): $(SRC)
 	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(NN_RM) $(SRC) \
 		> $(BUILD)/verilator_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(NN_RM).log; false)
 
-run: $(SIM) vectors_$(NN_RM).txt
-	$(SIM) +vectors=vectors_$(NN_RM).txt
+run: $(SIM) vectors_$(NN_RM).txt fvectors_$(NN_RM).txt
+	$(SIM) +vectors=vectors_$(NN_RM).txt +fvectors=fvectors_$(NN_RM).txt
 
 lint:
 	$(VERILATOR) --lint-only -Wall -Wno-fatal --top-module nn_coproc_top $(filter-out tb_rm.sv,$(SRC)) 2>&1 \

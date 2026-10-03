@@ -4,6 +4,12 @@
 //              values and, for dataset windows, the latent. Also covers
 //              the NNMEM source/destination path, error answers and the run
 //              length. Plusargs: +vectors=<file>.
+//
+//              Feature extraction (step 11), with +fvectors=<file>: every raw
+//              window is put in the NNMEM model and run through FCLR; FWIN (whole,
+//              or in two halves); FFIN, alone (features checked with RDO 64+i) or
+//              chained into the network (score and the NNMEM result checked), plus
+//              the error answers of the feature ops.
 
 module tb_rm;
 
@@ -80,6 +86,128 @@ module tb_rm;
     end
   endtask
 
+  // Raw window w (int16[208][3]) into NNMEM at word address base
+  task automatic put_window(input int base, input int raw[624]);
+    for (int h = 0; h < 624; h += 2) nnmem[base+h/2] = {16'(raw[h+1]), 16'(raw[h])};
+  endtask
+
+  task automatic feature_tests(input string ffile);
+    int          fd, n, code;
+    string       kind;
+    int          raw[624], feat[21], score;
+    logic [31:0] r;
+    longint unsigned t0, t1, t2, fw_min, fw_max, ff_min, ff_max, ch_min, ch_max;
+    int          n_d, n_e, n_split, n_chain;
+
+    // Error answers
+    nn(NN_OP_FCLR, 0, 0, r);
+    check("fclr", r, 0);
+    nn(NN_OP_FFIN, 0, 0, r);
+    check("ffin with no samples", r, NN_ERR_ARG);
+    nn(NN_OP_FWIN, NNMEM_BASE + 2, 208, r);
+    check("fwin misaligned", r, NN_ERR_ARG);
+    nn(NN_OP_FWIN, NNMEM_BASE, 0, r);
+    check("fwin n = 0", r, NN_ERR_ARG);
+    nn(NN_OP_FWIN, NNMEM_BASE, 2049, r);
+    check("fwin n > 2048", r, NN_ERR_ARG);
+    nn(NN_OP_RDO, 64 + 21, 0, r);
+    check("rdo past the features", r, NN_ERR_ARG);
+
+    fd = $fopen(ffile, "r");
+    if (fd == 0) $fatal(1, "cannot open %s", ffile);
+    code = $fscanf(fd, "%d\n", n);
+    fw_min = '1; fw_max = 0; ff_min = '1; ff_max = 0; ch_min = '1; ch_max = 0;
+    n_d = 0; n_e = 0; n_split = 0; n_chain = 0;
+    for (int w = 0; w < n; w++) begin
+      int base, dst;
+      logic chain, split;
+      code = $fscanf(fd, "%s", kind);
+      for (int i = 0; i < 624; i++) code = $fscanf(fd, "%d", raw[i]);
+      for (int i = 0; i < 21; i++) code = $fscanf(fd, "%d", feat[i]);
+      code = $fscanf(fd, "%d", score);
+      if (kind == "D") n_d++; else n_e++;
+
+      base  = 2048 + 512 * (w % 4);
+      dst   = 7000 + 16 * (w % 8);
+      split = (w % 5 == 1);
+      chain = (w % 3 == 0);
+      put_window(base, raw);
+
+      nn(NN_OP_FCLR, 0, 0, r);
+      check("fclr", r, 0);
+      t0 = cyc;
+      if (split) begin
+        // 104 samples = 156 words: the second half starts on a word
+        nn(NN_OP_FWIN, NNMEM_BASE + 4 * base, 104, r);
+        check($sformatf("%s%0d fwin 1st half", kind, w), r, 104);
+        nn(NN_OP_FWIN, NNMEM_BASE + 4 * (base + 156), 104, r);
+        n_split++;
+      end else begin
+        nn(NN_OP_FWIN, NNMEM_BASE + 4 * base, 208, r);
+        t1 = cyc;
+        if (t1 - t0 < fw_min) fw_min = t1 - t0;
+        if (t1 - t0 > fw_max) fw_max = t1 - t0;
+      end
+      check($sformatf("%s%0d fwin count", kind, w), r, 208);
+
+      t1 = cyc;
+      nn(NN_OP_FFIN, chain, chain ? NNMEM_BASE + 4 * dst : 0, r);
+      check($sformatf("%s%0d ffin", kind, w), r, 0);
+      if (w % 7 == 0) begin
+        // ops that need the sequencer while FFIN runs
+        nn(NN_OP_FFIN, 0, 0, r);
+        check("ffin while busy", r, NN_ERR_ARG);
+        nn(NN_OP_FWIN, NNMEM_BASE + 4 * base, 208, r);
+        check("fwin while busy", r, NN_ERR_ARG);
+        nn(NN_OP_FCLR, 0, 0, r);
+        check("fclr while busy", r, NN_ERR_ARG);
+        nn(NN_OP_WRF2, 0, 0, r);
+        check("wrf2 while busy", r, NN_ERR_ARG);
+      end
+      nn(NN_OP_WAIT, 0, 0, r);
+      t2 = cyc;
+      if (chain) begin
+        n_chain++;
+        check($sformatf("%s%0d chained score", kind, w), r, 32'(score));
+        check($sformatf("%s%0d chained mem score", kind, w), nnmem[dst+11], 32'(score));
+        nn(NN_OP_RDO, 63, 0, r);
+        check($sformatf("%s%0d rdo score", kind, w), r, 32'(score));
+        if (t2 - t0 < ch_min) ch_min = t2 - t0;
+        if (t2 - t0 > ch_max) ch_max = t2 - t0;
+      end else begin
+        check($sformatf("%s%0d wait after ffin 0", kind, w), r, 0);
+        if (t2 - t1 < ff_min) ff_min = t2 - t1;
+        if (t2 - t1 > ff_max) ff_max = t2 - t1;
+      end
+      for (int i = 0; i < 21; i++) begin
+        nn(NN_OP_RDO, 64 + i, 0, r);
+        check($sformatf("%s%0d feature %0d", kind, w, i), r, 32'(feat[i]));
+      end
+    end
+    $fclose(fd);
+
+    // The sample count must be exactly 208
+    nn(NN_OP_FCLR, 0, 0, r);
+    nn(NN_OP_FWIN, NNMEM_BASE + 4 * 2048, 207, r);
+    check("fwin 207", r, 207);
+    nn(NN_OP_FFIN, 0, 0, r);
+    check("ffin with 207 samples", r, NN_ERR_ARG);
+    nn(NN_OP_FWIN, NNMEM_BASE + 4 * 2048, 2, r);
+    check("fwin 207 + 2", r, 209);
+    nn(NN_OP_FFIN, 0, 0, r);
+    check("ffin with 209 samples", r, NN_ERR_ARG);
+    nn(NN_OP_FCLR, 0, 0, r);
+    nn(NN_OP_FWIN, NNMEM_BASE + 4 * 2048, 2048, r);
+    check("fwin 2048", r, 2048);
+
+    $display("feature windows: %0d dataset + %0d edge (%0d split, %0d chained)", n_d, n_e,
+             n_split, n_chain);
+    $display("FWIN 208 (request to answer): %0d-%0d cycles; FFIN 0 to WAIT answer: %0d-%0d;",
+             fw_min, fw_max, ff_min, ff_max);
+    $display("FWIN + FFIN 1 + WAIT (whole window, FWIN request to score): %0d-%0d cycles",
+             ch_min, ch_max);
+  endtask
+
   initial begin
     string       vfile;
     int          fd, n, code;
@@ -101,7 +229,7 @@ module tb_rm;
     nn(NN_OP_INFO, NN_INFO_CRC, 0, r);
     check("weight crc", r, WEIGHT_CRC);
     nn(NN_OP_INFO, NN_INFO_CAPS, 0, r);
-    check("caps", r, {8'b0, 8'(N_MAC), 8'b0, 8'h01});
+    check("caps", r, {8'b0, 8'(N_MAC), 8'b0, 8'h03});
     nn(NN_OP_INFO, NN_INFO_SHAPE, 0, r);
     check("shape", r, {8'(N_LAYERS), 8'(LAT_LAYER), 8'(N_LAT), 8'(MAX_W)});
     for (int i = 0; i < N_LAYERS; i++) begin
@@ -192,6 +320,8 @@ module tb_rm;
     $display("run cycles (RUN request to WAIT answer): min %0d max %0d; STAT cycles of last run %0d",
              run_min, run_max, r[30:8]);
     $display("vectors: %0d dataset + %0d random, RM_ID 0x%08x", n_d, n_r, RM_ID);
+
+    if ($value$plusargs("fvectors=%s", vfile)) feature_tests(vfile);
     if (fails == 0) $display("RESULT: PASS");
     else $display("RESULT: FAIL (%0d)", fails);
     $finish;

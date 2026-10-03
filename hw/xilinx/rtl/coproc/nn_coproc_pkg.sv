@@ -13,8 +13,11 @@ package nn_coproc_pkg;
   localparam logic [5:0] NN_OP_RUN   = 6'h02;  // a = source, b = destination
   localparam logic [5:0] NN_OP_STAT  = 6'h03;  // busy/done/error, cycles of the last run
   localparam logic [5:0] NN_OP_WAIT  = 6'h04;  // blocks until done; returns the score
-  localparam logic [5:0] NN_OP_RDO   = 6'h05;  // a = output index
-  // 0x10-0x1F: reserved for feature extraction
+  localparam logic [5:0] NN_OP_RDO   = 6'h05;  // a = output index (64 + i: feature i)
+  // 0x10-0x1F: feature extraction
+  localparam logic [5:0] NN_OP_FCLR  = 6'h10;  // clear the feature accumulators
+  localparam logic [5:0] NN_OP_FWIN  = 6'h11;  // a = NNMEM address of int16[n][3], b = n
+  localparam logic [5:0] NN_OP_FFIN  = 6'h12;  // a = 1: then run the network, b = destination
   // 0x20-0x3F: RM-specific
 
   // INFO selectors

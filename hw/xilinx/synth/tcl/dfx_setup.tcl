@@ -29,7 +29,8 @@ proc nn_rm_files { coproc rm } {
     if { [file exists $coproc/rm_${rm}/nn_rp.sv] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_rp.sv]
     }
-    return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv $coproc/nn_ae/nn_rp.sv]
+    return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
+                 $coproc/nn_ae/nn_feat.sv $coproc/nn_ae/nn_rp.sv]
 }
 foreach rm [lrange $rm_list 1 end] {
     create_reconfig_module -name rm_${rm} -partition_def [get_partition_defs nn_pd] -top nn_rp
