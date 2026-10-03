@@ -13,6 +13,9 @@
 #                                                partials of <kept build> (a, b, c,
 #                                                grey), in order (swap_sequence.tcl)
 #   board.sh openocd_stop
+#
+#   UART_SCREEN=<session>: read the UART through that screen session (one that is
+#   already attached to it) instead of opening the tty (uart_log.py --screen).
 set -e
 XIL=${SIMPLYV_ROOT_DIR}/hw/xilinx
 HERE=$(dirname $(realpath $0))
@@ -58,7 +61,7 @@ program)
 run)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py --out $log --until "RESULT:" --timeout ${4:-300} &
+    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "RESULT:" --timeout ${4:-300} &
     ul=$!
     sleep 1
     (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1 || true
@@ -68,7 +71,7 @@ run)
 start)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py --out $log --until "RESULT:" --timeout ${4:-600} &
+    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "RESULT:" --timeout ${4:-600} &
     echo $! > $log.pid
     sleep 1
     (cd $XIL && make gdb_start EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1

@@ -9,6 +9,10 @@
 //   The CPU never waits on the RP for long, so the program keeps running while
 //   the host decouples or reconfigures it (make coproc_decouple, program_partial).
 //   Start it with `make gdb_start` so that OpenOCD can release the cable.
+//
+//   With -DNN_LOOP_FEAT (coproc_loop_feat, step 11) each window starts from
+//   its raw samples in NNMEM: FCLR; FWIN; FFIN 1; WAIT, and the 21 features
+//   (RDO 64+i) must also equal golden.h for the result to count as ok.
 
 #include "simplyv.h"
 #include <stdint.h>
@@ -32,7 +36,18 @@ int main(void) {
   simplyv_init();
   __asm__ volatile("csrw 0x320, zero");  // mcountinhibit: enable mcycle
 
-  printf("\n\r=== NN co-processor swap monitor, %s, %u s ===\n\r", NN_BACKEND_NAME, DURATION_S);
+#ifdef NN_LOOP_FEAT
+  // Raw windows into NNMEM; NNMEM is static, so they survive every swap
+  int16_t (*raw)[AE_WINDOW][3] = (int16_t (*)[AE_WINDOW][3])_peripheral_NNMEM_0_start;
+  for (int g = 0; g < AE_GOLDEN_N; g++)
+    for (int i = 0; i < AE_WINDOW; i++)
+      for (int a = 0; a < 3; a++) raw[g][i][a] = ae_golden_raw[g][i][a];
+  const char *mode = "raw windows (FWIN + FFIN)";
+#else
+  const char *mode = "features (WRF2 + RUN)";
+#endif
+  printf("\n\r=== NN co-processor swap monitor, %s, %s, %u s ===\n\r", NN_BACKEND_NAME, mode,
+         DURATION_S);
 
   uint32_t ok = 0, bad = 0, dec = 0, norm = 0, tmo = 0, err = 0;
   uint32_t tot_ok = 0, tot_bad = 0;
@@ -46,6 +61,20 @@ int main(void) {
       const int32_t *exp = rm ? rm->score : 0;
 
       uint32_t r = 0;
+#ifdef NN_LOOP_FEAT
+      r = NN_OP(NN_OP_FCLR, 0, 0);
+      if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_FWIN, (uintptr_t)raw[g], AE_WINDOW);
+      if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_FFIN, 1, 0);
+      if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_WAIT, 0, 0);
+      uint32_t fbad = 0;
+      for (int i = 0; i < AE_N_FEAT && !NN_IS_ERR(r); i++) {
+        // a feature is sign-extended (upper half 0 or 0xFFFF), an error 0x8000_00xx
+        uint32_t f = NN_OP(NN_OP_RDO, NN_RDO_FEAT + i, 0);
+        if ((f >> 16) == 0x8000u) r = f;
+        else if ((int16_t)f != ae_golden_feat[g][i]) fbad = 1;
+      }
+#else
+      const uint32_t fbad = 0;
       for (int k = 0; k < 11 && !NN_IS_ERR(r); k++) {
         uint32_t lo = (uint16_t)ae_golden_feat[g][2 * k];
         uint32_t hi = (2 * k + 1 < AE_N_FEAT) ? (uint16_t)ae_golden_feat[g][2 * k + 1] : 0;
@@ -53,12 +82,13 @@ int main(void) {
       }
       if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_RUN, 0, 0);
       if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_WAIT, 0, 0);
+#endif
 
       if (r == NN_ERR_DECOUPLED) dec++;
       else if (r == NN_ERR_NO_RM) norm++;
       else if (r == NN_ERR_TIMEOUT) tmo++;
       else if (NN_IS_ERR(r) || exp == 0) err++;
-      else if (r == (uint32_t)exp[g]) ok++;
+      else if (r == (uint32_t)exp[g] && !fbad) ok++;
       else bad++;
     }
 

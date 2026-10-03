@@ -21,6 +21,12 @@
 #define NN_OP_STAT 0x03
 #define NN_OP_WAIT 0x04
 #define NN_OP_RDO  0x05
+#define NN_OP_FCLR 0x10   // clear the feature accumulators
+#define NN_OP_FWIN 0x11   // a = NNMEM address of int16[n][3], b = n; returns the count
+#define NN_OP_FFIN 0x12   // a = 1: then run the network, b = destination (as RUN)
+
+#define NN_RDO_SCORE 63
+#define NN_RDO_FEAT  64   // + i: feature i
 
 #define NN_INFO_SHIM  0
 #define NN_INFO_RM_ID 1
@@ -28,6 +34,9 @@
 #define NN_INFO_CAPS  3
 #define NN_INFO_SHAPE 4   // {N_LAYERS, LAT_LAYER, N_LAT, MAX_W}
 #define NN_INFO_LAYER 16  // + i: layer i {RELU, 15'b0, n_in, n_out}
+
+#define NN_CAPS_INFER 0x01u  // INFO CAPS bits [7:0]
+#define NN_CAPS_FEAT  0x02u  // FCLR/FWIN/FFIN (step 11)
 
 #define NN_SHIM_MAGIC 0x4E4Eu
 

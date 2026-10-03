@@ -4,3 +4,4 @@
 *.gdb
 *.pid
 *.vivado
+*.screen
