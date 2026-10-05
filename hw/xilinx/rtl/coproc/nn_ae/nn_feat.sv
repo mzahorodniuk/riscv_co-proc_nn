@@ -22,9 +22,17 @@
 //              so three words carry two samples: {y0,x0} {x1,z0} {z1,y1}.
 //
 //              Accumulation: one sample per word at most, so it keeps up with one
-//              read per cycle. Six 16x16 MACs (Q and C, 48-bit) map to DSPs.
-//              Finalisation: one shared multiplier, one digit-recurrence square
-//              root (24 steps) and one 14-step restoring divider; about 270 cycles.
+//              read per cycle. Six 16x24 MACs accumulate N * Q and N * C directly
+//              (x * 208y), one DSP each with the 48-bit sum in its P register
+//              (synchronous clear, no asynchronous reset, so it maps into the DSP).
+//              max |x| is max(max x, -min x), so no per-axis peak register.
+//              Finalisation: one shared multiplier, one subtractor on the
+//              accumulators (V, num), a 24-step square root on a 26-bit remainder,
+//              and a 15-step restoring divider whose first step is the |corr| >= 1
+//              test; about 275 cycles.
+//              The datapath registers have no reset: the accumulators clear
+//              synchronously on FCLR or while rst_ni is low, the finalisation
+//              writes every register before it reads it.
 
 module nn_feat (
     input logic clk_i,
@@ -45,7 +53,7 @@ module nn_feat (
     output logic [15:0] feat_val_o
 );
 
-  localparam int unsigned AW = 48;  // accumulators and the finalisation datapath
+  localparam int unsigned AW = 48;  // accumulators and the wide finalisation datapath
   localparam logic [14:0] RECIP_N = 15'd20165;  // round(2^22 / 208)
 
   ///////////////
@@ -102,85 +110,71 @@ module nn_feat (
   // Accumulation //
   //////////////////
 
-  // P stage: the six products (DSP M registers), then the 48-bit accumulators
-  logic               p_valid;
-  logic signed [31:0] p_q[6];  // xx yy zz xy xz yz
-  logic signed [AW-1:0] acc_q[6];
-  logic signed [31:0] sum_q[3];
-  logic signed [15:0] mn_q[3], mx_q[3];
-  logic        [16:0] pk_q[3];  // |x| up to 32768
-  logic        [15:0] cnt_q;
+  // Synchronous clear of the accumulators: FCLR, or the RP held in reset
+  logic clr;
+  assign clr = clr_i || !rst_ni;
 
-  logic signed [15:0] s_v[3];
-  assign s_v[0] = s_x;
-  assign s_v[1] = s_y;
-  assign s_v[2] = s_z;
+  logic               p_valid;
+  logic        [15:0] cnt_q;
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
       p_valid <= 1'b0;
       cnt_q   <= '0;
-      for (int i = 0; i < 6; i++) begin
-        p_q[i]   <= '0;
-        acc_q[i] <= '0;
-      end
-      for (int a = 0; a < 3; a++) begin
-        sum_q[a] <= '0;
-        mn_q[a]  <= 16'sh7FFF;
-        mx_q[a]  <= 16'sh8000;
-        pk_q[a]  <= '0;
-      end
     end else begin
       p_valid <= s_valid && !clr_i;
-      p_q[0]  <= s_x * s_x;
-      p_q[1]  <= s_y * s_y;
-      p_q[2]  <= s_z * s_z;
-      p_q[3]  <= s_x * s_y;
-      p_q[4]  <= s_x * s_z;
-      p_q[5]  <= s_y * s_z;
-      if (clr_i) begin
-        cnt_q <= '0;
-        for (int i = 0; i < 6; i++) acc_q[i] <= '0;
-        for (int a = 0; a < 3; a++) begin
-          sum_q[a] <= '0;
-          mn_q[a]  <= 16'sh7FFF;
-          mx_q[a]  <= 16'sh8000;
-          pk_q[a]  <= '0;
-        end
-      end else begin
-        if (p_valid)
-          for (int i = 0; i < 6; i++) acc_q[i] <= acc_q[i] + AW'(p_q[i]);
-        if (s_valid) begin
-          if (cnt_q != '1) cnt_q <= cnt_q + 1'b1;
-          for (int a = 0; a < 3; a++) begin
-            sum_q[a] <= sum_q[a] + 32'(s_v[a]);
-            if (s_v[a] < mn_q[a]) mn_q[a] <= s_v[a];
-            if (s_v[a] > mx_q[a]) mx_q[a] <= s_v[a];
-            if (17'(s_v[a] < 0 ? -32'(s_v[a]) : 32'(s_v[a])) > pk_q[a])
-              pk_q[a] <= 17'(s_v[a] < 0 ? -32'(s_v[a]) : 32'(s_v[a]));
-          end
-        end
-      end
+      if (clr_i) cnt_q <= '0;
+      else if (s_valid && cnt_q != '1) cnt_q <= cnt_q + 1'b1;
     end
   end
 
   assign acc_idle_o = !s_valid && !p_valid;
   assign count_o    = cnt_q;
 
+  logic signed [15:0] s_v[3];
+  assign s_v[0] = s_x;
+  assign s_v[1] = s_y;
+  assign s_v[2] = s_z;
+
+  // N * sample (|.| <= 208 * 32768 < 2^23); N = 208 = 128 + 64 + 16
+  logic signed [23:0] s_n[3];
+  for (genvar a = 0; a < 3; a++) begin : g_scale
+    assign s_n[a] = (24'(s_v[a]) <<< 7) + (24'(s_v[a]) <<< 6) + (24'(s_v[a]) <<< 4);
+  end
+
+  // M stage: the six products (DSP M registers); P stage: the 48-bit sums N*Q, N*C
+  logic signed [39:0]   p_q[6];    // x*Nx y*Ny z*Nz x*Ny x*Nz y*Nz
+  logic signed [AW-1:0] acc_q[6];  // T_x T_y T_z NC_xy NC_xz NC_yz
+  logic signed [23:0]   sum_q[3];  // |S| <= 208 * 32768 < 2^23 (saturating counts aside)
+  logic signed [15:0]   mn_q[3], mx_q[3];
+
+  always_ff @(posedge clk_i) begin
+    p_q[0] <= s_x * s_n[0];
+    p_q[1] <= s_y * s_n[1];
+    p_q[2] <= s_z * s_n[2];
+    p_q[3] <= s_x * s_n[1];
+    p_q[4] <= s_x * s_n[2];
+    p_q[5] <= s_y * s_n[2];
+    for (int i = 0; i < 6; i++) begin
+      if (clr) acc_q[i] <= '0;
+      else if (p_valid) acc_q[i] <= acc_q[i] + AW'(p_q[i]);
+    end
+    for (int a = 0; a < 3; a++) begin
+      if (clr) begin
+        sum_q[a] <= '0;
+        mn_q[a]  <= 16'sh7FFF;
+        mx_q[a]  <= 16'sh8000;
+      end else if (s_valid) begin
+        sum_q[a] <= sum_q[a] + 24'(s_v[a]);
+        if (s_v[a] < mn_q[a]) mn_q[a] <= s_v[a];
+        if (s_v[a] > mx_q[a]) mx_q[a] <= s_v[a];
+      end
+    end
+  end
+
   //////////////////
   // Finalisation //
   //////////////////
-
-  // Shared multiplier: operands registered, product registered (2 cycles)
-  logic signed [24:0] mul_a_q, mul_b_q;
-  logic signed [49:0] mul_p_q;
-
-  // Square root: n < 2^47, root < 2^24, one result bit per cycle
-  logic [AW-1:0] sq_n_q, sq_res_q, sq_bit_q;
-  logic          sq_busy;
-  logic [AW-1:0] sq_try;
-  assign sq_try  = sq_res_q + sq_bit_q;
-  assign sq_busy = (sq_bit_q != '0);
 
   // One state per step; a square root or a div_n returns to ret_q
   typedef enum logic [4:0] {
@@ -200,275 +194,288 @@ module nn_feat (
     F_C_SS,       // per pair: S_i * S_j
     F_C_SS_W,
     F_C_RR,       // num = N * C - S_i * S_j; rootV_i * rootV_j
-    F_C_RR_W,
-    F_C_TEST,     // den = 0, |corr| >= 1, or divide
-    F_C_DIV,
+    F_C_RR_W,     // |num|
+    F_C_TEST,     // den = 0, or divide
+    F_C_DIV,      // step 0: |num| >= den (|corr| >= 1); steps 1-14: quotient bits
     F_C_WR,
     F_C_NEXT
   } fin_e;
 
+  logic                 f_busy;
   fin_e                 f_q, ret_q;
   logic [1:0]           ax_q;         // axis (per-axis states) or pair (F_C_*)
-  logic [4:0]           cpy_q;
-  logic [AW-1:0]        t_q, v_q;
+  logic [3:0]           cpy_q;
+
+  // Shared multiplier: operands registered, product registered (2 cycles)
+  logic signed [24:0]   mul_a_q, mul_b_q;
+  logic signed [49:0]   mul_p_q;
+
+  // Operands of the axis (per-axis states) or of the pair (i, j) (F_C_*)
+  logic [1:0]           ia, ib;
+  always_comb begin
+    if (f_q == F_C_SS || f_q == F_C_RR) begin
+      ia = (ax_q == 2'd2) ? 2'd1 : 2'd0;
+      ib = (ax_q == 2'd0) ? 2'd1 : 2'd2;
+    end else begin
+      ia = ax_q;
+      ib = ax_q;
+    end
+  end
+
+  // Accumulator minus product: V = T - S^2 (F_RMS_SQRT), num = N*C - S_i*S_j (F_C_RR)
+  logic signed [AW-1:0] acc_sel;
+  logic signed [AW:0]   acc_diff;
+  assign acc_sel  = acc_q[(f_q == F_C_RR) ? 3'(ax_q) + 3'd3 : 3'(ax_q)];
+  assign acc_diff = (AW+1)'(acc_sel) - (AW+1)'(mul_p_q);
+
+  // Square root of T (acc_sel, sq_t_q) or V (v_q): n < 2^48, read two bits per
+  // step from the top, root < 2^24, remainder <= 2 * root
+  logic [AW-1:0]        v_q;          // V of the current axis
+  logic                 sq_t_q;
+  logic [24:0]          sq_rem_q;
+  logic [23:0]          sq_root_q;
+  logic [4:0]           sq_cnt_q;     // steps left; the next pair is n[2*cnt-1 : 2*cnt-2]
+  logic [AW-1:0]        sq_n;
+  logic [ 1:0]          sq_pair;
+  logic [26:0]          sq_rem4, sq_diff;
+  assign sq_n    = sq_t_q ? acc_sel : v_q;
+  assign sq_pair = sq_n[{sq_cnt_q - 5'd1, 1'b0} +: 2];
+  assign sq_rem4 = {sq_rem_q, sq_pair};
+  assign sq_diff = sq_rem4 - {1'b0, sq_root_q, 2'b01};
   logic [23:0]          rootv_q[3];
-  logic                 dneg_q;       // div_n: sign of the operand
-  logic [4:0]           fidx_q;       // div_n: feature index
+
+  // div_n: (|v| * RECIP_N + 2^21) >> 22 with the sign of v (|v| < 2^24)
+  logic                 dneg_q;
+  logic [4:0]           fidx_q;
+  logic signed [23:0]   sum_a;
+  logic        [23:0]   sum_mag;
+  logic        [17:0]   dn_mag;
+  assign sum_a   = sum_q[ia];
+  assign sum_mag = ($unsigned(sum_a) ^ {24{sum_a[23]}}) + 24'(sum_a[23]);
+  assign dn_mag  = (mul_p_q[38:21] + 18'd1) >> 1;
+
+  // Correlation: |num| over den, restoring, one bit per cycle
+  logic                 nneg_q;       // sign of num
   logic signed [AW-1:0] num_q;
   logic [AW-1:0]        anum_q, den_q, drem_q;
+  logic                 din_q;        // bit shifted into the remainder (step 0 only)
   logic [13:0]          quo_q;
   logic [3:0]           dstep_q;
+  logic [AW-1:0]        drem2;
+  logic [AW:0]          ddiff;
+  logic                 dbit;
+  assign drem2 = {drem_q[AW-2:0], din_q};
+  assign ddiff = {1'b0, drem2} - {1'b0, den_q};
+  assign dbit  = !ddiff[AW];
 
-  // Axis and pair operands
-  logic [AW-1:0]        t_ax;      // N * Q of axis ax_q
-  logic signed [AW-1:0] c_pair;    // C of pair ax_q
-  logic signed [AW-1:0] nc_pair;   // N * C of pair ax_q
-  logic [1:0]           pi, pj;    // pair (i, j)
-
-  always_comb begin
-    unique case (ax_q)
-      2'd0:    begin pi = 2'd0; pj = 2'd1; c_pair = acc_q[3]; end
-      2'd1:    begin pi = 2'd0; pj = 2'd2; c_pair = acc_q[4]; end
-      default: begin pi = 2'd1; pj = 2'd2; c_pair = acc_q[5]; end
-    endcase
-    // N = 208 = 128 + 64 + 16
-    t_ax    = (acc_q[3'(ax_q)] <<< 7) + (acc_q[3'(ax_q)] <<< 6) + (acc_q[3'(ax_q)] <<< 4);
-    nc_pair = (c_pair <<< 7) + (c_pair <<< 6) + (c_pair <<< 4);
-  end
-
-  // div_n result: (|v| * RECIP_N + 2^21) >> 22 with the sign of v
-  logic [49:0] dn_mag;
-  logic [15:0] dn_val;
-  assign dn_mag = ($unsigned(mul_p_q) + 50'd2097152) >> 22;
-  assign dn_val = dneg_q ? 16'(-dn_mag) : 16'(dn_mag);
-
-  // Peak, min or max feature cpy_q (0..8)
-  logic [15:0] cpy_val;
-  always_comb begin
-    if (cpy_q < 5'd3)      cpy_val = pk_q[cpy_q[1:0]][15:0];
-    else if (cpy_q < 5'd6) cpy_val = mn_q[2'(cpy_q - 5'd3)];
-    else                   cpy_val = mx_q[2'(cpy_q - 5'd6)];
-  end
-
-  // Operand of the div_n started in this state (|v| < 2^24)
-  logic signed [AW-1:0] dn_v;
+  // Feature written next: peak, min or max (F_COPY), else a magnitude and sign
+  // (div_n; corr 0, clamped or quotient), cast to int16
+  logic [15:0]          res_mag;
+  logic                 res_neg;
   always_comb begin
     unique case (f_q)
-      F_MEAN_DIV: dn_v = AW'(sum_q[ax_q]);
-      default:    dn_v = $signed(sq_res_q);   // rms, std: a square root
+      F_DIVN:  begin res_mag = dn_mag[15:0];        res_neg = dneg_q; end
+      F_C_DIV: begin res_mag = 16'd16384;           res_neg = nneg_q; end
+      F_C_WR:  begin res_mag = 16'({2'b0, quo_q});  res_neg = nneg_q; end
+      default: begin res_mag = '0;                  res_neg = 1'b0;   end
     endcase
   end
 
-  // Last quotient bit of the divider
-  logic [AW-1:0] drem2;
-  logic          dbit;
-  assign drem2 = drem_q << 1;
-  assign dbit  = (drem2 >= den_q);
+  // Peak, min or max feature cpy_q (0..8)
+  logic [1:0]           cax;
+  logic signed [15:0]   mn_c, mx_c;
+  logic signed [16:0]   nmn_c;
+  logic [15:0]          cpy_val;
+  always_comb begin
+    unique case (cpy_q)
+      4'd0, 4'd3, 4'd6: cax = 2'd0;
+      4'd1, 4'd4, 4'd7: cax = 2'd1;
+      default:          cax = 2'd2;
+    endcase
+    mn_c  = mn_q[cax];
+    mx_c  = mx_q[cax];
+    nmn_c = -17'(mn_c);
+    if (cpy_q < 4'd3)      cpy_val = (17'(mx_c) > nmn_c) ? mx_c : nmn_c[15:0];
+    else if (cpy_q < 4'd6) cpy_val = mn_c;
+    else                   cpy_val = mx_c;
+  end
 
+  // Control (reset)
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      f_q      <= F_IDLE;
-      ret_q    <= F_IDLE;
-      ax_q     <= '0;
-      cpy_q    <= '0;
-      t_q      <= '0;
-      v_q      <= '0;
-      dneg_q   <= 1'b0;
-      fidx_q   <= '0;
-      num_q    <= '0;
-      anum_q   <= '0;
-      den_q    <= '0;
-      drem_q   <= '0;
-      quo_q    <= '0;
-      dstep_q  <= '0;
-      mul_a_q  <= '0;
-      mul_b_q  <= '0;
-      mul_p_q  <= '0;
-      sq_n_q   <= '0;
-      sq_res_q <= '0;
-      sq_bit_q <= '0;
-      for (int a = 0; a < 3; a++) rootv_q[a] <= '0;
-      feat_we_o  <= 1'b0;
-      feat_idx_o <= '0;
-      feat_val_o <= '0;
-    end else begin
-      mul_p_q   <= mul_a_q * mul_b_q;
+      f_q       <= F_IDLE;
       feat_we_o <= 1'b0;
-
-      // Square root: one result bit per cycle
-      if (sq_busy) begin
-        if (sq_n_q >= sq_try) begin
-          sq_n_q   <= sq_n_q - sq_try;
-          sq_res_q <= (sq_res_q >> 1) + sq_bit_q;
-        end else begin
-          sq_res_q <= sq_res_q >> 1;
-        end
-        sq_bit_q <= sq_bit_q >> 2;
-      end
-
-      // Start a div_n of dn_v
-      if (f_q == F_RMS_DIV || f_q == F_STD_DIV || f_q == F_MEAN_DIV) begin
-        mul_a_q <= 25'(dn_v < 0 ? -dn_v : dn_v);
-        mul_b_q <= 25'(RECIP_N);
-        dneg_q  <= (dn_v < 0);
-      end
-
+    end else begin
+      feat_we_o <= 1'b0;
       unique case (f_q)
-        F_IDLE: begin
-          if (fin_start_i) begin
-            cpy_q <= '0;
-            ax_q  <= '0;
-            f_q   <= F_COPY;
-          end
-        end
-
+        F_IDLE:      if (fin_start_i) f_q <= F_COPY;
         F_COPY: begin
-          feat_we_o  <= 1'b1;
-          feat_idx_o <= cpy_q;
-          feat_val_o <= cpy_val;
-          if (cpy_q == 5'd8) f_q <= F_SQ;
-          else cpy_q <= cpy_q + 1'b1;
+          feat_we_o <= 1'b1;
+          if (cpy_q == 4'd8) f_q <= F_SQ;
         end
-
-        F_SQ: begin
-          mul_a_q <= 25'(sum_q[ax_q]);
-          mul_b_q <= 25'(sum_q[ax_q]);
-          t_q     <= t_ax;
-          f_q     <= F_SQ_W;
-        end
-
-        F_SQ_W: f_q <= F_RMS_SQRT;
-
-        F_RMS_SQRT: begin
-          // mul_p_q = S^2 (< 2^46)
-          v_q      <= (t_q < AW'(mul_p_q)) ? '0 : t_q - AW'(mul_p_q);
-          sq_n_q   <= t_q;
-          sq_res_q <= '0;
-          sq_bit_q <= AW'(1) << 46;
-          ret_q    <= F_RMS_DIV;
-          f_q      <= F_SQRT_W;
-        end
-
-        F_RMS_DIV: begin
-          fidx_q <= 5'(9 + ax_q);
-          ret_q  <= F_STD_SQRT;
-          f_q    <= F_DIVN_W;
-        end
-
-        F_STD_SQRT: begin
-          sq_n_q   <= v_q;
-          sq_res_q <= '0;
-          sq_bit_q <= AW'(1) << 46;
-          ret_q    <= F_STD_DIV;
-          f_q      <= F_SQRT_W;
-        end
-
-        F_STD_DIV: begin
-          rootv_q[ax_q] <= sq_res_q[23:0];
-          fidx_q        <= 5'(15 + ax_q);
-          ret_q         <= F_MEAN_DIV;
-          f_q           <= F_DIVN_W;
-        end
-
-        F_MEAN_DIV: begin
-          fidx_q <= 5'(12 + ax_q);
-          ret_q  <= F_AXIS_NEXT;
-          f_q    <= F_DIVN_W;
-        end
-
-        F_AXIS_NEXT: begin
-          if (ax_q == 2'd2) begin
-            ax_q <= '0;
-            f_q  <= F_C_SS;
-          end else begin
-            ax_q <= ax_q + 1'b1;
-            f_q  <= F_SQ;
-          end
-        end
-
-        F_SQRT_W: if (!sq_busy) f_q <= ret_q;
-
-        F_DIVN_W: f_q <= F_DIVN;
-
+        F_SQ:        f_q <= F_SQ_W;
+        F_SQ_W:      f_q <= F_RMS_SQRT;
+        F_RMS_SQRT:  f_q <= F_SQRT_W;
+        F_RMS_DIV:   f_q <= F_DIVN_W;
+        F_STD_SQRT:  f_q <= F_SQRT_W;
+        F_STD_DIV:   f_q <= F_DIVN_W;
+        F_MEAN_DIV:  f_q <= F_DIVN_W;
+        F_AXIS_NEXT: f_q <= (ax_q == 2'd2) ? F_C_SS : F_SQ;
+        F_SQRT_W:    if (sq_cnt_q == '0) f_q <= ret_q;
+        F_DIVN_W:    f_q <= F_DIVN;
         F_DIVN: begin
-          feat_we_o  <= 1'b1;
-          feat_idx_o <= fidx_q;
-          feat_val_o <= dn_val;
-          f_q        <= ret_q;
+          feat_we_o <= 1'b1;
+          f_q       <= ret_q;
         end
-
-        F_C_SS: begin
-          mul_a_q <= 25'(sum_q[pi]);
-          mul_b_q <= 25'(sum_q[pj]);
-          f_q     <= F_C_SS_W;
-        end
-
-        F_C_SS_W: f_q <= F_C_RR;
-
-        F_C_RR: begin
-          num_q   <= nc_pair - AW'(mul_p_q);
-          mul_a_q <= 25'(rootv_q[pi]);
-          mul_b_q <= 25'(rootv_q[pj]);
-          f_q     <= F_C_RR_W;
-        end
-
-        F_C_RR_W: begin
-          anum_q <= (num_q < 0) ? AW'(-num_q) : AW'(num_q);
-          f_q    <= F_C_TEST;
-        end
-
+        F_C_SS:      f_q <= F_C_SS_W;
+        F_C_SS_W:    f_q <= F_C_RR;
+        F_C_RR:      f_q <= F_C_RR_W;
+        F_C_RR_W:    f_q <= F_C_TEST;
         F_C_TEST: begin
-          // mul_p_q = den
-          den_q   <= AW'(mul_p_q);
-          drem_q  <= anum_q;
-          quo_q   <= '0;
-          dstep_q <= '0;
           if (mul_p_q == '0) begin
-            feat_we_o  <= 1'b1;
-            feat_idx_o <= 5'(18 + ax_q);
-            feat_val_o <= '0;
-            f_q        <= F_C_NEXT;
-          end else if (anum_q >= AW'(mul_p_q)) begin
-            // |num| >= den: |corr| >= 1, clamped
-            feat_we_o  <= 1'b1;
-            feat_idx_o <= 5'(18 + ax_q);
-            feat_val_o <= (num_q < 0) ? -16'sd16384 : 16'sd16384;
-            f_q        <= F_C_NEXT;
+            feat_we_o <= 1'b1;
+            f_q       <= F_C_NEXT;
           end else begin
             f_q <= F_C_DIV;
           end
         end
-
         F_C_DIV: begin
-          // drem < den: one quotient bit per cycle, 14 bits of floor(|num| << 14 / den)
-          drem_q  <= dbit ? drem2 - den_q : drem2;
-          quo_q   <= {quo_q[12:0], dbit};
-          dstep_q <= dstep_q + 1'b1;
-          if (dstep_q == 4'd13) f_q <= F_C_WR;
-        end
-
-        F_C_WR: begin
-          feat_we_o  <= 1'b1;
-          feat_idx_o <= 5'(18 + ax_q);
-          feat_val_o <= (num_q < 0) ? -16'({2'b0, quo_q}) : 16'({2'b0, quo_q});
-          f_q        <= F_C_NEXT;
-        end
-
-        F_C_NEXT: begin
-          if (ax_q == 2'd2) begin
-            ax_q <= '0;
-            f_q  <= F_IDLE;
-          end else begin
-            ax_q <= ax_q + 1'b1;
-            f_q  <= F_C_SS;
+          if (dstep_q == 4'd0 && dbit) begin
+            feat_we_o <= 1'b1;
+            f_q       <= F_C_NEXT;
+          end else if (dstep_q == 4'd14) begin
+            f_q <= F_C_WR;
           end
         end
-
-        default: f_q <= F_IDLE;
+        F_C_WR: begin
+          feat_we_o <= 1'b1;
+          f_q       <= F_C_NEXT;
+        end
+        F_C_NEXT:    f_q <= (ax_q == 2'd2) ? F_IDLE : F_C_SS;
+        default:     f_q <= F_IDLE;
       endcase
     end
   end
 
-  assign fin_busy_o = (f_q != F_IDLE);
+  assign f_busy     = (f_q != F_IDLE);
+  assign fin_busy_o = f_busy;
+
+  // Datapath (no reset)
+  always_ff @(posedge clk_i) begin
+    mul_p_q    <= mul_a_q * mul_b_q;
+    feat_idx_o <= (f_q == F_COPY) ? 5'(cpy_q) : fidx_q;
+    feat_val_o <= (f_q == F_COPY) ? cpy_val : (res_neg ? -res_mag : res_mag);
+
+    // Square root: one result bit per cycle
+    if (sq_cnt_q != '0) begin
+      if (!sq_diff[26]) begin
+        sq_rem_q  <= sq_diff[24:0];
+        sq_root_q <= {sq_root_q[22:0], 1'b1};
+      end else begin
+        sq_rem_q  <= sq_rem4[24:0];
+        sq_root_q <= {sq_root_q[22:0], 1'b0};
+      end
+      sq_cnt_q <= sq_cnt_q - 1'b1;
+    end
+
+    unique case (f_q)
+      F_IDLE: begin
+        cpy_q    <= '0;
+        ax_q     <= '0;
+        sq_cnt_q <= '0;
+      end
+
+      F_COPY: cpy_q <= cpy_q + 1'b1;
+
+      F_SQ: begin
+        mul_a_q <= 25'(sum_a);
+        mul_b_q <= 25'(sum_a);
+      end
+
+      F_RMS_SQRT: begin
+        // mul_p_q = S^2, acc_sel = T
+        v_q       <= acc_diff[AW] ? '0 : acc_diff[AW-1:0];
+        sq_t_q    <= 1'b1;
+        sq_rem_q  <= '0;
+        sq_root_q <= '0;
+        sq_cnt_q  <= 5'd24;
+        ret_q     <= F_RMS_DIV;
+      end
+
+      F_RMS_DIV: begin
+        mul_a_q <= 25'(sq_root_q);
+        mul_b_q <= 25'(RECIP_N);
+        dneg_q  <= 1'b0;
+        fidx_q  <= 5'(9 + ax_q);
+        ret_q   <= F_STD_SQRT;
+      end
+
+      F_STD_SQRT: begin
+        sq_t_q    <= 1'b0;
+        sq_rem_q  <= '0;
+        sq_root_q <= '0;
+        sq_cnt_q  <= 5'd24;
+        ret_q     <= F_STD_DIV;
+      end
+
+      F_STD_DIV: begin
+        rootv_q[ax_q] <= sq_root_q;
+        mul_a_q       <= 25'(sq_root_q);
+        mul_b_q       <= 25'(RECIP_N);
+        dneg_q        <= 1'b0;
+        fidx_q        <= 5'(15 + ax_q);
+        ret_q         <= F_MEAN_DIV;
+      end
+
+      F_MEAN_DIV: begin
+        mul_a_q <= 25'(sum_mag);
+        mul_b_q <= 25'(RECIP_N);
+        dneg_q  <= sum_a[23];
+        fidx_q  <= 5'(12 + ax_q);
+        ret_q   <= F_AXIS_NEXT;
+      end
+
+      F_AXIS_NEXT: ax_q <= (ax_q == 2'd2) ? 2'd0 : ax_q + 1'b1;
+
+      F_C_SS: begin
+        mul_a_q <= 25'(sum_q[ia]);
+        mul_b_q <= 25'(sum_q[ib]);
+      end
+
+      F_C_RR: begin
+        // mul_p_q = S_i * S_j, acc_sel = N * C
+        num_q   <= acc_diff[AW-1:0];
+        mul_a_q <= 25'(rootv_q[ia]);
+        mul_b_q <= 25'(rootv_q[ib]);
+      end
+
+      F_C_RR_W: begin
+        fidx_q <= 5'(18 + ax_q);
+        nneg_q <= num_q[AW-1];
+        anum_q <= ($unsigned(num_q) ^ {AW{num_q[AW-1]}}) + AW'(num_q[AW-1]);
+      end
+
+      F_C_TEST: begin
+        // mul_p_q = den; step 0 of the divider compares |num| itself with den
+        den_q      <= AW'(mul_p_q);
+        drem_q     <= anum_q >> 1;
+        din_q      <= anum_q[0];
+        quo_q      <= '0;
+        dstep_q    <= '0;
+      end
+
+      F_C_DIV: begin
+        // drem < den after step 0: 14 bits of floor(|num| << 14 / den)
+        drem_q     <= dbit ? ddiff[AW-1:0] : drem2;
+        din_q      <= 1'b0;
+        quo_q      <= {quo_q[12:0], dbit};
+        dstep_q    <= dstep_q + 1'b1;
+      end
+
+      F_C_NEXT: ax_q <= (ax_q == 2'd2) ? 2'd0 : ax_q + 1'b1;
+
+      default: ;
+    endcase
+  end
 
 endmodule
