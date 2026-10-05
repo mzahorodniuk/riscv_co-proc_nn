@@ -1,0 +1,157 @@
+2026-10-05T11:58:56+02:00 start N=30 tests=c1 c2 c3 c5 build=/home/misha/riscv_co-processor_nexys/hw/xilinx/build_nexys_feat examples=/home/misha/riscv_co-processor_nexys/sw/SoC/examples
+2026-10-05T11:59:39+02:00 program 1 (RM A)
+2026-10-05T11:59:48+02:00 run 01 ae_opt:PASS
+2026-10-05T11:59:52+02:00 run 02 ae_opt:PASS
+2026-10-05T11:59:57+02:00 run 03 ae_opt:PASS
+2026-10-05T12:00:02+02:00 run 04 ae_opt:PASS
+2026-10-05T12:00:07+02:00 run 05 ae_opt:PASS
+2026-10-05T12:00:11+02:00 run 06 ae_opt:PASS
+2026-10-05T12:00:16+02:00 run 07 ae_opt:PASS
+2026-10-05T12:00:21+02:00 run 08 ae_opt:PASS
+2026-10-05T12:00:26+02:00 run 09 ae_opt:PASS
+2026-10-05T12:00:31+02:00 run 10 ae_opt:PASS
+2026-10-05T12:00:36+02:00 run 11 ae_opt:PASS
+2026-10-05T12:00:41+02:00 run 12 ae_opt:PASS
+2026-10-05T12:00:46+02:00 run 13 ae_opt:PASS
+2026-10-05T12:00:50+02:00 run 14 ae_opt:PASS
+2026-10-05T12:00:55+02:00 run 15 ae_opt:PASS
+2026-10-05T12:01:00+02:00 run 16 ae_opt:PASS
+2026-10-05T12:01:05+02:00 run 17 ae_opt:PASS
+2026-10-05T12:01:10+02:00 run 18 ae_opt:PASS
+2026-10-05T12:01:15+02:00 run 19 ae_opt:PASS
+2026-10-05T12:01:20+02:00 run 20 ae_opt:PASS
+2026-10-05T12:01:25+02:00 run 21 ae_opt:PASS
+2026-10-05T12:01:30+02:00 run 22 ae_opt:PASS
+2026-10-05T12:01:35+02:00 run 23 ae_opt:PASS
+2026-10-05T12:01:40+02:00 run 24 ae_opt:PASS
+2026-10-05T12:01:45+02:00 run 25 ae_opt:PASS
+2026-10-05T12:01:50+02:00 run 26 ae_opt:PASS
+2026-10-05T12:01:55+02:00 run 27 ae_opt:PASS
+2026-10-05T12:01:59+02:00 run 28 ae_opt:PASS
+2026-10-05T12:02:04+02:00 run 29 ae_opt:PASS
+2026-10-05T12:02:09+02:00 run 30 ae_opt:PASS
+2026-10-05T12:02:31+02:00 run 01 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:02:53+02:00 run 02 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:03:14+02:00 run 03 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:03:36+02:00 run 04 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:04:00+02:00 run 05 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:04:21+02:00 run 06 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:04:44+02:00 run 07 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:05:05+02:00 run 08 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:05:27+02:00 run 09 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:05:48+02:00 run 10 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:06:10+02:00 run 11 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:06:32+02:00 run 12 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:06:55+02:00 run 13 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:07:17+02:00 run 14 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:07:39+02:00 run 15 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:08:01+02:00 run 16 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:08:23+02:00 run 17 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:08:46+02:00 run 18 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:09:09+02:00 run 19 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:09:29+02:00 run 20 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:09:50+02:00 run 21 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:10:12+02:00 run 22 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:10:35+02:00 run 23 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:10:56+02:00 run 24 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:11:18+02:00 run 25 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:11:40+02:00 run 26 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:12:01+02:00 run 27 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:12:23+02:00 run 28 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:12:45+02:00 run 29 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:13:07+02:00 run 30 ae_coproc:PASS ae_coproc_axi:PASS coproc_bench:PASS coproc_bench_axi:PASS
+2026-10-05T12:13:19+02:00 run 01 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:13:31+02:00 run 02 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:13:43+02:00 run 03 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:13:55+02:00 run 04 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:14:07+02:00 run 05 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:14:19+02:00 run 06 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:14:30+02:00 run 07 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:14:42+02:00 run 08 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:14:54+02:00 run 09 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:15:05+02:00 run 10 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:15:17+02:00 run 11 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:15:29+02:00 run 12 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:15:41+02:00 run 13 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:15:53+02:00 run 14 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:16:05+02:00 run 15 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:16:17+02:00 run 16 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:16:29+02:00 run 17 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:16:41+02:00 run 18 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:16:53+02:00 run 19 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:17:05+02:00 run 20 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:17:17+02:00 run 21 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:17:29+02:00 run 22 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:17:41+02:00 run 23 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:17:53+02:00 run 24 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:18:05+02:00 run 25 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:18:17+02:00 run 26 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:18:29+02:00 run 27 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:18:41+02:00 run 28 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:18:53+02:00 run 29 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:19:05+02:00 run 30 ae_feat_a:PASS ae_feat_axi_a:PASS
+2026-10-05T12:19:38+02:00 swap to c: 1 programmed
+2026-10-05T12:19:54+02:00 run 01 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:20:05+02:00 run 02 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:20:17+02:00 run 03 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:20:29+02:00 run 04 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:20:41+02:00 run 05 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:20:52+02:00 run 06 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:21:04+02:00 run 07 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:21:15+02:00 run 08 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:21:27+02:00 run 09 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:21:39+02:00 run 10 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:21:51+02:00 run 11 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:22:02+02:00 run 12 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:22:14+02:00 run 13 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:22:26+02:00 run 14 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:22:38+02:00 run 15 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:22:50+02:00 run 16 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:01+02:00 run 17 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:12+02:00 run 18 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:24+02:00 run 19 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:35+02:00 run 20 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:47+02:00 run 21 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:23:59+02:00 run 22 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:24:10+02:00 run 23 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:24:22+02:00 run 24 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:24:34+02:00 run 25 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:24:46+02:00 run 26 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:24:58+02:00 run 27 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:25:09+02:00 run 28 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:25:21+02:00 run 29 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:25:33+02:00 run 30 ae_feat_c:PASS ae_feat_axi_c:PASS
+2026-10-05T12:26:09+02:00 swap to b: 1 programmed
+2026-10-05T12:26:25+02:00 run 01 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:26:38+02:00 run 02 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:26:50+02:00 run 03 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:27:02+02:00 run 04 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:27:14+02:00 run 05 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:27:26+02:00 run 06 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:27:38+02:00 run 07 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:27:50+02:00 run 08 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:28:02+02:00 run 09 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:28:14+02:00 run 10 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:28:26+02:00 run 11 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:28:38+02:00 run 12 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:28:50+02:00 run 13 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:29:02+02:00 run 14 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:29:14+02:00 run 15 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:29:26+02:00 run 16 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:29:38+02:00 run 17 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:29:49+02:00 run 18 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:01+02:00 run 19 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:13+02:00 run 20 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:24+02:00 run 21 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:36+02:00 run 22 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:47+02:00 run 23 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:30:59+02:00 run 24 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:31:10+02:00 run 25 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:31:22+02:00 run 26 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:31:34+02:00 run 27 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:31:45+02:00 run 28 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:31:57+02:00 run 29 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:32:09+02:00 run 30 ae_feat_b:PASS ae_feat_axi_b:PASS
+2026-10-05T12:32:41+02:00 swap to a: 1 programmed
+2026-10-05T12:37:52+02:00 swap: 32 partials; done: ok=1737599 bad=0 PASS
+2026-10-05T12:37:52+02:00 done

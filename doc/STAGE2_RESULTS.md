@@ -38,6 +38,8 @@ JTAG while the CPU keeps running.
 | timing | met in every run of every build (WNS ≥ +14.8 ns, WHS ≥ +0.021 ns) |
 | Nexys A7-100T port | same results cycle for cycle; SoC at 26 % of the LUTs; a Pblock of 1,900 slices (7,600 LUT, 40 DSP) that RM A fills to 32 % |
 | **feature extraction in the RP (step 11, Nexys)** | **raw window → score in 1,086 cycles vs 167,234 on the CPU (154x)**; features bit-exact; RP 4,758 LUT, 20 DSP; swap test `bad = 0` over 1,084,265 windows |
+| **step 11 on the Arty A7-35T** | smaller feature unit (same ops, bit-exact): RP with RM A 3,941 LUT, 20 DSP, in a Pblock widened to 1,300 slices; window **1,089 cycles (154x)**, 30/30 runs PASS for A, B, C on both paths; timing met (WNS +14.764, WHS +0.012 ns) |
+| repeatability (N = 30, `doc/REPEATABILITY.md`) | every co-processor test 30 times on both boards: all PASS, cycle counts identical in every run |
 
 - **Inference is no longer the problem:** it is 0.5 % of a window. Feature extraction (99.5 %)
   bounds the speed-up at 1.60x, which makes step 11 (feature ops in the same RP) the next
@@ -45,8 +47,9 @@ JTAG while the CPU keeps running.
 - **With step 11 the whole window runs in the RP** (Nexys A7-100T, Q9): the RM reads the raw
   window from NNMEM and computes the features bit-exact with the CPU, then the network:
   1,086 cycles per window instead of 104,409. A new window can now be scored at every
-  sample. The feature unit doubles the RM's LUTs (3,126 more), so it does not fit the Arty's
-  Pblock as built.
+  sample. On the Arty this needed a smaller feature unit (2,314 instead of 3,126 LUT,
+  accumulators in the DSPs) and a Pblock widened from 1,000 to 1,300 slices; it then runs
+  the same ops bit-exact in 1,089 cycles per window.
 - **A swap never gives a wrong answer and never stalls the CPU.** During the ~0.6 s the RP is
   decoupled, every request is answered at once with `NN_ERR_DECOUPLED`; the greybox answers
   `NN_ERR_NO_RM`.
@@ -103,6 +106,7 @@ differs: six layers instead of four, a 3-wide latent instead of 2.
 | `build_arty_ibex` | Arty A7-35T | Ibex (LIGHTWEIGHT), no APU | A, B, C, greybox | Q4: the same RP from a core without the APU |
 | `build_nexys_final` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C, greybox | Q8: the 100T port, a Pblock twice the size |
 | `build_nexys_feat` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C with feature ops, greybox | Q9: step 11, feature extraction in the RP |
+| `build_arty_feat` | Arty A7-35T | CV32E40P | A, B, C with the smaller feature unit, greybox | Q9: step 11 on the Arty, Pblock 1,300 slices |
 
 ---
 
@@ -469,7 +473,7 @@ Two ports were needed:
 
 ---
 
-### Q9 — Feature extraction in the RP (step 11, Nexys A7-100T)
+### Q9 — Feature extraction in the RP (step 11, Nexys A7-100T, then Arty A7-35T)
 
 Step 11 adds three ops to every network RM (`nn_ae/nn_feat.sv`). A window is
 `FCLR; FWIN addr, 208; FFIN 1, dst; WAIT`:
@@ -514,7 +518,8 @@ The static design does not change.
 **Reconfiguration with the feature ops.** The swap test ran A → C → B → greybox → A at
 30 MHz TCK with `coproc_loop_feat` running. That loop takes every window from its raw
 samples, and it counts a result as ok only when all 21 features and the score match.
-- **bad = 0 and err = 0** over 1,084,265 checked windows.
+- **bad = 0** over 1,084,265 checked windows. One `err` answer (an error code other than
+  decoupled, no RM or timeout) came in the second of a swap, as in the N = 30 runs below.
 - `NN_ERR_DECOUPLED` answers appear only around the swaps, and `NN_ERR_NO_RM` only on the
   greybox.
 - Partial: 1,071,171 B. Load: 366-380 ms. Decoupled: 671-776 ms per swap.
@@ -539,16 +544,77 @@ The raw windows stay in NNMEM, which is static, across every swap.
     out of the DSPs' P registers);
   - the finalisation has its own 48-bit adders and comparators for the square root, the
     divider and the operand selection.
-- **On the Arty** the Pblock has 4,000 LUT, so RM A with features (4,758) does not fit as
-  built. A smaller feature unit, with the accumulators in the DSPs and one shared 48-bit
-  ALU, is the way to try it there.
+- **On the Arty** the Pblock had 4,000 LUT, so RM A with this feature unit (4,758) did not
+  fit; see below.
+
+#### Step 11 on the Arty A7-35T (`build_arty_feat`)
+
+**A smaller feature unit**, same ops and same results (`nn_ae/nn_feat.sv`):
+- The six MACs accumulate N·Q and N·C directly (x · 208y, a 16×24 product) in the DSPs'
+  P registers, with a synchronous clear, so no 48-bit adder is left in fabric and T and
+  N·C need no shift-and-add.
+- The peak is max(max x, −min x): no per-axis peak register.
+- The square root works on a 26-bit remainder and reads its operand two bits per step
+  through a mux (no 48-bit shift register).
+- One subtractor on the accumulators gives V = T − S² and num = N·C − S_i·S_j.
+- The |corr| ≥ 1 test is step 0 of the divider, so the divider's subtractor does it.
+- One negation serves every signed output. The datapath registers have no reset.
+- FFIN takes 226-274 cycles instead of 226-271. Unit testbench bit-exact for A, B, C (2,166
+  dataset + 157 edge windows, 775 chained); it caught a feature-index bug during the rewrite.
+
+**Area.** The feature unit alone synthesizes to 1,169 LUT instead of 1,969. RM A out of
+context: 4,161 instead of 4,975 LUT. That was still 16 slices short of packing into the
+1,000-slice Pblock (out-of-context placement with the same site ranges), so the Pblock was
+widened inside clock region X1Y0 from columns X36-X55 to X36-X61 (`nn_rp_pblock.xdc`; the
+range survives `SNAPPING_MODE`).
+
+| Arty A7-35T | without features (`build_arty_final`) | with features (`build_arty_feat`) |
+|---|---|---|
+| Pblock | X36-X55: 1,000 slices, 4,000 LUT, 20 DSP | **X36-X61: 1,300 slices, 5,200 LUT, 20 DSP** |
+| RP with RM A: LUT / FF / DSP | 2,418 / 2,171 / 12 | **3,941 / 2,857 / 20** |
+| of which the feature unit | — | 2,314 / 654 / 8 |
+| Pblock fill, LUT (A / B / C) | 60 / 61 / 60 % | 76 / 76 / 75 % |
+| whole design, LUT | 16,389 (78.8 %) | 17,908 (86.1 %) |
+| partial bitstream | 495,067 B | 709,187 B |
+| timing, all four runs | WNS +17.178, WHS +0.021 ns | WNS +14.764, WHS +0.012 ns, 0 failing endpoints |
+
+`pr_verify` passes. The partial grows with the Pblock (+43 %).
+
+**Performance on the Arty** (30 runs of each program, identical in every run):
+
+| Per window | CPU | Co-processor, APU | AXI (NNCTL) |
+|---|---|---|---|
+| features | 103,410 | **657** (157x) | 721 (144x) |
+| whole window, RM A / B | 167,234 | **1,089** (154x) | 1,144 |
+| whole window, RM C | — | 1,125 | 1,180 |
+
+`ae_feat` and `ae_feat_axi` pass 30 / 30 for RMs A, B and C (features against `golden.h`
+and the CPU, scores against each RM's golden table). The 3 extra cycles against the Nexys
+are the longer FFIN.
+
+**Reconfiguration on the Arty** (`campaign_coproc.sh`, test c5). The test ran 32 swaps
+(C → B → greybox → A, 8 rounds, 5 s apart, 30 MHz TCK) with `coproc_loop_feat` checking
+raw windows the whole time.
+- **bad = 0 over 1,759,439 checked windows.**
+- `NN_ERR_DECOUPLED` and `NN_ERR_NO_RM` answers appeared only around the swaps and on the
+  greybox. 9 `err` answers (other error codes) came only in seconds that contained a swap,
+  never a wrong result. The Nexys run of the same test had 15 such answers in 32 swaps.
+- Per swap: partial load 259 ± 10 ms (241-280) and RP decoupled 639 ± 28 ms (576-698),
+  against 372 ± 10 ms and 738 ± 34 ms on the Nexys. The 709,187 B partial loads about
+  70 ms slower than the 495,067 B one of the 1,000-slice Pblock (189 ms).
+- A first attempt in the campaign failed on the host side: the monitor program was never
+  started (OpenOCD did not come up after the preceding swap), and Vivado then lost the
+  device after 6 swaps. The log is kept in `doc/figures/data/campaign/arty_swap_attempt1/`.
+  The campaign script now checks that the monitor started and retries once; the rerun
+  above passed.
 
 ## 6. Limitations and next steps
 
 - **Feature extraction** bounded the window (99.5 %) until step 11 moved it into the RP
-  (Q9, on the Nexys). On the Arty the feature unit does not fit the Pblock yet; it needs
-  the area reductions listed in Q9. Where the samples come from matters next: a CPU copy
-  into NNMEM costs 5x the co-processor's whole window.
+  (Q9), on the Nexys and, with a smaller feature unit and a 1,300-slice Pblock, on the
+  Arty. The Arty's RP is now at 76 % of its LUTs and 100 % of its 20 DSPs: a larger network
+  would need a taller Pblock (two clock regions) or DSP sharing. Where the samples come
+  from matters next: a CPU copy into NNMEM costs 5x the co-processor's whole window.
 - **Reconfiguration is host-driven** (JTAG, Vivado). Most of the ~0.6 s decoupled window is
   host overhead. Loading partials from on-chip memory through ICAP would make the SoC
   self-reconfiguring and cut the window to the load itself.
@@ -573,6 +639,8 @@ sw/host/stage2_feat_eval.sh s11nexys hw/xilinx/build_x   # step 11 board sequenc
 make -C hw/sim/coproc_core run AXI=50 STALL=50   # integration testbench
 ~/maintenance_prediction/.venv/bin/python sw/host/nn_eval_models.py --out doc/figures/stage2_models.json
 python3 sw/host/stage2_collect.py "<label>=hw/xilinx/build_x" ... > doc/figures/data/area.json
+N=30 sw/host/campaign_coproc.sh hw/xilinx/build_arty_feat doc/figures/data/campaign/arty_coproc  # repeatability
+python3 sw/host/campaign_stats.py doc/figures/data/campaign/arty_coproc     # see doc/REPEATABILITY.md
 ~/maintenance_prediction/.venv/bin/python sw/host/stage2_plots.py
 ```
 

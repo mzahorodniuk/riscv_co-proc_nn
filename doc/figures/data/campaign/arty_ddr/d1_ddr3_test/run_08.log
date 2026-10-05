@@ -1,0 +1,224 @@
+MBUS_DATA_WIDTH=32 MBUS_ADDR_WIDTH=32 CORE_SELECTOR=CORE_CV32E40P VIO_RESETN_DEFAULT=1 MBUS_NUM_SI=4 MBUS_NUM_MI=6 MBUS_ID_WIDTH=5 MAIN_CLOCK_FREQ_MHZ=20 RANGE_CLOCK_DOMAINS="MAIN_CLOCK_DOMAIN PBUS_HAS_CLOCK_DOMAIN DDR3CH_0_HAS_CLOCK_DOMAIN" PBUS_NUM_MI=5 PBUS_NUM_SI=1 PBUS_ID_WIDTH=5 HBUS_NUM_MI=2 HBUS_NUM_SI=2 HBUS_ID_WIDTH=5 HIGH_PERF_BUILD=0 HIGH_PERF_ROUTING=HigherDelayCost XILINX_ILA=0 XILINX_ILA_CLOCK=MBUS_clk SYNTH_STRATEGY="Flow_PerfOptimized_high" IMPL_STRATEGY="Performance_ExtraTimingOpt" IP_SYNTH_JOBS=8 XILINX_PART_NUMBER=xc7a35ticsg324-1L XILINX_PROJECT_NAME=simplyv SIMPLYV_PROFILE=embedded XILINX_BOARD_PART=digilentinc.com:arty-a7-35:part0:1.1 XILINX_HW_SERVER_HOST=127.0.0.1 XILINX_HW_SERVER_PORT=3121 XILINX_FPGA_DEVICE= XILINX_BITSTREAM=/home/misha/simplyv_ddr/hw/xilinx/build/simplyv.runs/impl_1/simplyv.bit XILINX_PROBE_LTX=/home/misha/simplyv_ddr/hw/xilinx/build/simplyv.runs/impl_1/simplyv.ltx IP_LIST_XCI="/home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_bram_1/build/xlnx_bram_1_prj.srcs/sources_1/ip/xlnx_bram_1/xlnx_bram_1.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_dwidth_32_to_64_converter/build/xlnx_axi_dwidth_32_to_64_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_32_to_64_converter/xlnx_axi_dwidth_32_to_64_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_clint/build/custom_clint_prj.srcs/sources_1/ip/custom_clint/custom_clint.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_bram_0/build/xlnx_bram_0_prj.srcs/sources_1/ip/xlnx_bram_0/xlnx_bram_0.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_pbus_crossbar/build/xlnx_pbus_crossbar_prj.srcs/sources_1/ip/xlnx_pbus_crossbar/xlnx_pbus_crossbar.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_cv32e40p/build/custom_cv32e40p_prj.srcs/sources_1/ip/custom_cv32e40p/custom_cv32e40p.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_cdma/build/xlnx_axi_cdma_prj.srcs/sources_1/ip/xlnx_axi_cdma/xlnx_axi_cdma.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axilite_to_axi4_d32_converter/build/xlnx_axilite_to_axi4_d32_converter_prj.srcs/sources_1/ip/xlnx_axilite_to_axi4_d32_converter/xlnx_axilite_to_axi4_d32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_vio/build/xlnx_vio_prj.srcs/sources_1/ip/xlnx_vio/xlnx_vio.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_rv_plic/build/custom_rv_plic_prj.srcs/sources_1/ip/custom_rv_plic/custom_rv_plic.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi4_to_axilite_d32_converter/build/xlnx_axi4_to_axilite_d32_converter_prj.srcs/sources_1/ip/xlnx_axi4_to_axilite_d32_converter/xlnx_axi4_to_axilite_d32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_rv32_dbg_bscane/build/custom_rv32_dbg_bscane_prj.srcs/sources_1/ip/custom_rv32_dbg_bscane/custom_rv32_dbg_bscane.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_axi_from_mem/build/custom_axi_from_mem_prj.srcs/sources_1/ip/custom_axi_from_mem/custom_axi_from_mem.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_dwidth_64_to_32_converter/build/xlnx_axi_dwidth_64_to_32_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_64_to_32_converter/xlnx_axi_dwidth_64_to_32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_d64_clock_converter/build/xlnx_axi_d64_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d64_clock_converter/xlnx_axi_d64_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_mbus_crossbar/build/xlnx_mbus_crossbar_prj.srcs/sources_1/ip/xlnx_mbus_crossbar/xlnx_mbus_crossbar.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axilite_timer/build/xlnx_axilite_timer_prj.srcs/sources_1/ip/xlnx_axilite_timer/xlnx_axilite_timer.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_d32_clock_converter/build/xlnx_axi_d32_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d32_clock_converter/xlnx_axi_d32_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_jtag_axi/build/xlnx_jtag_axi_prj.srcs/sources_1/ip/xlnx_jtag_axi/xlnx_jtag_axi.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_ddr3_mig/build/xlnx_ddr3_mig_prj.srcs/sources_1/ip/xlnx_ddr3_mig/xlnx_ddr3_mig.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_system_cache_ddr3ch0/build/xlnx_system_cache_ddr3ch0_prj.srcs/sources_1/ip/xlnx_system_cache_ddr3ch0/xlnx_system_cache_ddr3ch0.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_gpio_in/build/xlnx_axi_gpio_in_prj.srcs/sources_1/ip/xlnx_axi_gpio_in/xlnx_axi_gpio_in.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_d128_clock_converter/build/xlnx_axi_d128_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d128_clock_converter/xlnx_axi_d128_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_clk_wiz/build/xlnx_clk_wiz_prj.srcs/sources_1/ip/xlnx_clk_wiz/xlnx_clk_wiz.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_dwidth_to128_converter/build/xlnx_axi_dwidth_to128_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_to128_converter/xlnx_axi_dwidth_to128_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_uartlite/build/xlnx_axi_uartlite_prj.srcs/sources_1/ip/xlnx_axi_uartlite/xlnx_axi_uartlite.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_gpio_out/build/xlnx_axi_gpio_out_prj.srcs/sources_1/ip/xlnx_axi_gpio_out/xlnx_axi_gpio_out.xci" XILINX_ROOT=/home/misha/simplyv_ddr/hw/xilinx QUESTA_PATH= GCC_PATH= XILINX_SIMLIB_PATH= MBUS_DATA_WIDTH=32 MBUS_ADDR_WIDTH=32 CORE_SELECTOR=CORE_CV32E40P VIO_RESETN_DEFAULT=1 MBUS_NUM_SI=4 MBUS_NUM_MI=6 MBUS_ID_WIDTH=5 MAIN_CLOCK_FREQ_MHZ=20 RANGE_CLOCK_DOMAINS="MAIN_CLOCK_DOMAIN PBUS_HAS_CLOCK_DOMAIN DDR3CH_0_HAS_CLOCK_DOMAIN" PBUS_NUM_MI=5 PBUS_NUM_SI=1 PBUS_ID_WIDTH=5 HBUS_NUM_MI=2 HBUS_NUM_SI=2 HBUS_ID_WIDTH=5 HIGH_PERF_BUILD=0 HIGH_PERF_ROUTING=HigherDelayCost XILINX_ILA=0 XILINX_ILA_CLOCK=MBUS_clk SYNTH_STRATEGY="Flow_PerfOptimized_high" IMPL_STRATEGY="Performance_ExtraTimingOpt" IP_SYNTH_JOBS=8 XILINX_PART_NUMBER=xc7a35ticsg324-1L XILINX_PROJECT_NAME=simplyv SIMPLYV_PROFILE=embedded XILINX_BOARD_PART=digilentinc.com:arty-a7-35:part0:1.1 XILINX_HW_SERVER_HOST=127.0.0.1 XILINX_HW_SERVER_PORT=3121 XILINX_FPGA_DEVICE= XILINX_BITSTREAM=/home/misha/simplyv_ddr/hw/xilinx/build/simplyv.runs/impl_1/simplyv.bit XILINX_PROBE_LTX=/home/misha/simplyv_ddr/hw/xilinx/build/simplyv.runs/impl_1/simplyv.ltx IP_LIST_XCI="/home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_bram_1/build/xlnx_bram_1_prj.srcs/sources_1/ip/xlnx_bram_1/xlnx_bram_1.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_dwidth_32_to_64_converter/build/xlnx_axi_dwidth_32_to_64_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_32_to_64_converter/xlnx_axi_dwidth_32_to_64_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_clint/build/custom_clint_prj.srcs/sources_1/ip/custom_clint/custom_clint.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_bram_0/build/xlnx_bram_0_prj.srcs/sources_1/ip/xlnx_bram_0/xlnx_bram_0.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_pbus_crossbar/build/xlnx_pbus_crossbar_prj.srcs/sources_1/ip/xlnx_pbus_crossbar/xlnx_pbus_crossbar.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_cv32e40p/build/custom_cv32e40p_prj.srcs/sources_1/ip/custom_cv32e40p/custom_cv32e40p.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_cdma/build/xlnx_axi_cdma_prj.srcs/sources_1/ip/xlnx_axi_cdma/xlnx_axi_cdma.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axilite_to_axi4_d32_converter/build/xlnx_axilite_to_axi4_d32_converter_prj.srcs/sources_1/ip/xlnx_axilite_to_axi4_d32_converter/xlnx_axilite_to_axi4_d32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_vio/build/xlnx_vio_prj.srcs/sources_1/ip/xlnx_vio/xlnx_vio.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_rv_plic/build/custom_rv_plic_prj.srcs/sources_1/ip/custom_rv_plic/custom_rv_plic.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi4_to_axilite_d32_converter/build/xlnx_axi4_to_axilite_d32_converter_prj.srcs/sources_1/ip/xlnx_axi4_to_axilite_d32_converter/xlnx_axi4_to_axilite_d32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_rv32_dbg_bscane/build/custom_rv32_dbg_bscane_prj.srcs/sources_1/ip/custom_rv32_dbg_bscane/custom_rv32_dbg_bscane.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/custom_axi_from_mem/build/custom_axi_from_mem_prj.srcs/sources_1/ip/custom_axi_from_mem/custom_axi_from_mem.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_dwidth_64_to_32_converter/build/xlnx_axi_dwidth_64_to_32_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_64_to_32_converter/xlnx_axi_dwidth_64_to_32_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_d64_clock_converter/build/xlnx_axi_d64_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d64_clock_converter/xlnx_axi_d64_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_mbus_crossbar/build/xlnx_mbus_crossbar_prj.srcs/sources_1/ip/xlnx_mbus_crossbar/xlnx_mbus_crossbar.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axilite_timer/build/xlnx_axilite_timer_prj.srcs/sources_1/ip/xlnx_axilite_timer/xlnx_axilite_timer.xci /home/misha/simplyv_ddr/hw/xilinx/ips/common/xlnx_axi_d32_clock_converter/build/xlnx_axi_d32_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d32_clock_converter/xlnx_axi_d32_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_jtag_axi/build/xlnx_jtag_axi_prj.srcs/sources_1/ip/xlnx_jtag_axi/xlnx_jtag_axi.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_ddr3_mig/build/xlnx_ddr3_mig_prj.srcs/sources_1/ip/xlnx_ddr3_mig/xlnx_ddr3_mig.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_system_cache_ddr3ch0/build/xlnx_system_cache_ddr3ch0_prj.srcs/sources_1/ip/xlnx_system_cache_ddr3ch0/xlnx_system_cache_ddr3ch0.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_gpio_in/build/xlnx_axi_gpio_in_prj.srcs/sources_1/ip/xlnx_axi_gpio_in/xlnx_axi_gpio_in.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_d128_clock_converter/build/xlnx_axi_d128_clock_converter_prj.srcs/sources_1/ip/xlnx_axi_d128_clock_converter/xlnx_axi_d128_clock_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_clk_wiz/build/xlnx_clk_wiz_prj.srcs/sources_1/ip/xlnx_clk_wiz/xlnx_clk_wiz.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_dwidth_to128_converter/build/xlnx_axi_dwidth_to128_converter_prj.srcs/sources_1/ip/xlnx_axi_dwidth_to128_converter/xlnx_axi_dwidth_to128_converter.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_uartlite/build/xlnx_axi_uartlite_prj.srcs/sources_1/ip/xlnx_axi_uartlite/xlnx_axi_uartlite.xci /home/misha/simplyv_ddr/hw/xilinx/ips/embedded/xlnx_axi_gpio_out/build/xlnx_axi_gpio_out_prj.srcs/sources_1/ip/xlnx_axi_gpio_out/xlnx_axi_gpio_out.xci" XILINX_ROOT=/home/misha/simplyv_ddr/hw/xilinx QUESTA_PATH= GCC_PATH= XILINX_SIMLIB_PATH= vivado -mode batch \
+	-source /home/misha/simplyv_ddr/hw/xilinx/scripts/utils/open_hw_manager.tcl \
+	-source /home/misha/simplyv_ddr/hw/xilinx/scripts/utils/ddr3_test.tcl -tclargs 0x10000000 0x10000000
+
+****** Vivado v2024.2.2 (64-bit)
+  **** SW Build 6060944 on Thu Mar 06 19:10:09 MST 2025
+  **** IP Build 6050500 on Thu Mar  6 23:33:39 MST 2025
+  **** SharedData Build 6060542 on Thu Mar 06 10:31:07 MST 2025
+  **** Start of session at: Mon Oct  5 01:58:45 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source /home/misha/simplyv_ddr/hw/xilinx/scripts/utils/open_hw_manager.tcl
+# open_hw_manager
+open_hw_manager: Time (s): cpu = 00:00:04 ; elapsed = 00:00:08 . Memory (MB): peak = 1391.754 ; gain = 0.023 ; free physical = 4308 ; free virtual = 22058
+# set url $::env(XILINX_HW_SERVER_HOST):$::env(XILINX_HW_SERVER_PORT)
+# if {[catch {connect_hw_server -url $url} 0]} {
+#     puts stderr "WARNING: Another connection is already up, proceeding using the existing connection instead"
+# }
+INFO: [Labtools 27-2285] Connecting to hw_server url TCP:127.0.0.1:3121
+INFO: [Labtools 27-2222] Launching hw_server...
+INFO: [Labtools 27-2221] Launch Output:
+
+****** Xilinx hw_server v2024.2.2
+  **** Build date : Jan 17 2025 at 17:04:14
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+
+INFO: [Labtools 27-3415] Connecting to cs_server url TCP:localhost:0
+INFO: [Labtools 27-3417] Launching cs_server...
+INFO: [Labtools 27-2221] Launch Output:
+
+
+******** Xilinx cs_server v2024.2.0
+  ****** Build date   : Oct 30 2024-19:19:07
+    **** Build number : 2024.2.1730312347
+      ** Copyright 2017-2022 Xilinx, Inc. All Rights Reserved.
+      ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+
+
+connect_hw_server: Time (s): cpu = 00:00:00.96 ; elapsed = 00:00:06 . Memory (MB): peak = 1399.934 ; gain = 8.180 ; free physical = 4056 ; free virtual = 21855
+# set target_path $::env(XILINX_HW_SERVER_HOST):$::env(XILINX_HW_SERVER_PORT)/$::env(XILINX_HW_SERVER_FPGA_PATH)
+# set hw_target [lindex [get_hw_target $target_path] 0]
+# open_hw_target $hw_target
+INFO: [Labtoolstcl 44-466] Opening hw_target 127.0.0.1:3121/xilinx_tcf/Digilent/210319754174A
+# set_property PARAM.FREQUENCY 5000000 [get_hw_targets $hw_target]
+# set hw_device [get_hw_devices $::env(XILINX_HW_DEVICE)]
+# current_hw_device $hw_device
+# set_property PROGRAM.FILE $::env(XILINX_BITSTREAM) $hw_device
+# puts "\[ILA\] Using probe file $::env(XILINX_PROBE_LTX)"
+[ILA] Using probe file /home/misha/simplyv_ddr/hw/xilinx/build/simplyv.runs/impl_1/simplyv.ltx
+# if {[catch { exec ls $::env(XILINX_PROBE_LTX) } 0]} {
+#     puts "\[INFO\] Probe $::env(XILINX_PROBE_LTX) file not found"
+# } else {
+#     set_property PROBES.FILE      $::env(XILINX_PROBE_LTX) $hw_device
+#     set_property FULL_PROBES.FILE $::env(XILINX_PROBE_LTX) $hw_device
+# }
+# current_hw_device $hw_device
+# refresh_hw_device [lindex $hw_device 0]
+INFO: [Labtools 27-2302] Device xc7a35t (JTAG device index = 0) is programmed with a design that has 1 JTAG AXI core(s).
+INFO: [Labtools 27-2302] Device xc7a35t (JTAG device index = 0) is programmed with a design that has 1 VIO core(s).
+INFO: [Labtools 27-1889] Uploading output probe values for VIO core [hw_vio_1]
+source /home/misha/simplyv_ddr/hw/xilinx/scripts/utils/ddr3_test.tcl
+# if { $argc >= 2 } {
+#     set DDR_BASE [lindex $argv 0]
+#     set DDR_SIZE [lindex $argv 1]
+# } else {
+#     set DDR_BASE 0x10000000
+#     set DDR_SIZE 0x10000000
+# }
+# set_msg_config -id {Labtoolstcl 44-481} -limit 99999
+# set hw_axi [lindex [get_hw_axis] 0]
+# reset_hw_axi $hw_axi
+# proc axi_write {addr data} {
+#     global hw_axi
+#     create_hw_axi_txn ddr3_txn $hw_axi -type write -force -address $addr -data $data -len 1
+#     run_hw_axi -quiet [get_hw_axi_txns ddr3_txn]
+# }
+# proc axi_read {addr} {
+#     global hw_axi
+#     create_hw_axi_txn ddr3_txn $hw_axi -type read -force -address $addr -len 1
+#     run_hw_axi -quiet [get_hw_axi_txns ddr3_txn]
+#     # DATA, not the report text: report_hw_axi_txn prints address and data
+#     # together and picking a word out of it silently yields the address.
+#     return [get_property DATA [get_hw_axi_txns ddr3_txn]]
+# }
+# set offsets [list 0x0]
+# for {set b 2} {(1 << $b) < $DDR_SIZE} {incr b} {
+#     lappend offsets [format 0x%x [expr {1 << $b}]]
+# }
+# lappend offsets [format 0x%x [expr {$DDR_SIZE - 4}]]
+# set data_words {}
+# for {set i 0} {$i < 32} {incr i} {
+#     lappend data_words [list [format 0x%x [expr {0x300 + 4*$i}]]  [format %08x [expr {1 << $i}]]]
+#     lappend data_words [list [format 0x%x [expr {0x380 + 4*$i}]]  [format %08x [expr {~(1 << $i) & 0xffffffff}]]]
+# }
+# set words {}
+# foreach off $offsets {
+#     lappend words [list $off [format %08x [expr {($off ^ 0xa5a5a5a5) & 0xffffffff}]]]
+# }
+# set words [concat $words $data_words]
+# puts "=== DDR3 smoke test: base $DDR_BASE, size $DDR_SIZE, [llength $words] words ==="
+=== DDR3 smoke test: base 0x10000000, size 0x10000000, 92 words ===
+# foreach w $words {
+#     lassign $w off pat
+#     axi_write [format 0x%08x [expr {$DDR_BASE + $off}]] $pat
+# }
+# set fails 0
+# foreach w $words {
+#     lassign $w off want
+#     set addr [format 0x%08x [expr {$DDR_BASE + $off}]]
+#     set got  [string tolower [axi_read $addr]]
+#     if {[scan $got %x] == [scan $want %x]} {
+#         puts "  OK   $addr -> $got"
+#     } else {
+#         puts "  FAIL $addr -> $got (expected $want)"
+#         incr fails
+#     }
+# }
+  OK   0x10000000 -> a5a5a5a5
+  OK   0x10000004 -> a5a5a5a1
+  OK   0x10000008 -> a5a5a5ad
+  OK   0x10000010 -> a5a5a5b5
+  OK   0x10000020 -> a5a5a585
+  OK   0x10000040 -> a5a5a5e5
+  OK   0x10000080 -> a5a5a525
+  OK   0x10000100 -> a5a5a4a5
+  OK   0x10000200 -> a5a5a7a5
+  OK   0x10000400 -> a5a5a1a5
+  OK   0x10000800 -> a5a5ada5
+  OK   0x10001000 -> a5a5b5a5
+  OK   0x10002000 -> a5a585a5
+  OK   0x10004000 -> a5a5e5a5
+  OK   0x10008000 -> a5a525a5
+  OK   0x10010000 -> a5a4a5a5
+  OK   0x10020000 -> a5a7a5a5
+  OK   0x10040000 -> a5a1a5a5
+  OK   0x10080000 -> a5ada5a5
+  OK   0x10100000 -> a5b5a5a5
+  OK   0x10200000 -> a585a5a5
+  OK   0x10400000 -> a5e5a5a5
+  OK   0x10800000 -> a525a5a5
+  OK   0x11000000 -> a4a5a5a5
+  OK   0x12000000 -> a7a5a5a5
+  OK   0x14000000 -> a1a5a5a5
+  OK   0x18000000 -> ada5a5a5
+  OK   0x1ffffffc -> aa5a5a59
+  OK   0x10000300 -> 00000001
+  OK   0x10000380 -> fffffffe
+  OK   0x10000304 -> 00000002
+  OK   0x10000384 -> fffffffd
+  OK   0x10000308 -> 00000004
+  OK   0x10000388 -> fffffffb
+  OK   0x1000030c -> 00000008
+  OK   0x1000038c -> fffffff7
+  OK   0x10000310 -> 00000010
+  OK   0x10000390 -> ffffffef
+  OK   0x10000314 -> 00000020
+  OK   0x10000394 -> ffffffdf
+  OK   0x10000318 -> 00000040
+  OK   0x10000398 -> ffffffbf
+  OK   0x1000031c -> 00000080
+  OK   0x1000039c -> ffffff7f
+  OK   0x10000320 -> 00000100
+  OK   0x100003a0 -> fffffeff
+  OK   0x10000324 -> 00000200
+  OK   0x100003a4 -> fffffdff
+  OK   0x10000328 -> 00000400
+  OK   0x100003a8 -> fffffbff
+  OK   0x1000032c -> 00000800
+  OK   0x100003ac -> fffff7ff
+  OK   0x10000330 -> 00001000
+  OK   0x100003b0 -> ffffefff
+  OK   0x10000334 -> 00002000
+  OK   0x100003b4 -> ffffdfff
+  OK   0x10000338 -> 00004000
+  OK   0x100003b8 -> ffffbfff
+  OK   0x1000033c -> 00008000
+  OK   0x100003bc -> ffff7fff
+  OK   0x10000340 -> 00010000
+  OK   0x100003c0 -> fffeffff
+  OK   0x10000344 -> 00020000
+  OK   0x100003c4 -> fffdffff
+  OK   0x10000348 -> 00040000
+  OK   0x100003c8 -> fffbffff
+  OK   0x1000034c -> 00080000
+  OK   0x100003cc -> fff7ffff
+  OK   0x10000350 -> 00100000
+  OK   0x100003d0 -> ffefffff
+  OK   0x10000354 -> 00200000
+  OK   0x100003d4 -> ffdfffff
+  OK   0x10000358 -> 00400000
+  OK   0x100003d8 -> ffbfffff
+  OK   0x1000035c -> 00800000
+  OK   0x100003dc -> ff7fffff
+  OK   0x10000360 -> 01000000
+  OK   0x100003e0 -> feffffff
+  OK   0x10000364 -> 02000000
+  OK   0x100003e4 -> fdffffff
+  OK   0x10000368 -> 04000000
+  OK   0x100003e8 -> fbffffff
+  OK   0x1000036c -> 08000000
+  OK   0x100003ec -> f7ffffff
+  OK   0x10000370 -> 10000000
+  OK   0x100003f0 -> efffffff
+  OK   0x10000374 -> 20000000
+  OK   0x100003f4 -> dfffffff
+  OK   0x10000378 -> 40000000
+  OK   0x100003f8 -> bfffffff
+  OK   0x1000037c -> 80000000
+  OK   0x100003fc -> 7fffffff
+# puts ""
+
+# if {$fails == 0} {
+#     puts "RESULT: DDR3 PASS -- all [llength $words] words read back correctly"
+# } else {
+#     puts "RESULT: DDR3 FAIL -- $fails of [llength $words] words wrong"
+#     puts "If every word is wrong, calibration probably never completed."
+#     puts "If only some address-bit offsets are wrong, suspect those address lines."
+#     exit 1
+# }
+RESULT: DDR3 PASS -- all 92 words read back correctly
+INFO: [Common 17-206] Exiting Vivado at Mon Oct  5 01:59:07 2026...

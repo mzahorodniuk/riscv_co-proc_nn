@@ -193,7 +193,7 @@ per completed step, or per coherent sub-step.
 | 13 | RM C: an AE of another shape in the same RP | RM C bit-exact in sim; swap A → C → B → grey → A on the board, bad = 0 | done |
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
-| 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys; Arty does not fit yet |
+| 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -348,6 +348,8 @@ from Stage 1's `sw/host/ae_ride_export.py`.
 - `SNAPPING_MODE ON` and `RESET_AFTER_RECONFIG true` (7-series needs full clock-region
   height);
 - sized for the later feature ops (about 3k LUT).
+- Step 11 widened the Arty's stripe from X36-X55 (1,000 slices) to X36-X61 (1,300 slices,
+  5,200 LUT): RM A with the feature unit did not pack into 1,000 slices.
 
 **Project-mode DFX** behind `DFX=1` in `build_bitstream.tcl`:
 - Lint and elaboration run first; then `dfx_setup.tcl`.
@@ -490,6 +492,8 @@ source /tools/Xilinx/Vivado/2024.2/settings64.sh
 export PATH=/opt/riscv32/bin:$PATH
 cd ~/riscv_co-processor && source settings.sh embedded arty_a7_35t
 export IP_SYNTH_JOBS=4                          # 4-core machine
+# With 16 GB and VS Code servers running, `make xilinx` (6 parallel IP syntheses by
+# default) ran out of memory; MAX_VIVADO_INSTANCES=1 IP_SYNTH_JOBS=1 keeps one Vivado
 
 make config                                      # regenerate from CSVs
 make xilinx                                      # units + config + IPs + bitstream
@@ -543,6 +547,46 @@ Known quirks (carried over from Stage 1):
 ---
 
 ## 6. Log
+
+- 2026-10-05 — **Step 11 done on the Arty A7-35T** (kept in `hw/xilinx/build_arty_feat/`;
+  results in `STAGE2_RESULTS.md` Q9) **and repeatability campaigns, N = 30**
+  (`doc/REPEATABILITY.md`).
+  - **Smaller feature unit**, same ops, bit-exact:
+    - MAC accumulators in the DSP P registers (synchronous clear), pre-scaled by
+      N = 208 (x · 208y), so T and N·C need no adders;
+    - peak = max(max, −min);
+    - 26-bit square-root remainder, operand read through a mux;
+    - one subtractor for V and num;
+    - the |corr| ≥ 1 test as divider step 0;
+    - one output negation; no reset on datapath registers.
+  - **Size and verification.** `nn_feat` alone: 1,969 → 1,169 LUT. RM A out of context:
+    4,975 → 4,161 LUT. Unit testbench bit-exact for A, B, C. FFIN 226-274 cycles (+3).
+  - **Fit.** Out-of-context placement in the 1,000-slice Pblock was still 16 slices short,
+    so the Pblock was widened to X36-X61, 1,300 slices. Build (`DFX=1`, RMs a b c):
+    - all four runs WNS +14.764 ns, WHS +0.012 ns; `pr_verify` passes;
+    - RP with RM A 3,941 LUT (76 %), 2,857 FF, 20 DSP (100 %); feature unit 2,314 LUT;
+    - whole design 17,908 LUT (86 %); partial 709,187 B (was 495,067).
+  - **Board** (Arty), 30 runs each:
+    - `ae_feat` and `ae_feat_axi` PASS for A, B and C;
+    - features 657 cycles (APU) / 721 (AXI);
+    - window 1,089 cycles (A, B) / 1,125 (C) against 167,234 on the CPU.
+  - **Swap test** (Arty): 32 swaps C → B → grey → A with `coproc_loop_feat`:
+    - bad = 0 over 1,759,439 windows;
+    - load 259 ± 10 ms, decoupled 639 ± 28 ms;
+    - 9 `err` answers, all in seconds that contained a swap.
+    A first attempt never started the monitor (OpenOCD not up after the preceding swap);
+    `campaign_coproc.sh` now checks this and retries.
+  - **Repeatability campaigns** (`sw/host/campaign_dram.sh`, `campaign_coproc.sh`,
+    `campaign_stats.py`; logs in `doc/figures/data/campaign/`). Every program 30 times:
+    - the Stage 1 DRAM system on the Arty, including 30 bitstream loads + MIG
+      calibration + JTAG DDR3 tests, recorded in `~/simplyv_ddr` (STAGE1_RESULTS §11);
+    - the co-processor system on the Arty (`build_arty_feat`) and on the Nexys
+      (`build_nexys_feat`).
+    All runs passed, and cycle counts were identical in every run (DRAM refresh moves
+    a few cycles).
+  - **Host.** The first build attempt ran 6 IP syntheses at once and the host ran out of
+    memory, which also stopped the DRAM campaign. Builds now use
+    `MAX_VIVADO_INSTANCES=1 IP_SYNTH_JOBS=1`.
 
 - 2026-10-03 — **Step 11 done on the Nexys A7-100T: feature extraction in the RM**
   (worktree `~/riscv_co-processor_nexys`, branch `step11`; kept in

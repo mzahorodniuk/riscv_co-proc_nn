@@ -1,0 +1,11 @@
+1791191474492 DDR3 memtest: base 0x10000000, size 0x10000000
+1791191474492 address lines: 0 errors
+1791191474492 data lines:    0 errors
+1791191474492 narrow writes: 0 errors
+1791191474694 region 0x00400000 bytes, address pattern:
+1791191492121   1048576 words: write 100663398 cycles, read+check 248303857 cycles
+1791191492121   0 errors
+1791191492121 region 0x00400000 bytes, inverted pattern:
+1791191509748   1048576 words: write 100663398 cycles, read+check 248303881 cycles
+1791191509748   0 errors
+1791191509748 DDR3 memtest PASS (0 errors)
