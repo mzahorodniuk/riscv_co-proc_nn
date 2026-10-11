@@ -194,7 +194,7 @@ per completed step, or per coherent sub-step.
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys; Arty does not fit yet |
-| 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | in progress: sim done, build running |
+| 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -575,8 +575,25 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
-- 2026-10-11 — **Step 15, stage 1: RM H from hls4ml, simulation done** (branch
-  `step15-hls4ml`).
+- 2026-10-11 — **Step 15, stage 1 done on the Nexys: RM H, the network from hls4ml**
+  (branch `step15-hls4ml`; kept in `hw/xilinx/build_nexys_hls/`; results in
+  `STAGE2_RESULTS.md` Q10).
+  - **Build** (`DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`): all five runs WNS +14.285 ns,
+    WHS +0.024 ns, 0 failing endpoints; `pr_verify` passes (B, C, H, greybox against
+    impl_1). The Pblock snapped to 5,200 slices (20,800 LUT, 120 DSP). RP with H 13,529
+    LUT (65 %), 4,493 slices (86 %), 10,435 FF, 65 DSP, 12.5 BRAM; with A 4,760 LUT,
+    20 DSP. Whole design 27,498 LUT with H, 18,729 with A. Partials 2,756,915 B (one
+    region: 1,071,171 B).
+  - **Board** (Nexys):
+    - `ae_feat` / `ae_feat_axi` with H (full bitstream impl_h): PASS, the 8 golden
+      windows exact against H's table, features exact against the CPU; window 823 cycles
+      over the APU (A in step 11: 1,086), 882 over AXI (1,141); FFIN 1 job 410 cycles;
+    - swap test A → H → C → greybox → A, 30 s apart, 30 MHz TCK, `coproc_loop_feat`:
+      **bad = 0** over 1,970,574 windows; A 7,376, H 8,048, C 7,232 windows/s; load
+      896-930 ms, decoupled 1,275-1,306 ms per swap.
+  - **Stale binaries.** The examples' Makefiles do not track headers: after the new RM
+    table, `make` rebuilt nothing and the first run reported "unknown RM". `make clean`
+    first whenever `ae_common/*.h` changes.
   - **Accuracy** (2,166 dataset windows, per-ride mean score, healthy max / faulty
     min): float 11,084.1 / 14,656.0; int12 RM A 11,082.1 / 14,658.1; hls4ml RM H
     11,082.9 / 14,656.9, separation holds. H's score differs from A's by 0.175 % on
