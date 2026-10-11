@@ -212,7 +212,7 @@ module tb_rm;
     string       vfile;
     int          fd, n, code;
     string       kind;
-    int          feat[21], recon[21], score, lat[N_LAT], n_lat;
+    int          feat[21], recon[21], score, lat[N_LAT > 0 ? N_LAT : 1], n_lat;  // N_LAT = 0: HLS RM
     logic [31:0] r;
     longint unsigned t0, t1, run_min, run_max;
     int          n_d, n_r;

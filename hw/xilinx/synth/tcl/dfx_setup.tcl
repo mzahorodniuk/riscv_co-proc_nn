@@ -29,6 +29,12 @@ proc nn_rm_files { coproc rm } {
     if { [file exists $coproc/rm_${rm}/nn_rp.sv] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_rp.sv]
     }
+    # HLS network RM (step 15): generated Verilog + the nn_hls wrapper
+    if { [file isdirectory $coproc/rm_${rm}/hls] } {
+        return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
+                     {*}[lsort [glob $coproc/rm_${rm}/hls/*.v]] \
+                     $coproc/nn_ae/nn_feat.sv $coproc/nn_hls/nn_rp.sv]
+    }
     return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                  $coproc/nn_ae/nn_feat.sv $coproc/nn_ae/nn_rp.sv]
 }
