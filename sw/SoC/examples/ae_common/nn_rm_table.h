@@ -1,7 +1,7 @@
-// Description: The network RMs this software knows (sw/host/nn_rm_export.py),
-//              with the expected results of the 8 golden windows for each, so
-//              a program can check whichever RM the co-processor reports
-//              (INFO RM_ID + CRC).
+// Description: The network RMs this software knows (sw/host/nn_rm_export.py,
+//              nn_hls_export.py), with the expected results of the 8 golden
+//              windows for each, so a program can check whichever RM the
+//              co-processor reports (INFO RM_ID + CRC).
 
 #ifndef NN_RM_TABLE_H
 #define NN_RM_TABLE_H
@@ -11,6 +11,7 @@
 #include "golden_rm_a.h"
 #include "golden_rm_b.h"
 #include "golden_rm_c.h"
+#include "golden_rm_h.h"
 
 typedef struct {
   uint32_t       id, crc;
@@ -23,6 +24,7 @@ static const nn_rm_t nn_rms[] = {
     {RM_A_ID, RM_A_CRC, 'A', rm_a_golden_recon, rm_a_golden_score},
     {RM_B_ID, RM_B_CRC, 'B', rm_b_golden_recon, rm_b_golden_score},
     {RM_C_ID, RM_C_CRC, 'C', rm_c_golden_recon, rm_c_golden_score},
+    {RM_H_ID, RM_H_CRC, 'H', rm_h_golden_recon, rm_h_golden_score},  // hls4ml (step 15)
 };
 
 static inline const nn_rm_t *nn_rm_lookup(uint32_t id, uint32_t crc) {

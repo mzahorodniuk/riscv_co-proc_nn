@@ -12,6 +12,8 @@
 # Env:
 #    NN_RMS   RMs to build (hw/xilinx/rtl/coproc/rm_<rm>), default "a b c"
 #    XILINX_PART_NUMBER   picks the floorplan
+#    NN_PBLOCK            optional floorplan variant: nn_rp_pblock_<device>_<NN_PBLOCK>.xdc
+#                         (e.g. "wide" on the XC7A100T, three clock regions for RM H)
 
 set rp_cell   nn_coproc_u/nn_rp_u
 set coproc    $::env(XILINX_ROOT)/rtl/coproc
@@ -62,6 +64,10 @@ set ::dfx_rm_synth_runs [lmap rm $rm_list {string cat rm_${rm}_synth_1}]
 set pblock_xdc $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock.xdc
 if { [regexp {^(xc7[a-z]\d+t)} $::env(XILINX_PART_NUMBER) -> device] } {
     set dev_xdc $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock_${device}.xdc
+    if { [info exists ::env(NN_PBLOCK)] && $::env(NN_PBLOCK) ne "" } {
+        set dev_xdc $::env(XILINX_ROOT)/synth/constraints/nn_rp_pblock_${device}_$::env(NN_PBLOCK).xdc
+        if { ![file exists $dev_xdc] } { error "\[DFX\] no floorplan $dev_xdc" }
+    }
     if { [file exists $dev_xdc] } { set pblock_xdc $dev_xdc }
 }
 add_files -fileset constrs_1 -norecurse $pblock_xdc

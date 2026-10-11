@@ -205,7 +205,7 @@ def main():
     ap.add_argument("--rm-id", type=lambda s: int(s, 0), default=None, help="RM_ID (default 0x4E4E00<letter>)")
     ap.add_argument("--w-bits", type=int, default=16, help="weight and bias width")
     ap.add_argument("--a-bits", type=int, default=16, help="hidden activation width")
-    ap.add_argument("--reuse", default="84,32,32,32", help="hls4ml ReuseFactor per dense layer")
+    ap.add_argument("--reuse", default="21,32,32,32", help="hls4ml ReuseFactor per dense layer")
     ap.add_argument("--random", type=int, default=4096, help="random feature vectors for simulation")
     ap.add_argument("--ref", default=os.path.expanduser("~/maintenance_prediction"))
     ap.add_argument("--dataflow", action="store_true",
