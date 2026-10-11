@@ -194,6 +194,7 @@ per completed step, or per coherent sub-step.
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys; Arty does not fit yet |
+| 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | in progress: sim done, build running |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -464,6 +465,36 @@ from NNMEM (FWIN), no per-sample op. FFIN may chain into the inference.
   met and `pr_verify`; `ae_feat` / `ae_feat_axi` PASS for A, B, C; swap test
   A → C → B → grey → A with the feature loop, bad = 0.
 
+### Step 15 — RM H: the network from hls4ml (Nexys)
+
+Owner decisions (2026-10-11): less hand-written RTL in the thesis. Staged: stage 1
+generates the network and the score with hls4ml + Vitis HLS; stage 2 moves the feature
+extraction into HLS too, leaving a thin RTL wrapper. Model: RM A's float model
+(`daeparam_fhi.pt`), post-training quantised by hls4ml (`ap_fixed`), so H is not
+bit-exact with A; the HLS C model is H's reference. Nexys only (branch `step15-hls4ml`).
+A larger Pblock is acceptable (owner).
+
+- **Tools.** hls4ml 1.3.0 in its own venv `~/.venvs/hls4ml` (Python 3.12, torch 2.14.0
+  CPU, numpy, scipy, tqdm, matplotlib); Vitis HLS 2024.2 (`vitis_hls`).
+- **Generator** `sw/host/nn_hls_export.py` (reuses the writers of `nn_rm_export.py`):
+  - types: input and output `ap_fixed<16,2>` (= the Q2.14 codes, no input scaling),
+    16-bit weights (`AP_RND_CONV`) and activations, integer bits from the dataset;
+    accumulators from a no-overflow bound + 6 guard bits;
+  - accuracy gate: per-ride healthy/faulty separation must hold;
+  - reference: `hw/xilinx/hls/nn_top_tb.cpp` (g++) over dataset, random and edge
+    features, checked against hls4ml's `predict()`; writes `vectors_h.txt`,
+    `fvectors_h.txt`, `golden_rm_h.h`, `rm_h/nn_weights_pkg.sv` (RM_ID, CRC, shape;
+    N_LAT = 0, N_MAC = 0);
+  - `--synth`: Vitis HLS C simulation (against the g++ results) and synthesis of
+    `hw/xilinx/hls/nn_top.cpp` (hls4ml network + score), Verilog with inlined ROMs into
+    `rm_h/hls/`; hls4ml's DATAFLOW pragma removed (one window at a time).
+- **RTL.** `nn_hls/nn_rp.sv`: the ops, NNMEM access and `nn_feat` of `nn_ae/nn_rp.sv`;
+  network and score are the HLS core `nn_top` (ap_ctrl_hs). RDO 32.. answers
+  NN_ERR_ARG. An `rm_<x>/hls/` directory selects it in the build and the testbench.
+- **Floorplan.** `nn_rp_pblock_xc7a100t_wide.xdc` (clock regions X1Y0-X1Y2) with
+  `NN_PBLOCK=wide`; without it the floorplan is unchanged.
+- **Build.** `DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide make xilinx`.
+
 ### Step 10 — Evaluation and results
 
 Runs last (after 12-14). Questions first; then each question gets one test and one
@@ -543,6 +574,41 @@ Known quirks (carried over from Stage 1):
 ---
 
 ## 6. Log
+
+- 2026-10-11 — **Step 15, stage 1: RM H from hls4ml, simulation done** (branch
+  `step15-hls4ml`).
+  - **Accuracy** (2,166 dataset windows, per-ride mean score, healthy max / faulty
+    min): float 11,084.1 / 14,656.0; int12 RM A 11,082.1 / 14,658.1; hls4ml RM H
+    11,082.9 / 14,656.9, separation holds. H's score differs from A's by 0.175 % on
+    average (max 124 units). Per-tensor 12-bit weights instead: 1.2 %.
+  - **Area of the HLS core** (`hw/xilinx/hls/ooc_area.tcl`, Vivado out of context;
+    the HLS estimates were more than twice these):
+
+    ```
+    hls4ml default (DATAFLOW), reuse 84,32,32,32   15,485 LUT 15,508 FF  34 DSP
+    no DATAFLOW,               reuse 84,32,32,32   11,861 LUT  9,639 FF  34 DSP
+    + bounded accumulators,    reuse 84,32,32,32   11,736 LUT  8,658 FF  33 DSP
+                               reuse 672,64,64,672 12,406 LUT 11,158 FF   4 DSP (unbounded acc)
+                               reuse 84,32,2,32    11,167 LUT  8,830 FF  63 DSP
+                               reuse 21,32,32,32   10,580 LUT  8,322 FF  57 DSP  <- RM H
+                               reuse 21,32,2,32     9,990 LUT  8,494 FF  87 DSP
+    ```
+
+    About 10k LUT is hls4ml's floor for this network in io_parallel: a layer whose
+    reuse factor exceeds its inputs (`rf_gt_nin`) muxes every product into all its
+    accumulators (~3,400 LUT per layer); otherwise every product needs a DSP. For
+    comparison, RM A's whole RP before step 11 (no feature unit) was 2,417 LUT and
+    12 DSP (step 14).
+  - **Simulation** (`make -C hw/sim/coproc_rm NN_RM=h`): 2,166 dataset + 4,096 random
+    vectors and 2,323 feature windows exact against the HLS C model; RUN to WAIT 140
+    cycles, STAT 133 (RM A 398 / 391). RMs A, B, C still pass.
+  - **Hand-written RTL.** `nn_hls/nn_rp.sv` 430 lines instead of `nn_ae/nn_rp.sv` 667;
+    `nn_feat.sv` (474) unchanged until stage 2. Hand-written HLS C++: `nn_top.cpp` 48 lines.
+  - **Floorplan.** The RP with H needs about 14,200 LUT and 65 DSP; the one-region
+    Pblock has 7,600 / 40. Wide Pblock: X1Y0-X1Y2, 5,300 slices, 120 DSP; X1Y2 and
+    X1Y0 hold no configuration sites (ICAP/BSCAN/STARTUP in X0Y1, XADC in X0Y2).
+  - The step-11 project moved to `hw/xilinx/build_step11_prj/` (its bitstreams and
+    reports are in `build_nexys_feat/`).
 
 - 2026-10-03 — **Step 11 done on the Nexys A7-100T: feature extraction in the RM**
   (worktree `~/riscv_co-processor_nexys`, branch `step11`; kept in
