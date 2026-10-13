@@ -2,9 +2,9 @@
 //   Swap monitor for the NN co-processor. Runs inference on the 8 golden
 //   feature vectors in a loop for DURATION_S seconds and prints one line per
 //   second:
-//     t=<s> id=<RM_ID> ok=<n> bad=<n> dec=<n> norm=<n> tmo=<n> err=<n>
+//     t=<s> id=<RM_ID> ok=<n> bad=<n> decoupled=<n> no_rm=<n> timeout=<n> err=<n>
 //   ok/bad: results checked against the golden table of the RM that answered
-//   (identified by INFO RM_ID + CRC); dec/norm/tmo: NN_ERR_DECOUPLED /
+//   (identified by INFO RM_ID + CRC); decoupled/no_rm/timeout: NN_ERR_DECOUPLED /
 //   NN_ERR_NO_RM / NN_ERR_TIMEOUT answers; err: any other error or unknown RM.
 //   The CPU never waits on the RP for long, so the program keeps running while
 //   the host decouples or reconfigures it (make coproc_decouple, program_partial).
@@ -96,7 +96,7 @@ int main(void) {
     if (now - last >= CYCLES_PER_S) {
       last += CYCLES_PER_S;
       sec++;
-      printf("t=%u id=%08x ok=%u bad=%u dec=%u norm=%u tmo=%u err=%u\n\r",
+      printf("t=%u id=%08x ok=%u bad=%u decoupled=%u no_rm=%u timeout=%u err=%u\n\r",
              sec, id, ok, bad, dec, norm, tmo, err);
       tot_ok += ok;
       tot_bad += bad;

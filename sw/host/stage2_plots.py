@@ -101,7 +101,7 @@ def loop_log(name):
         return None
     out = []
     for ms, x in L:
-        m = re.match(r"t=(\d+) id=([0-9a-f]+) ok=(\d+) bad=(\d+) dec=(\d+) norm=(\d+) tmo=(\d+) err=(\d+)", x)
+        m = re.match(r"t=(\d+) id=([0-9a-f]+) ok=(\d+) bad=(\d+) (?:dec|decoupled)=(\d+) (?:norm|no_rm)=(\d+) (?:tmo|timeout)=(\d+) err=(\d+)", x)
         if m and ms:
             out.append((ms,) + tuple(int(v, 16) if i == 1 else int(v) for i, v in enumerate(m.groups())))
     return out
