@@ -11,3 +11,7 @@ build*/
 tmp*
 backup*
 *.log
+
+# Sigasi IDE project
+.sigasi/
+project.sigasi
