@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 2 System Map</title>
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --surface-2: #efeee9; --ink: #1c1d20; --ink-2: #5a5c62;
+  --line: #d9d7d0; --wire: #6b6e75;
+  --core: #2f6fdb; --core-bg: #e8f0fd;
+  --mem: #1f8a5b;  --mem-bg: #e4f4eb;
+  --stat: #b06f12; --stat-bg: #fbf0dc;
+  --rp: #7a49d6;   --rp-bg: #f1eafd;
+  --bus: #3a3d43;  --bus-bg: #e8e7e2;
+  --host-bg: #f1f0ec;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131416; --surface: #1b1c1f; --surface-2: #232428; --ink: #ececee; --ink-2: #a4a6ac;
+    --line: #34363b; --wire: #8d9097;
+    --core: #7ea9f6; --core-bg: #1a2741;
+    --mem: #5fcf98;  --mem-bg: #142a1f;
+    --stat: #e6ac52; --stat-bg: #2e2413;
+    --rp: #b08ff6;   --rp-bg: #251c3b;
+    --bus: #d2d4d8;  --bus-bg: #2a2b2f;
+    --host-bg: #18191c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131416; --surface: #1b1c1f; --surface-2: #232428; --ink: #ececee; --ink-2: #a4a6ac;
+  --line: #34363b; --wire: #8d9097;
+  --core: #7ea9f6; --core-bg: #1a2741;
+  --mem: #5fcf98;  --mem-bg: #142a1f;
+  --stat: #e6ac52; --stat-bg: #2e2413;
+  --rp: #b08ff6;   --rp-bg: #251c3b;
+  --bus: #d2d4d8;  --bus-bg: #2a2b2f;
+  --host-bg: #18191c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+}
+a { color: var(--core); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+header { padding: 40px 0 8px; }
+header h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; }
+header p { margin: 0; color: var(--ink-2); max-width: 760px; }
+
+nav {
+  position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-top: 20px;
+}
+nav .wrap { display: flex; gap: 6px; padding-top: 10px; padding-bottom: 10px; overflow-x: auto; align-items: center; }
+nav a {
+  white-space: nowrap; padding: 5px 12px; border-radius: 999px; color: var(--ink-2);
+  border: 1px solid var(--line); background: var(--surface); font-size: 13px;
+}
+nav a:hover { color: var(--ink); text-decoration: none; border-color: var(--wire); }
+nav .spacer { flex: 1; }
+#theme {
+  font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); white-space: nowrap;
+}
+
+section { padding: 36px 0 8px; scroll-margin-top: 56px; }
+section > h2 { font-size: 21px; margin: 0 0 4px; letter-spacing: -0.01em; }
+section > p.lede { margin: 0 0 18px; color: var(--ink-2); max-width: 800px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+
+/* ---------- SVG diagram ---------- */
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram text { font-family: var(--sans); fill: var(--ink); }
+.diagram .t { font-size: 13.5px; font-weight: 600; }
+.diagram .s { font-size: 11px; fill: var(--ink-2); }
+.diagram .m { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-2); }
+.diagram .lbl { font-size: 11px; fill: var(--ink-2); font-weight: 600; }
+.b-host  { fill: var(--host-bg); stroke: var(--line); }
+.b-item  { fill: var(--surface); stroke: var(--line); }
+.b-fpga  { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.b-core  { fill: var(--core-bg); stroke: var(--core); stroke-width: 1.4; }
+.b-mem   { fill: var(--mem-bg); stroke: var(--mem); stroke-width: 1.4; }
+.b-stat  { fill: var(--stat-bg); stroke: var(--stat); stroke-width: 1.4; }
+.b-rp    { fill: var(--rp-bg); stroke: var(--rp); stroke-width: 1.6; stroke-dasharray: 7 5; }
+.b-chip  { fill: var(--surface); stroke: var(--rp); stroke-width: 1; }
+.b-bus   { fill: var(--bus-bg); stroke: var(--bus); stroke-width: 1.4; }
+.b-group { fill: color-mix(in srgb, var(--stat-bg) 35%, transparent); stroke: var(--stat); stroke-opacity: .45; stroke-dasharray: 3 4; }
+.w      { fill: none; stroke: var(--wire); stroke-width: 1.6; }
+.w-core { fill: none; stroke: var(--core); stroke-width: 2; }
+.w-rp   { fill: none; stroke: var(--rp); stroke-width: 1.8; }
+.w-mem  { fill: none; stroke: var(--mem); stroke-width: 1.8; }
+.w-dash { fill: none; stroke: var(--stat); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.ah      { fill: var(--wire); }
+.ah-core { fill: var(--core); }
+.ah-rp   { fill: var(--rp); }
+.ah-mem  { fill: var(--mem); }
+.ah-stat { fill: var(--stat); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; display: inline-block; }
+
+/* ---------- steps ---------- */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: st; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; position: relative; }
+.step::before {
+  counter-increment: st; content: counter(st);
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 700; margin-bottom: 8px;
+}
+.step h4 { margin: 0 0 4px; font-size: 14px; }
+.step p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.step .op { display: inline-block; margin-top: 8px; font-family: var(--mono); font-size: 11.5px; padding: 2px 7px; border-radius: 6px; background: var(--rp-bg); color: var(--rp); }
+.step .op.c { background: var(--core-bg); color: var(--core); }
+
+/* ---------- tree ---------- */
+.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 9px; padding-left: 16px; border-left: 1px solid var(--line); }
+.tree li { padding: 3px 0; }
+.tree details > summary { cursor: pointer; list-style: none; }
+.tree details > summary::-webkit-details-marker { display: none; }
+.tree details > summary::before { content: "▸"; display: inline-block; width: 14px; color: var(--ink-2); transition: transform .15s; }
+.tree details[open] > summary::before { transform: rotate(90deg); }
+.tree .leaf { padding-left: 14px; }
+.node { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.desc { color: var(--ink-2); font-size: 13px; }
+.tag { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; margin-left: 4px; vertical-align: 1px; }
+.tag.core { background: var(--core-bg); color: var(--core); }
+.tag.mem  { background: var(--mem-bg);  color: var(--mem); }
+.tag.stat { background: var(--stat-bg); color: var(--stat); }
+.tag.rp   { background: var(--rp-bg);   color: var(--rp); }
+.tag.gen  { background: var(--surface-2); color: var(--ink-2); }
+.file { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+.file a { color: inherit; border-bottom: 1px dotted var(--wire); }
+.file a:hover { color: var(--core); text-decoration: none; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); font-weight: 600; }
+td.mono { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+.card h3 { margin: 0 0 10px; font-size: 15px; }
+.card + .card { margin-top: 16px; }
+
+/* ---------- build flow ---------- */
+.lanes { display: grid; gap: 12px; }
+.lane { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+@media (max-width: 760px) { .lane { grid-template-columns: minmax(0, 1fr); } }
+.lane-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); padding-top: 12px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fbox { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 0; }
+.fbox b { display: block; font-size: 13px; }
+.fbox span { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.fbox.rp { border-color: var(--rp); background: var(--rp-bg); }
+.fbox.core { border-color: var(--core); background: var(--core-bg); }
+.fbox.mem { border-color: var(--mem); background: var(--mem-bg); }
+.arrow { color: var(--wire); font-size: 18px; padding: 0 2px; }
+
+/* ---------- sw layers ---------- */
+.layers { display: grid; gap: 8px; }
+.layer { border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); }
+.layer .lh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); }
+.chip.k { background: var(--core-bg); border-color: var(--core); color: var(--core); }
+.chip.a { background: var(--stat-bg); border-color: var(--stat); color: var(--stat); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+.layer.core { border-color: var(--core); background: var(--core-bg); }
+.layer.stat { border-color: var(--stat); background: var(--stat-bg); }
+.layer.rp { border-color: var(--rp); background: var(--rp-bg); }
+.down { text-align: center; color: var(--wire); font-size: 13px; line-height: 1; }
+
+footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1>Stage 2 System Map</h1>
+  <p>Simply-V SoC with the CV32E40P and a DFX neural-network co-processor: how the RTL files fit together, how data moves at run time, and how the software and host tools drive it. Repository <code>riscv_co-processor</code>, branch <code>step15-hls4ml</code>.</p>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#dataflow">Dataflow</a>
+    <a href="#window">One window</a>
+    <a href="#rtl">RTL hierarchy</a>
+    <a href="#build">Build flow</a>
+    <a href="#sw">Software</a>
+    <a href="#tree">Repository</a>
+    <span class="spacer"></span>
+    <button id="theme" type="button">Theme: auto</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ================================================================ -->
+<section id="dataflow">
+  <h2>System dataflow</h2>
+  <p class="lede">The core reaches the co-processor two ways: directly through its APU port (a <code>custom-0</code> instruction), or through loads and stores to NNCTL on MBUS. Both meet at an arbiter in front of the static shim. The Reconfigurable Partition reads its input from, and writes its results to, NNMEM, the dual-port BRAM it shares with the CPU.</p>
+
+  <div class="card diagram">
+  <svg viewBox="0 0 1110 662" role="img" aria-label="System dataflow diagram">
+    <defs>
+      <marker id="a"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
+      <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-core"/></marker>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-rp"/></marker>
+      <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-mem"/></marker>
+      <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-stat"/></marker>
+    </defs>
+
+    <!-- Host -->
+    <rect x="10" y="20" width="210" height="622" rx="14" class="b-host"/>
+    <text x="115" y="50" text-anchor="middle" class="t">Host PC</text>
+    <rect x="25" y="70" width="180" height="66" rx="9" class="b-item"/>
+    <text x="115" y="94" text-anchor="middle" class="t">Vivado hw_manager</text>
+    <text x="115" y="111" text-anchor="middle" class="s">full + partial bitstreams</text>
+    <text x="115" y="126" text-anchor="middle" class="s">VIO: reset, decouple</text>
+    <rect x="25" y="150" width="180" height="66" rx="9" class="b-item"/>
+    <text x="115" y="174" text-anchor="middle" class="t">OpenOCD + GDB</text>
+    <text x="115" y="191" text-anchor="middle" class="s">load .elf into BRAM_0</text>
+    <text x="115" y="206" text-anchor="middle" class="s">run, break, inspect</text>
+    <rect x="25" y="245" width="180" height="66" rx="9" class="b-item"/>
+    <text x="115" y="269" text-anchor="middle" class="t">uart_log.py</text>
+    <text x="115" y="286" text-anchor="middle" class="s">UART lines + host time</text>
+    <text x="115" y="301" text-anchor="middle" class="s">RESULT: … per program</text>
+    <rect x="25" y="330" width="180" height="66" rx="9" class="b-item"/>
+    <text x="115" y="354" text-anchor="middle" class="t">board.sh</text>
+    <text x="115" y="371" text-anchor="middle" class="s">program · run · swap</text>
+    <text x="115" y="386" text-anchor="middle" class="s">stage2_eval.sh drives it</text>
+    <text x="115" y="440" text-anchor="middle" class="s">Logs land in</text>
+    <text x="115" y="456" text-anchor="middle" class="m">doc/figures/data/</text>
+    <text x="115" y="480" text-anchor="middle" class="s">then stage2_plots.py →</text>
+    <text x="115" y="496" text-anchor="middle" class="m">STAGE2_RESULTS.md</text>
+
+    <!-- FPGA frame -->
+    <rect x="250" y="20" width="850" height="622" rx="14" class="b-fpga"/>
+    <text x="266" y="632" class="lbl">FPGA · core, MBUS and co-processor share one 20 MHz clock (PBUS 10 MHz)</text>
+
+    <!-- JTAG chain -->
+    <path d="M220 40 H1000" class="w"/>
+    <path d="M555 40 V58" class="w" marker-end="url(#a)"/>
+    <path d="M735 40 V58" class="w" marker-end="url(#a)"/>
+    <path d="M1000 40 V58" class="w" marker-end="url(#a)"/>
+    <text x="232" y="34" class="lbl">JTAG</text>
+
+    <!-- Masters -->
+    <rect x="280" y="60" width="170" height="80" rx="10" class="b-core"/>
+    <text x="365" y="90" text-anchor="middle" class="t">CV32E40P</text>
+    <text x="365" y="108" text-anchor="middle" class="m">rv_socket.sv</text>
+    <text x="365" y="124" text-anchor="middle" class="s">+ APU patch (custom-0)</text>
+
+    <rect x="480" y="60" width="150" height="80" rx="10" class="b-item"/>
+    <text x="555" y="90" text-anchor="middle" class="t">riscv_dbg_bscane</text>
+    <text x="555" y="108" text-anchor="middle" class="s">RISC-V debug module</text>
+    <text x="555" y="124" text-anchor="middle" class="s">GDB ↔ core</text>
+
+    <rect x="660" y="60" width="150" height="80" rx="10" class="b-item"/>
+    <text x="735" y="90" text-anchor="middle" class="t">sys_master</text>
+    <text x="735" y="108" text-anchor="middle" class="s">JTAG-to-AXI master</text>
+    <text x="735" y="124" text-anchor="middle" class="s">clk_wiz · resets</text>
+
+    <rect x="930" y="60" width="140" height="80" rx="10" class="b-stat"/>
+    <text x="1000" y="90" text-anchor="middle" class="t">xlnx_vio</text>
+    <text x="1000" y="108" text-anchor="middle" class="m">vio_resetn</text>
+    <text x="1000" y="124" text-anchor="middle" class="m">nn_decouple</text>
+
+    <!-- MBUS -->
+    <path d="M400 140 V178" class="w-core" marker-end="url(#ac)"/>
+    <text x="408" y="164" class="lbl">instr + data</text>
+    <path d="M555 140 V178" class="w" marker-end="url(#a)"/>
+    <path d="M735 140 V178" class="w" marker-end="url(#a)"/>
+    <rect x="330" y="180" width="750" height="36" rx="9" class="b-bus"/>
+    <text x="705" y="203" text-anchor="middle" class="t">MBUS · AXI4 crossbar (xlnx_mbus_crossbar)</text>
+
+    <!-- Slaves -->
+    <path d="M397 216 V258" class="w" marker-end="url(#a)"/>
+    <path d="M551 216 V258" class="w" marker-end="url(#a)"/>
+    <path d="M705 216 V258" class="w" marker-end="url(#a)"/>
+    <path d="M859 216 V258" class="w" marker-end="url(#a)"/>
+    <path d="M1013 216 V258" class="w-mem" marker-end="url(#am)"/>
+
+    <rect x="330" y="260" width="134" height="80" rx="10" class="b-item"/>
+    <text x="397" y="288" text-anchor="middle" class="t">PBUS</text>
+    <text x="397" y="305" text-anchor="middle" class="m">0x20000</text>
+    <text x="397" y="321" text-anchor="middle" class="s">UART · GPIO · TIM</text>
+
+    <rect x="484" y="260" width="134" height="80" rx="10" class="b-mem"/>
+    <text x="551" y="288" text-anchor="middle" class="t">BRAM_0</text>
+    <text x="551" y="305" text-anchor="middle" class="m">0x00000 · 64 KiB</text>
+    <text x="551" y="321" text-anchor="middle" class="s">code + stack</text>
+
+    <rect x="638" y="260" width="134" height="80" rx="10" class="b-item"/>
+    <text x="705" y="288" text-anchor="middle" class="t">CLINT · PLIC</text>
+    <text x="705" y="305" text-anchor="middle" class="m">0x30000 · 0x4000000</text>
+    <text x="705" y="321" text-anchor="middle" class="s">timer · ext IRQ</text>
+
+    <rect x="792" y="260" width="134" height="80" rx="10" class="b-stat"/>
+    <text x="859" y="288" text-anchor="middle" class="t">NNCTL</text>
+    <text x="859" y="305" text-anchor="middle" class="m">0x60000 · 4 KiB</text>
+    <text x="859" y="321" text-anchor="middle" class="m">nn_coproc_axi.sv</text>
+
+    <rect x="946" y="260" width="134" height="80" rx="10" class="b-mem"/>
+    <text x="1013" y="288" text-anchor="middle" class="t">NNMEM</text>
+    <text x="1013" y="305" text-anchor="middle" class="m">0x50000 · 32 KiB</text>
+    <text x="1013" y="321" text-anchor="middle" class="s">dual-port BRAM, port A</text>
+
+    <!-- UART to host (hop over APU wire) -->
+    <path d="M330 285 H306 a6 6 0 0 0 -12 0 H222" class="w" marker-end="url(#a)"/>
+    <text x="232" y="279" class="lbl">UART</text>
+
+    <!-- APU path -->
+    <path d="M300 140 V438" class="w-core" marker-end="url(#ac)"/>
+    <text x="0" y="0" class="lbl" transform="translate(291 210) rotate(-90)" text-anchor="middle">APU · req / op / a / b</text>
+
+    <!-- NNCTL to arbiter -->
+    <path d="M859 340 V372 H400 V438" class="w" marker-end="url(#a)"/>
+    <text x="640" y="366" text-anchor="middle" class="lbl">loads / stores become requests</text>
+
+    <!-- Co-processor group -->
+    <rect x="270" y="392" width="815" height="200" rx="12" class="b-group"/>
+    <text x="420" y="414" class="lbl">NN co-processor · hw/xilinx/rtl/coproc/</text>
+
+    <rect x="285" y="440" width="150" height="70" rx="10" class="b-stat"/>
+    <text x="360" y="465" text-anchor="middle" class="t">nn_coproc_arb</text>
+    <text x="360" y="482" text-anchor="middle" class="s">port 0 APU · port 1 AXI</text>
+    <text x="360" y="497" text-anchor="middle" class="s">one request in flight</text>
+
+    <path d="M435 475 H488" class="w" marker-end="url(#a)"/>
+
+    <rect x="490" y="440" width="180" height="70" rx="10" class="b-stat"/>
+    <text x="580" y="465" text-anchor="middle" class="t">nn_coproc_top (shim)</text>
+    <text x="580" y="482" text-anchor="middle" class="s">INFO 0 · timeout → error</text>
+    <text x="580" y="497" text-anchor="middle" class="s">decouple · regs both ways</text>
+
+    <path d="M670 461 H728" class="w-rp" marker-end="url(#ar)"/>
+    <text x="699" y="455" text-anchor="middle" class="lbl">cmd</text>
+    <path d="M730 491 H672" class="w-rp" marker-end="url(#ar)"/>
+    <text x="701" y="507" text-anchor="middle" class="lbl">rsp</text>
+
+    <!-- RP -->
+    <rect x="730" y="410" width="345" height="172" rx="12" class="b-rp"/>
+    <text x="745" y="432" class="t">nn_rp · Reconfigurable Partition</text>
+    <text x="745" y="448" class="s">one RM loaded at a time (DFX Pblock)</text>
+    <rect x="745" y="458" width="250" height="36" rx="7" class="b-chip"/>
+    <text x="755" y="473" class="t" style="font-size:12px">RM A · B · C  int12 MAC lanes</text>
+    <text x="755" y="487" class="m">nn_ae/nn_rp.sv + rm_x weights</text>
+    <rect x="745" y="499" width="250" height="36" rx="7" class="b-chip"/>
+    <text x="755" y="514" class="t" style="font-size:12px">RM H  hls4ml network</text>
+    <text x="755" y="528" class="m">nn_hls/nn_rp.sv + rm_h/hls/*.v</text>
+    <rect x="745" y="540" width="250" height="36" rx="7" class="b-chip"/>
+    <text x="755" y="555" class="t" style="font-size:12px">echo (test) · greybox (empty)</text>
+    <text x="755" y="569" class="m">rm_echo/nn_rp.sv · tied off</text>
+    <text x="1036" y="500" text-anchor="middle" class="s">all use</text>
+    <text x="1036" y="514" text-anchor="middle" class="m">nn_feat</text>
+    <text x="1036" y="528" text-anchor="middle" class="s">(A·B·C·H)</text>
+
+    <!-- NNMEM port B -->
+    <path d="M1013 342 V408" class="w-mem" marker-start="url(#am)" marker-end="url(#am)"/>
+    <text x="1021" y="380" class="lbl">port B</text>
+
+    <!-- Decouple -->
+    <path d="M1070 100 H1090 V603 H580 V512" class="w-dash" marker-end="url(#as)"/>
+    <text x="840" y="619" text-anchor="middle" class="lbl">nn_decouple (during partial reconfiguration)</text>
+  </svg>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--core-bg);border-color:var(--core)"></i>CPU / APU path</span>
+    <span><i class="sw" style="background:var(--mem-bg);border-color:var(--mem)"></i>Memory</span>
+    <span><i class="sw" style="background:var(--stat-bg);border-color:var(--stat)"></i>Static co-processor logic</span>
+    <span><i class="sw" style="background:var(--rp-bg);border-color:var(--rp);border-style:dashed"></i>Reconfigurable (swapped by partial bitstream)</span>
+    <span><i class="sw" style="background:var(--bus-bg);border-color:var(--bus)"></i>Interconnect</span>
+  </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="window">
+  <h2>One window, end to end</h2>
+  <p class="lede">What <a href="../sw/SoC/examples/ae_feat/src/main.c">ae_feat/main.c</a> does per golden window. Every <code>NN_OP</code> is one APU instruction (or one NNCTL access with <code>-DNN_BACKEND_AXI</code>). A result with bit 31 set is an error answered by the shim, so a missing or hung RM never blocks the core.</p>
+  <div class="steps">
+    <div class="step"><h4>Copy raw samples</h4><p>CPU writes <code>int16[208][3]</code> into NNMEM over MBUS (port A).</p><span class="op c">store → 0x50000</span></div>
+    <div class="step"><h4>Clear</h4><p>RM resets its feature accumulators.</p><span class="op">FCLR</span></div>
+    <div class="step"><h4>Accumulate</h4><p>RM reads the window itself over NNMEM port B; <code>nn_feat</code> sums x, x², x·y.</p><span class="op">FWIN addr, 208</span></div>
+    <div class="step"><h4>Finalise + infer</h4><p>21 Q2.14 features → network runs in the background, recon + score written to <code>dst</code>.</p><span class="op">FFIN 1, dst</span></div>
+    <div class="step"><h4>Wait</h4><p>Blocks (bounded by the shim timeout) and returns the anomaly score.</p><span class="op">WAIT → score</span></div>
+    <div class="step"><h4>Check</h4><p>Compare with <code>golden_rm_x.h</code> picked by <code>INFO RM_ID</code>/<code>CRC</code>; <code>STAT</code> gives cycles.</p><span class="op c">printf → UART</span></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="rtl">
+  <h2>RTL hierarchy</h2>
+  <p class="lede">How the source files instantiate each other. <code>simplyv.sv</code> is the top; the co-processor files are wired in there, and everything below <code>nn_rp</code> is what a partial bitstream replaces.</p>
+  <div class="two">
+    <div class="card">
+      <ul class="tree">
+        <li><details open><summary><span class="node">simplyv</span> <span class="tag gen">top</span> <span class="file"><a href="../hw/xilinx/rtl/simplyv.sv">rtl/simplyv.sv</a></span></summary>
+          <ul>
+            <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz, reset sync, xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
+            <li class="leaf"><span class="node">xlnx_vio</span> <span class="tag stat">host</span> <span class="desc">probe0 vio_resetn (core + co-proc), probe1 nn_decouple</span></li>
+            <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">4 masters → 7 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
+            <li><details open><summary><span class="node">rv_socket</span> <span class="tag core">cpu</span> <span class="file"><a href="../hw/xilinx/rtl/rv_socket.sv">rv_socket.sv</a></span></summary>
+              <ul>
+                <li class="leaf"><span class="node">custom_cv32e40p</span> <span class="desc">patched core: custom-0 → APU → <code>coproc_*</code> ports</span> <span class="file"><a href="../hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch">units/custom_cv32e40p/assets/simplyv_coproc_apu.patch</a></span></li>
+                <li class="leaf"><span class="node">custom_axi_from_mem ×2</span> <span class="desc">instr / data OBI → AXI masters on MBUS</span></li>
+                <li class="leaf"><span class="node">custom_rv32_dbg_bscane</span> <span class="desc">JTAG debug module (GDB via OpenOCD)</span></li>
+              </ul></details></li>
+            <li class="leaf"><span class="node">nn_coproc_axi</span> <span class="tag stat">static</span> <span class="desc">NNCTL: AXI slave → shim requests</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/nn_coproc_axi.sv">coproc/nn_coproc_axi.sv</a></span></li>
+            <li class="leaf"><span class="node">nn_coproc_arb</span> <span class="tag stat">static</span> <span class="desc">APU (port 0) ⟷ NNCTL (port 1), round-robin</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/nn_coproc_arb.sv">coproc/nn_coproc_arb.sv</a></span></li>
+            <li><details open><summary><span class="node">nn_coproc_top</span> <span class="tag stat">static shim</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/nn_coproc_top.sv">coproc/nn_coproc_top.sv</a></span></summary>
+              <ul>
+                <li><details open><summary><span class="node">nn_rp</span> <span class="tag rp">reconfigurable</span> <span class="desc">one of:</span></summary>
+                  <ul>
+                    <li><details><summary><span class="node">RM A · B · C</span> <span class="desc">hand-written int12, N_MAC DSP lanes</span></summary>
+                      <ul>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_ae/nn_rp.sv">nn_ae/nn_rp.sv</a> <span class="desc">datapath + op decoder</span></li>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_ae/nn_feat.sv">nn_ae/nn_feat.sv</a> <span class="desc">feature extraction</span></li>
+                        <li class="leaf file">rm_{a,b,c}/nn_weights_pkg.sv <span class="desc">generated weights, shape, RM_ID</span></li>
+                      </ul></details></li>
+                    <li><details><summary><span class="node">RM H</span> <span class="desc">hls4ml network via Vitis HLS</span></summary>
+                      <ul>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_hls/nn_rp.sv">nn_hls/nn_rp.sv</a> <span class="desc">ports → nn_top</span></li>
+                        <li class="leaf file">rm_h/hls/nn_top*.v <span class="desc">HLS output of</span> <a href="../hw/xilinx/hls/nn_top.cpp">hls/nn_top.cpp</a></li>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_ae/nn_feat.sv">nn_ae/nn_feat.sv</a> <span class="desc">same feature unit</span></li>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/rm_h/nn_weights_pkg.sv">rm_h/nn_weights_pkg.sv</a> <span class="desc">RM_ID, CRC, shape only</span></li>
+                      </ul></details></li>
+                    <li class="leaf"><span class="node">echo</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/rm_echo/nn_rp.sv">rm_echo/nn_rp.sv</a></span> <span class="desc">ECHO / DELAY / HANG / MEMR / MEMW tests</span></li>
+                    <li class="leaf"><span class="node">greybox</span> <span class="desc">empty; shim answers NN_ERR_NO_RM</span></li>
+                  </ul></details></li>
+              </ul></details></li>
+            <li class="leaf"><span class="node">xlnx_bram_0</span> <span class="tag mem">mem</span> <span class="desc">64 KiB code + stack</span></li>
+            <li class="leaf"><span class="node">xlnx_nnmem_0</span> <span class="tag mem">mem</span> <span class="desc">AXI BRAM controller → NNMEM port A</span></li>
+            <li class="leaf"><span class="node">nn_mem_tdp</span> <span class="tag mem">mem</span> <span class="desc">8192 × 32 true dual-port</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/nn_mem_tdp.sv">coproc/nn_mem_tdp.sv</a></span></li>
+            <li class="leaf"><span class="node">plic_wrapper · clint_wrapper</span> <span class="file">wrappers/</span></li>
+            <li><details><summary><span class="node">peripheral_bus</span> <span class="file"><a href="../hw/xilinx/rtl/pbus.sv">pbus.sv</a></span></summary>
+              <ul><li class="leaf"><span class="desc">uart_wrapper → xlnx_axi_uartlite · tim0 · tim1 · gpio_in · gpio_out</span></li></ul></details></li>
+            <li class="leaf"><span class="desc">highperformance_bus, ddr4, cdma, hls_conv2d: present in the file, off in the embedded profile</span></li>
+          </ul></details></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>MBUS address map</h3>
+        <table>
+          <tr><th>Slave</th><th>Base</th><th>Size</th></tr>
+          <tr><td>BRAM_0</td><td class="mono">0x0000_0000</td><td>64 KiB</td></tr>
+          <tr><td>DMmem (debug)</td><td class="mono">0x0001_0000</td><td>64 KiB</td></tr>
+          <tr><td>PBUS</td><td class="mono">0x0002_0000</td><td>64 KiB</td></tr>
+          <tr><td>CLINT</td><td class="mono">0x0003_0000</td><td>64 KiB</td></tr>
+          <tr><td>NNMEM_0</td><td class="mono">0x0005_0000</td><td>32 KiB</td></tr>
+          <tr><td>NNCTL_0</td><td class="mono">0x0006_0000</td><td>4 KiB</td></tr>
+          <tr><td>PLIC</td><td class="mono">0x0400_0000</td><td>64 MiB</td></tr>
+        </table>
+        <p class="desc" style="margin:10px 0 0">Masters: SYS_MASTER, RV_SOCKET_DATA, RV_SOCKET_INSTR, DBG_MASTER. Source: <a class="mono" href="../config/configs/embedded/config_mbus.csv">config_mbus.csv</a></p>
+      </div>
+      <div class="card">
+        <h3>RP boundary (fixed for every RM)</h3>
+        <table>
+          <tr><th>Group</th><th>Signals</th></tr>
+          <tr><td>Command</td><td class="mono">cmd_valid, op[6], a[32], b[32]</td></tr>
+          <tr><td>Response</td><td class="mono">rsp_valid, rsp_data[32]</td></tr>
+          <tr><td>NNMEM port B</td><td class="mono">en, we[4], addr[13], wdata, rdata</td></tr>
+          <tr><td>Spare</td><td class="mono">spare_in/out[32], irq</td></tr>
+        </table>
+        <p class="desc" style="margin:10px 0 0">No clocks or BUFGs cross into the RP; both sides are registered in the shim. Widths live in <a class="mono" href="../hw/xilinx/rtl/coproc/nn_coproc_pkg.sv">nn_coproc_pkg.sv</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="build">
+  <h2>Build flow</h2>
+  <p class="lede">Where each generated file comes from, and how one Vivado run produces a full bitstream plus one partial bitstream per RM.</p>
+  <div class="lanes">
+    <div class="lane"><div class="lane-h">Networks → RMs</div>
+      <div class="flow">
+        <div class="fbox"><b>Train</b><span>nn_train_arch.py · nn_arch.py</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>.pt model</b><span>daeparam_fhi.pt · daearch_c.pt …</span></div><span class="arrow">→</span>
+        <div class="fbox rp"><b>Hand-written RM</b><span>nn_rm_export.py → rm_{a,b,c}/nn_weights_pkg.sv</span></div>
+        <div class="fbox rp"><b>HLS RM</b><span>nn_hls_export.py (hls4ml) + hls/nn_top.cpp → rm_h/hls/*.v</span></div>
+      </div></div>
+    <div class="lane"><div class="lane-h">Goldens</div>
+      <div class="flow">
+        <div class="fbox"><b>Same export scripts</b><span>bit-exact integer model</span></div><span class="arrow">→</span>
+        <div class="fbox core"><b>SW tables</b><span>ae_common/golden_rm_x.h · nn_rm_table.h</span></div>
+        <div class="fbox"><b>Sim vectors</b><span>hw/sim/coproc_rm/vectors_x.txt</span></div>
+      </div></div>
+    <div class="lane"><div class="lane-h">SoC config</div>
+      <div class="flow">
+        <div class="fbox"><b>CSV</b><span>config/configs/embedded/*.csv</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>simply_config (Python)</b><span>make config</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>RTL includes</b><span>rtl/generated/*.svinc</span></div>
+        <div class="fbox"><b>SW linker / headers</b><span>sw/SoC/common/ld/memory.ld</span></div>
+      </div></div>
+    <div class="lane"><div class="lane-h">Verify</div>
+      <div class="flow">
+        <div class="fbox"><b>One RM vs vectors</b><span>hw/sim/coproc_rm · make NN_RM=a|b|c|h</span></div>
+        <div class="fbox"><b>Core + shim + RM</b><span>hw/sim/coproc_core · STALL= · AXI=</span></div>
+        <div class="fbox"><b>HLS C-sim</b><span>hls/nn_top_tb.cpp</span></div>
+      </div></div>
+    <div class="lane"><div class="lane-h">Bitstreams</div>
+      <div class="flow">
+        <div class="fbox"><b>make hw DFX=1</b><span>NN_RMS="a b c h" · NN_PBLOCK=wide</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>build_bitstream.tcl</b><span>→ dfx_setup.tcl</span></div><span class="arrow">→</span>
+        <div class="fbox mem"><b>impl_1</b><span>static + first RM: full .bit + partial</span></div>
+        <div class="fbox rp"><b>impl_&lt;rm&gt;, impl_grey</b><span>reuse static routing: partial .bit each</span></div>
+      </div></div>
+    <div class="lane"><div class="lane-h">Run</div>
+      <div class="flow">
+        <div class="fbox"><b>board.sh program</b><span>full .bit</span></div><span class="arrow">→</span>
+        <div class="fbox core"><b>board.sh run</b><span>OpenOCD + GDB load .elf, UART log</span></div><span class="arrow">→</span>
+        <div class="fbox rp"><b>board.sh swap</b><span>decouple → partial .bit → recouple</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Results</b><span>stage2_collect.py · stage2_plots.py</span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="sw">
+  <h2>Software side</h2>
+  <p class="lede">The programs share one header, <a class="mono" href="../sw/SoC/examples/ae_common/nn_coproc.h">nn_coproc.h</a>, which gives the same <code>NN_OP(op, a, b)</code> over either back end. The <code>*_axi</code> example folders hold no code: they rebuild the APU example's sources with a different flag.</p>
+  <div class="two">
+    <div class="layers">
+      <div class="layer">
+        <div class="lh">Programs · sw/SoC/examples/</div>
+        <div class="chips">
+          <span class="chip">ae_opt <small>(CPU only)</small></span>
+          <span class="chip">ae_coproc</span><span class="chip">ae_feat</span>
+          <span class="chip">coproc_bench</span><span class="chip">coproc_loop</span><span class="chip">coproc_loop_feat</span><span class="chip">coproc_echo</span>
+          <span class="chip a">ae_coproc_axi</span><span class="chip a">ae_feat_axi</span><span class="chip a">coproc_bench_axi</span><span class="chip a">coproc_loop_axi</span>
+        </div>
+      </div>
+      <div class="down">▼</div>
+      <div class="layer">
+        <div class="lh">Shared · examples/ae_common/</div>
+        <div class="chips">
+          <span class="chip k">nn_coproc.h</span><span class="chip">ae_kernel.h <small>CPU reference: extract_features, infer</small></span>
+          <span class="chip">golden.h · golden_rm_{a,b,c,h}.h</span><span class="chip">nn_rm_table.h</span><span class="chip">weights_i12.h · weights_f32.h</span>
+        </div>
+      </div>
+      <div class="down">▼ NN_OP(op, a, b)</div>
+      <div class="split">
+        <div class="layer core">
+          <div class="lh">APU back end (default)</div>
+          <div class="mono" style="font-size:12px">.insn r 0x0b, 0, OP, rd, rs1, rs2</div>
+          <div class="desc">patched CV32E40P only</div>
+        </div>
+        <div class="layer stat">
+          <div class="lh">AXI back end (-DNN_BACKEND_AXI)</div>
+          <div class="mono" style="font-size:12px">ARG_A/B → read 0x100+4·op</div>
+          <div class="desc">any core on MBUS, via NNCTL</div>
+        </div>
+      </div>
+      <div class="down">▼</div>
+      <div class="layer">
+        <div class="lh">Runtime · sw/SoC/</div>
+        <div class="chips">
+          <span class="chip">common/startup.s</span><span class="chip">common/ld/*.ld</span>
+          <span class="chip">lib/simplyv <small>clint, plic, tim, gpio</small></span><span class="chip">lib/tinyio <small>printf</small></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Co-processor ops</h3>
+      <table>
+        <tr><th>Op</th><th>Name</th><th>Meaning</th></tr>
+        <tr><td class="mono">0x00</td><td>INFO</td><td>sel 0 shim · 1 RM_ID · 2 CRC · 3 caps · 4 shape · 16+i layer</td></tr>
+        <tr><td class="mono">0x01</td><td>WRF2</td><td>load two Q2.14 features</td></tr>
+        <tr><td class="mono">0x02</td><td>RUN</td><td>start inference (features or NNMEM src → dst)</td></tr>
+        <tr><td class="mono">0x03</td><td>STAT</td><td>busy / done, cycles of last run</td></tr>
+        <tr><td class="mono">0x04</td><td>WAIT</td><td>block until done, return score</td></tr>
+        <tr><td class="mono">0x05</td><td>RDO</td><td>read recon, latent, score (63), features (64+)</td></tr>
+        <tr><td class="mono">0x10</td><td>FCLR</td><td>clear feature accumulators</td></tr>
+        <tr><td class="mono">0x11</td><td>FWIN</td><td>accumulate n raw samples from NNMEM</td></tr>
+        <tr><td class="mono">0x12</td><td>FFIN</td><td>finalise 21 features; 1 = then run</td></tr>
+        <tr><td class="mono">0x20–3F</td><td>—</td><td>RM-specific (echo tests)</td></tr>
+      </table>
+      <p class="desc" style="margin:10px 0 0">Errors: <code>0x8000_0001</code> timeout · <code>…02</code> decoupled · <code>…03</code> no RM · <code>…04</code> unsupported · <code>…05</code> bad arg.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="tree">
+  <h2>Repository layout</h2>
+  <p class="lede">Folders that matter for Stage 2. Upstream Simply-V folders that the embedded build does not touch are folded away.</p>
+  <div class="card">
+    <ul class="tree">
+      <li><details open><summary><span class="node">config/</span> <span class="desc">SoC generator</span></summary>
+        <ul>
+          <li class="leaf"><span class="node">configs/embedded/</span> <span class="desc">config_mbus.csv, config_pbus.csv: address map, masters, clocks</span></li>
+          <li class="leaf"><span class="node">simply_config/</span> <span class="desc">Python parsers + templates → generated RTL and SW files</span></li>
+        </ul></details></li>
+      <li><details open><summary><span class="node">hw/</span></summary>
+        <ul>
+          <li><details><summary><span class="node">units/</span> <span class="desc">cores and custom IPs, packaged into ips/</span></summary>
+            <ul>
+              <li class="leaf"><span class="node">custom_cv32e40p/</span> <span class="desc">core + assets/simplyv_coproc_apu.patch, cv32e40p_fpga_clock_gate.sv</span></li>
+              <li class="leaf"><span class="node">custom_rv32_dbg_bscane/</span> <span class="desc">debug module</span></li>
+              <li class="leaf"><span class="node">custom_clint/, custom_rv_plic/, custom_axi_from_mem/</span></li>
+              <li class="leaf desc">custom_ibex, custom_picorv32, custom_cv64a6(_ara), custom_hls_conv_hbus: other profiles</li>
+            </ul></details></li>
+          <li><details open><summary><span class="node">xilinx/</span> <span class="desc">everything Vivado</span></summary>
+            <ul>
+              <li><details open><summary><span class="node">rtl/</span></summary>
+                <ul>
+                  <li class="leaf"><span class="node">simplyv.sv, rv_socket.sv, sys_master.sv, pbus.sv, hbus.sv</span></li>
+                  <li class="leaf"><span class="node">coproc/</span> <span class="tag stat">stage 2</span> <span class="desc">pkg, top, arb, axi, mem_tdp · nn_ae/ · nn_hls/ · rm_a, rm_b, rm_c, rm_h, rm_echo</span></li>
+                  <li class="leaf"><span class="node">generated/</span> <span class="tag gen">generated</span> <span class="desc">interconnect + clock includes</span></li>
+                  <li class="leaf"><span class="node">wrappers/, headers/</span></li>
+                </ul></details></li>
+              <li class="leaf"><span class="node">hls/</span> <span class="desc">nn_top.cpp/.h, nn_top_tb.cpp, nn_top.tcl, ooc_area.tcl</span></li>
+              <li class="leaf"><span class="node">ips/</span> <span class="desc">IP configs: common/ (crossbars, BRAM, VIO …), embedded/ (clk_wiz, uartlite, jtag_axi, nnmem)</span></li>
+              <li class="leaf"><span class="node">synth/tcl/</span> <span class="desc">build_bitstream.tcl, dfx_setup.tcl, add_xilinx_sources.tcl, add_ila.tcl</span></li>
+              <li class="leaf"><span class="node">synth/constraints/</span> <span class="desc">board XDCs + nn_rp_pblock_*.xdc floorplans</span></li>
+              <li class="leaf"><span class="node">make/, scripts/</span> <span class="desc">build.mk, load_binary.mk, utils.mk (coproc_decouple, program_partial, swap)</span></li>
+            </ul></details></li>
+          <li class="leaf"><span class="node">sim/</span> <span class="desc">coproc_rm/ (Verilator, one RM) · coproc_core/ (Verilator, core + fw/)</span></li>
+        </ul></details></li>
+      <li><details open><summary><span class="node">sw/</span></summary>
+        <ul>
+          <li><details open><summary><span class="node">SoC/</span> <span class="desc">runs on the RISC-V</span></summary>
+            <ul>
+              <li class="leaf"><span class="node">common/</span> <span class="desc">startup.s, ld/, config.mk</span></li>
+              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers, printf</span></li>
+              <li class="leaf"><span class="node">examples/ae_*, coproc_*</span> <span class="tag stat">stage 2</span> <span class="desc">+ ae_common/ shared headers</span></li>
+              <li class="leaf desc">hello_world, echo, blinky, interrupts, …: upstream examples</li>
+            </ul></details></li>
+          <li><details open><summary><span class="node">host/</span> <span class="desc">runs on the PC</span></summary>
+            <ul>
+              <li class="leaf"><span class="node">nn_arch.py, nn_train_arch.py, nn_eval_models.py</span> <span class="desc">networks</span></li>
+              <li class="leaf"><span class="node">nn_rm_export.py, nn_hls_export.py</span> <span class="desc">networks → RMs + goldens</span></li>
+              <li class="leaf"><span class="node">board.sh, stage2_eval.sh, stage2_feat_eval.sh, uart_log.py</span> <span class="desc">board runs</span></li>
+              <li class="leaf"><span class="node">stage2_collect.py, stage2_plots.py</span> <span class="desc">reports → results doc</span></li>
+            </ul></details></li>
+        </ul></details></li>
+      <li class="leaf"><span class="node">doc/</span> <span class="desc">STAGE2_PLAN.md (plan + log), STAGE2_RESULTS.md, figures/</span></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">Generated from the sources on 2026-10-11. File links are relative to <code>doc/</code>.</footer>
+
+<script>
+(function () {
+  var modes = ["auto", "light", "dark"], btn = document.getElementById("theme"), root = document.documentElement;
+  var mode = "auto";
+  try { mode = localStorage.getItem("sysmap-theme") || "auto"; } catch (e) {}
+  function apply() {
+    if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
+    btn.textContent = "Theme: " + mode;
+  }
+  btn.addEventListener("click", function () {
+    mode = modes[(modes.indexOf(mode) + 1) % modes.length];
+    try { localStorage.setItem("sysmap-theme", mode); } catch (e) {}
+    apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
