@@ -201,6 +201,7 @@ per completed step, or per coherent sub-step.
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
+| 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | open |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -528,6 +529,52 @@ comes over USB-JTAG (later QSPI flash); everything after that goes over Ethernet
 - **Later.** Full bitstream into QSPI flash over Ethernet + IPROG (needs JP1 on QSPI);
   GDB over Ethernet (OpenOCD `remote_bitbang` to a fabric TAP driver).
 
+### Step 17 — Sensor DMA (Nexys)
+
+Owner request (2026-10-15): stream a 3-axis SPI sensor straight into NNMEM. Today the
+CPU copies every 208-sample window into NNMEM, 5,172 cycles per window against the
+co-processor's 1,086 (`doc/STAGE2_RESULTS.md`). With the DMA the CPU only issues
+`FCLR; FWIN (×1-2); FFIN; WAIT` when the DMA's interrupt names the latest window.
+Owner decisions: the CPU drives the co-processor on the DMA interrupt; the sensor goes
+on Pmod JB; the sensor part is not chosen yet, so an STM32 will play it later, sending
+the rides of `~/maintenance_prediction`.
+
+- **Sensor contract** (the in-FPGA emulator, the STM32 and a later real part all obey
+  it; LSM6DSO/ISM330 layout, ±2 g = 0.061 mg/LSB ≈ Q2.14, 416 Hz):
+  - pins: JB1 CS_n, JB2 MOSI, JB3 MISO, JB4 SCLK, JB7 DRDY (active high, one pulse per
+    sample); GND/3V3 on pins 5/6;
+  - SPI mode 0, MSB first, SCLK ≤ 2.5 MHz (div 3 at 20 MHz);
+  - sample read: CS low, `0xA8` (read, auto-increment from 0x28), 6 bytes
+    `X_L X_H Y_L Y_H Z_L Z_H` (int16 Q2.14), CS high;
+  - identity: `0x8F` → WHO_AM_I `0x6C`.
+- **`hw/xilinx/rtl/sdma/sdma_top.sv`** (MBUS, 20 MHz): `mgmt_spi` and `mgmt_axi` from
+  step 16, unchanged, as the SPI master and the MBUS master (NNMEM port A; port B is
+  the co-processor's). Per trigger (DRDY rising edge, or an internal PERIOD timer):
+  read one sample, write it into the even ring at byte 6i as two strobed word writes,
+  and with MIRROR also into the odd ring at (i−1) mod L, so windows that start at an
+  odd sample are 4-byte aligned there (as `ae_ride_coproc` does in software). Every
+  HOP samples (once WIN are in): latch WIN_START / WIN_IDX, set `pend` (IRQ on PLIC
+  line 7), count WIN_CNT, and MISSED if `pend` was still set. An AXI error stops the
+  DMA (STATUS.err). While EN = 0 the SPI registers pass through, to set up a real
+  sensor first. Registers on a new MBUS range `SDMA_0` at 0x70000.
+- **`hw/xilinx/rtl/sdma/sens_emu.sv`** (define `SENS_EMU`, on for now): an SPI slave
+  for the contract, with a 512-sample FIFO filled through EMU_PUSH by the CPU or by
+  the host over Ethernet; DRDY every EMU_PERIOD cycles while the FIFO is not empty
+  (an empty FIFO pauses the stream). CTRL.EMU selects the emulator or the JB pins.
+- **NNMEM layout** (defaults): even ring 0x50000 (2,048 samples, 12 KiB), odd ring
+  0x53000, results and scratch 0x56000-0x57FFF. A window lives 1,840 samples (4.4 s)
+  before the DMA laps it.
+- **Software.** `sdma.h`/`sdma.c` (setup, pass-through, `sdma_window()`: FWIN from the
+  even or the mirror ring, split in two at the wrap); example `ae_stream` (scores each
+  window on the interrupt, reports per ride as `ae_ride_coproc`); host
+  `sw/host/sdma_feed.py` streams a ride into the emulator FIFO over Ethernet.
+- **Sub-steps.**
+  - 17a RTL + Verilator bench `hw/sim/sdma/`;
+  - 17b config regen (MBUS master + range), SoC wiring, PLIC 7, JB pins, DFX build;
+  - 17c software, board run through the emulator over Ethernet;
+  - 17d STM32 firmware `sw/stm32_sensemu/` (owner wires JB);
+  - 17e (later) a real sensor, once the part is chosen.
+
 ### Step 10 — Evaluation and results
 
 Runs last (after 12-14). Questions first; then each question gets one test and one
@@ -650,6 +697,9 @@ $N speed 4                                # TCP into the controller, MB/s
 ---
 
 ## 6. Log
+
+- 2026-10-15 — **Step 17 planned: sensor DMA** (section 3). Sub-steps 17a-17c now;
+  17d waits for the owner's STM32 wiring, 17e for a sensor choice.
 
 - 2026-10-15 — **Step 16 done: the board managed over Ethernet** (kept in
   `hw/xilinx/build_nexys_mgmt/`; logs `doc/figures/data/net_*_nexys_mgmt*`). Everything
