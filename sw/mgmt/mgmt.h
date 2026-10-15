@@ -45,6 +45,7 @@
 #define ICAP_CTRL    REG(0x10000304)
 #define ICAP_RD      REG(0x10000308)
 #define ICAP_COUNT   REG(0x1000030c)
+#define ICAP_REC(i)  REG(0x10000320 + 4 * (i))
 
 #define ICAP_CTRL_RDWRB (1u << 0)
 #define ICAP_CTRL_CSIB  (1u << 1)

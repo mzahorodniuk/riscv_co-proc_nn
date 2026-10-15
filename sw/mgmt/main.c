@@ -52,8 +52,10 @@ enum { ST_OK = 0, ST_BAD_OP = 1, ST_BAD_LEN = 2, ST_MBUS = 3, ST_ABORT = 4, ST_R
 // Socket state checks; the simulation (SIM) cannot wait 125 ms each time
 #ifdef SIM
 #define SERVICE_CYCLES 2000u
+#define SWEEP_PATTERNS 20u
 #else
 #define SERVICE_CYCLES (CLK_HZ / 8)
+#define SWEEP_PATTERNS 2000u
 #endif
 
 static uint8_t buf[CHUNK] __attribute__((aligned(4)));
@@ -77,8 +79,10 @@ static void putdec(uint32_t v)
     while (i) putc_(t[--i]);
 }
 #else
+static void putc_(char c) { (void)c; }
 static void puts_(const char *s) { (void)s; }
 static void puthex(uint32_t v, int d) { (void)v; (void)d; }
+static void putdec(uint32_t v) { (void)v; }
 #endif
 
 ////////////////
@@ -212,8 +216,10 @@ static uint32_t icap_read_reg(uint32_t reg)
     ICAP_WR = 0x20000000u;
     ICAP_CTRL = ICAP_CTRL_CSIB | ICAP_CTRL_RDWRB;
     ICAP_CTRL = ICAP_CTRL_RDWRB;
-    uint32_t v = 0;
-    for (int i = 0; i < 8; i++) v = ICAP_RD;   // the word appears after a few cycles and stays
+    // The word is on the ICAP's output for cycles 2-4 after CSIB goes low
+    // (measured on the A7-100T; idle 0xffffffdb around it): the hardware
+    // records the first 8 cycles, the middle one is taken
+    uint32_t v = ICAP_REC(3);
     ICAP_CTRL = ICAP_CTRL_CSIB | ICAP_CTRL_RDWRB;
     ICAP_CTRL = ICAP_CTRL_CSIB;
     ICAP_WR = 0x30008001u;                      // write CMD
@@ -223,19 +229,37 @@ static uint32_t icap_read_reg(uint32_t reg)
     return v;
 }
 
-// SPI timing test: write and read back patterns in socket 7's DIPR
+// SPI timing test: 16-byte patterns written to and read back from socket 7's
+// TX buffer (1 KB, plain RAM; the socket is never opened). Its registers are
+// no good for this: the chip drops writes to most of them (DIPR, DHAR,
+// DPORT, MSSR) while the socket is closed.
+#define TEST_BSB W_STX(7)
+
 static uint32_t spi_test(uint32_t cfg, uint32_t n)
 {
     uint32_t old = w_spi_cfg(), err = 0, x = 0x12345678u;
+    uint32_t wv[4], rv[4];
     w_set_spi(cfg & 0xf, (cfg >> 16) & 0x3f);
+    w_w8(S_TXBUF_SIZE, W_SREG(7), 1);
     for (uint32_t i = 0; i < n; i++) {
-        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
-        uint32_t r;
-        w_write(S_DIPR, W_SREG(7), (const uint8_t *)&x, 4);
-        w_read(S_DIPR, W_SREG(7), (uint8_t *)&r, 4);
-        if (r != x) err++;
+        for (int k = 0; k < 4; k++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; wv[k] = x; }
+        uint16_t at = (i * 16) & 0x3f0;
+        w_write(at, TEST_BSB, (const uint8_t *)wv, 16);
+        w_read(at, TEST_BSB, (uint8_t *)rv, 16);
+        if (rv[0] != wv[0] || rv[1] != wv[1] || rv[2] != wv[2] || rv[3] != wv[3]) {
+#ifdef CONSOLE
+            if (!err) { puts_("[w "); puthex(wv[0], 8); puts_(" r "); puthex(rv[0], 8); puts_("]"); }
+#endif
+            err++;
+        }
     }
-    if (w_r8(W_VERSIONR, W_COMMON) != 0x04) err++;
+    uint8_t ver = w_r8(W_VERSIONR, W_COMMON);
+    if (ver != 0x04) {
+#ifdef CONSOLE
+        puts_("[v "); puthex(ver, 2); puts_("]");
+#endif
+        err++;
+    }
     w_set_spi(old & 0xf, (old >> 16) & 0x3f);
     return err;
 }
@@ -345,48 +369,168 @@ static void ctl_request(void)
 // Setup //
 ///////////
 
-static void net_init(void)
-{
-    w_w8(W_MR, W_COMMON, 0x80);                 // soft reset
-    while (w_r8(W_MR, W_COMMON) & 0x80) ;
-    w_write(W_GAR,  W_COMMON, gw, 4);
-    w_write(W_SUBR, W_COMMON, mask, 4);
-    w_write(W_SHAR, W_COMMON, mac, 6);
-    w_write(W_SIPR, W_COMMON, ip, 4);
-    w_w16(W_RTR, W_COMMON, 2000);               // retry time 200 ms
-    w_w8(W_RCR, W_COMMON, 8);
-    // Buffers in KB: control 8/8, UART 2/2, the rest unused
-    for (int s = 0; s < 8; s++) {
-        uint8_t sz = s == S_CTL ? 8 : s == S_UART ? 2 : 0;
-        w_w8(S_RXBUF_SIZE, W_SREG(s), sz);
-        w_w8(S_TXBUF_SIZE, W_SREG(s), sz);
-    }
-}
-
-#ifdef CONSOLE
-// Bring-up: every divider and sample point against the patterns, then the
-// fastest divider whose passing sample window is widest
+// Every divider and sample point against the patterns, then the fastest
+// divider with at least three passing sample points, sampling in the middle
+// of them. Run at every start: the link is jumper wires, and its timing is
+// whatever the cable makes it. Without a W5500 nothing passes and the
+// setting stays at 6.25 MHz.
 static void spi_sweep(void)
 {
-    uint32_t best_div = 3, best_samp = 0, best_w = 0;
+    uint32_t best_div = 3, best_samp = 2, best_w = 0;
     puts_("SPI sweep (div: SCLK = 25 MHz / (div+1); samp 0..2*(div+1), . = pass)\n");
     for (int div = 3; div >= 0; div--) {
         uint32_t first = 99, last = 0;
         puts_("div "); putdec(div); puts_(": ");
         for (uint32_t samp = 0; samp <= 2u * (div + 1); samp++) {
-            uint32_t e = spi_test(div | (samp << 16), 2000);
+            uint32_t e = spi_test(div | (samp << 16), SWEEP_PATTERNS);
             putc_(e ? 'x' : '.');
             if (!e) { if (first == 99) first = samp; last = samp; }
         }
         puts_("\n");
         if (first != 99) {
             uint32_t w = last - first + 1;
-            if (w >= 2 || div == 3) { best_div = div; best_samp = (first + last) / 2; best_w = w; }
+            if (w >= 3) { best_div = div; best_samp = (first + last) / 2; best_w = w; }
         }
     }
     w_set_spi(best_div, best_samp);
     puts_("SPI: div "); putdec(best_div); puts_(" samp "); putdec(best_samp);
     puts_(" (window "); putdec(best_w); puts_(")\n");
+}
+
+static void net_init(void)
+{
+    w_w8(W_MR, W_COMMON, 0x80);                 // soft reset
+    for (int i = 0; i < 100000 && (w_r8(W_MR, W_COMMON) & 0x80); i++) ;
+    w_write(W_GAR,  W_COMMON, gw, 4);
+    w_write(W_SUBR, W_COMMON, mask, 4);
+    w_write(W_SHAR, W_COMMON, mac, 6);
+    w_write(W_SIPR, W_COMMON, ip, 4);
+    w_w16(W_RTR, W_COMMON, 2000);               // retry time 200 ms
+    w_w8(W_RCR, W_COMMON, 8);
+    // Buffers in KB: control 8/8, UART 2/2, socket 7's 1 KB TX buffer for
+    // the SPI test (spi_test), the rest unused
+    for (int s = 0; s < 8; s++) {
+        uint8_t sz = s == S_CTL ? 8 : s == S_UART ? 2 : 0;
+        w_w8(S_RXBUF_SIZE, W_SREG(s), sz);
+        w_w8(S_TXBUF_SIZE, W_SREG(s), s == 7 ? 1 : sz);
+    }
+}
+
+#ifdef CONSOLE
+// Bring-up pin probe (hw/xilinx/mgmt/mgmt_bringup_top.sv): with CTRL[29]
+// every JA pin is released; with CTRL[28], CTRL[27:16] say which pin is SCLK,
+// MOSI, CS and MISO. Every assignment of four of the eight pins is tried with
+// a VERSIONR read; the ones that give 0x04 are printed, the first one is kept.
+static const char *const ja_name[8] = { "JA1", "JA2", "JA3", "JA4", "JA7", "JA8", "JA9", "JA10" };
+
+static int pin_probe(void)
+{
+    uint32_t n00 = 0, nff = 0, nother = 0, found = 0, keep = 0;
+    SYS_CTRL = 1u << 29;
+    for (volatile int d = 0; d < 1000; d++) ;
+    puts_("JA pins released, levels JA1..4,7..10: ");
+    for (int i = 0; i < 8; i++) putc_((SYS_STATUS >> i) & 1 ? '1' : '0');
+    puts_("\nprobing SCLK/MOSI/CS/MISO over JA1-4, JA7-10 (VERSIONR = 0x04)\n");
+    for (uint32_t sc = 0; sc < 8; sc++)
+    for (uint32_t mo = 0; mo < 8; mo++)
+    for (uint32_t cs = 0; cs < 8; cs++)
+    for (uint32_t mi = 0; mi < 8; mi++) {
+        if (sc == mo || sc == cs || sc == mi || mo == cs || mo == mi || cs == mi) continue;
+        uint32_t aux = (1u << 12) | sc | (mo << 3) | (cs << 6) | (mi << 9);
+        SYS_CTRL = aux << 16;
+        uint8_t v = w_r8(W_VERSIONR, W_COMMON);
+        if (v == 0x00) n00++; else if (v == 0xff) nff++; else nother++;
+        if (v == 0x04) {
+            puts_("  SCLK "); puts_(ja_name[sc]); puts_(" MOSI "); puts_(ja_name[mo]);
+            puts_(" CS "); puts_(ja_name[cs]); puts_(" MISO "); puts_(ja_name[mi]); puts_("\n");
+            if (!found++) keep = aux;
+        }
+    }
+    puts_("reads: 0x00 "); putdec(n00); puts_(", 0xff "); putdec(nff);
+    puts_(", other "); putdec(nother); puts_(", 0x04 "); putdec(found); puts_("\n");
+    SYS_CTRL = keep << 16;          // the first match, or the default wiring
+    return found ? 0 : -1;
+}
+#endif
+
+
+
+#ifdef CONSOLE
+// Bring-up console on the USB-UART, one command per line (hex numbers):
+//   r ADDR BSB N     read N bytes, 8-bit SPI transfers
+//   R ADDR BSB N     read N bytes (N % 4 == 0), 32-bit transfers
+//   w ADDR BSB B..   write bytes, 8-bit transfers
+//   W ADDR BSB WORD  write one word (little endian), 32-bit transfer
+//   s DIV SAMP       SPI setting (no test)
+//   t DIV SAMP       SPI test, 2000 patterns
+//   i REG            ICAP configuration register readback
+//   c VAL            SYS_CTRL = VAL
+static char line[64];
+static uint32_t line_n;
+
+static uint32_t hexarg(const char **p)
+{
+    uint32_t v = 0;
+    while (**p == ' ') (*p)++;
+    for (;; (*p)++) {
+        char c = **p;
+        if (c >= '0' && c <= '9') v = (v << 4) | (c - '0');
+        else if (c >= 'a' && c <= 'f') v = (v << 4) | (c - 'a' + 10);
+        else break;
+    }
+    return v;
+}
+
+static void console_cmd(const char *p)
+{
+    char op = *p++;
+    uint32_t a = hexarg(&p), b = hexarg(&p), n;
+    switch (op) {
+    case 'r': case 'R':
+        n = hexarg(&p);
+        if (n > 64) n = 64;
+        if (op == 'r') {
+            for (uint32_t i = 0; i < n; i++) buf[i] = w_r8(a + i, b);
+        } else {
+            w_read(a, b, buf, n & ~3u);   // buf is aligned: 32-bit transfers
+        }
+        for (uint32_t i = 0; i < n; i++) { puthex(buf[i], 2); putc_(' '); }
+        break;
+    case 'w':
+        n = 0;
+        while (*p == ' ') { uint32_t v = hexarg(&p); buf[n++] = v; if (n == 16) break; }
+        for (uint32_t i = 0; i < n; i++) w_w8(a + i, b, buf[i]);
+        puts_("ok");
+        break;
+    case 'W':
+        *(uint32_t *)buf = hexarg(&p);
+        w_write(a, b, buf, 4);
+        puts_("ok");
+        break;
+    case 's': w_set_spi(a, b); puts_("ok"); break;
+    case 't': putdec(spi_test(a | (b << 16), 2000)); puts_(" errors"); break;
+    case 'i':
+        puthex(icap_read_reg(a), 8); puts_(" rec");
+        for (int i = 0; i < 8; i++) { putc_(' '); puthex(ICAP_REC(i), 8); }
+        break;
+    case 'c': SYS_CTRL = a; puts_("ok"); break;
+    default:  puts_("?"); break;
+    }
+    puts_("\n");
+}
+
+static void console_service(void)
+{
+    for (;;) {
+        uint32_t r = UART_RX;
+        if (!(r & 0x80000000u)) return;
+        char c = (char)r;
+        if (c == '\r' || c == '\n') {
+            if (line_n) { line[line_n] = 0; console_cmd(line); line_n = 0; }
+        } else if (line_n < sizeof line - 1) {
+            line[line_n++] = c;
+        }
+    }
 }
 #endif
 
@@ -402,8 +546,9 @@ int main(void)
     uint8_t v = w_r8(W_VERSIONR, W_COMMON);
     puts_("W5500 VERSIONR "); puthex(v, 2); puts_(v == 0x04 ? " ok\n" : " BAD\n");
 #ifdef CONSOLE
-    spi_sweep();
+    if (v != 0x04) pin_probe();
 #endif
+    spi_sweep();
     net_init();
     puts_("IP 192.168.50.10, PHYCFGR "); puthex(w_r8(W_PHYCFGR, W_COMMON), 2); puts_("\n");
     puts_("ICAP IDCODE "); puthex(icap_read_reg(0x0c), 8); puts_("\n");
@@ -423,5 +568,8 @@ int main(void)
         }
         if (s_status(S_CTL) == SR_ESTABLISHED || s_status(S_CTL) == SR_CLOSE_WAIT) ctl_request();
         uart_service();
+#ifdef CONSOLE
+        console_service();
+#endif
     }
 }

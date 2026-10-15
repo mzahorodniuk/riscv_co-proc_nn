@@ -79,10 +79,11 @@ void w_w16(uint16_t addr, uint8_t bsb, uint16_t v)
 }
 
 // A 16-bit counter the chip updates on its own: read until two reads agree
+// (bounded: a chip that does not answer must not hang the controller)
 static uint16_t r16_stable(uint16_t addr, uint8_t bsb)
 {
     uint16_t a = w_r16(addr, bsb), b;
-    while ((b = w_r16(addr, bsb)) != a) a = b;
+    for (int i = 0; i < 16 && (b = w_r16(addr, bsb)) != a; i++) a = b;
     return a;
 }
 
@@ -96,7 +97,7 @@ static uint8_t sending[8];
 void s_cmd(int s, uint8_t cmd)
 {
     w_w8(S_CR, W_SREG(s), cmd);
-    while (w_r8(S_CR, W_SREG(s))) ;
+    for (int i = 0; i < 100000 && w_r8(S_CR, W_SREG(s)); i++) ;
 }
 
 uint8_t s_status(int s) { return w_r8(S_SR, W_SREG(s)); }

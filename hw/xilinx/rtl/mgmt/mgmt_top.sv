@@ -18,7 +18,7 @@
 //              System registers (word offsets):
 //                0 ID      R   "MGMT" (0x4d474d54)
 //                1 CTRL    RW  [0] core hold (core in reset), [1] RP decouple,
-//                              [15:8] LEDs
+//                              [15:8] LEDs, [31:16] aux_o (bring-up pin probe)
 //                2 STATUS  R   [7:0] status_i, [8] MBUS error (sticky, a write
 //                              of 1 to bit 8 clears it)
 //                3 SCRATCH RW
@@ -31,6 +31,10 @@
 //                              (reset: write, deselected)
 //                2 RD      R   ICAP output, bits swapped back
 //                3 COUNT   RW  words written (CPU and SPI route); write clears
+//                8-15 REC  R   the first 8 ICAP outputs (bits swapped back),
+//                              one per cycle, after CSIB goes low with RDWRB
+//                              high: the word read appears a few cycles in
+//                              and does not stay
 
 module mgmt_top #(
     parameter string FW_HEX    = "",
@@ -56,6 +60,7 @@ module mgmt_top #(
     output logic        core_hold_o,
     output logic        decouple_o,
     output logic [7:0]  led_o,
+    output logic [15:0] aux_o,
     input  logic [7:0]  status_i,
 
     // AXI4 master onto MBUS (this clock domain)
@@ -216,6 +221,7 @@ module mgmt_top #(
     assign core_hold_o = ctrl_q[0];
     assign decouple_o  = ctrl_q[1];
     assign led_o       = ctrl_q[15:8];
+    assign aux_o       = ctrl_q[31:16];
 
     //////////
     // SPI  //
@@ -282,16 +288,31 @@ module mgmt_top #(
     logic [31:0] icap_count_q;
     logic        icap_cpu_we;
     logic [31:0] icap_rdata;
+    logic [31:0] icap_rec_q [8];
+    logic [3:0]  icap_rec_n_q;
 
     assign icap_cpu_we = mem_valid && sel_icap && we && mem_addr[3:2] == 2'd0;
 
     always_comb begin
-        unique case (mem_addr[3:2])
+        if (mem_addr[5]) icap_rdata = icap_rec_q[mem_addr[4:2]];
+        else unique case (mem_addr[3:2])
             2'd1:    icap_rdata = {30'h0, icap_ctrl_q};
             2'd2:    icap_rdata = bitswap(icap_o);
             2'd3:    icap_rdata = icap_count_q;
             default: icap_rdata = 32'h0;
         endcase
+    end
+
+    // Read recorder
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            icap_rec_n_q <= '0;
+        end else if (icap_csib_q || !icap_rdwrb_q) begin
+            icap_rec_n_q <= '0;
+        end else if (!icap_rec_n_q[3]) begin
+            icap_rec_q[icap_rec_n_q[2:0]] <= bitswap(icap_o);
+            icap_rec_n_q <= icap_rec_n_q + 4'd1;
+        end
     end
 
     always_ff @(posedge clk or negedge rst_n) begin
