@@ -1,0 +1,53 @@
+1792077462116 
+1792077462203 === AE fault test on streamed rides: sensor DMA + co-processor, APU (custom-0) ===
+1792077462262 RM_ID 0x4e4e0061  CRC 0xa57a46cb  caps 0x00080003  RM A
+1792077462317 sensor DMA: STATUS 53440100, emulator WHO_AM_I 0x6c
+1792077462333 Test FHI
+1792077462409 hop 1, 416 Hz emulator (period 48077 cycles), ring 2048 samples, mirror
+1792077486927 1 Average window error: 0.573181
+1792077486962 Average window score: 63.565465
+1792077511744 2 Average window error: 0.546790
+1792077511778 Average window score: 64.650027
+1792077539078 3 Average window error: 0.607671
+1792077539113 Average window score: 62.201766
+1792077573344 4 Average window error: 0.570515
+1792077573379 Average window score: 63.673367
+1792077602956 5 Average window error: 0.543537
+1792077602991 Average window score: 64.786271
+1792077625025 6 Average window error: 0.617464
+1792077625059 Average window score: 61.825192
+1792077645177 7 Average window error: 0.631527
+1792077645211 Average window score: 61.292279
+1792077673509 8 Average window error: 0.672770
+1792077673543 Average window score: 59.781082
+1792077704029 9 Average window error: 0.587194
+1792077704063 Average window score: 63.004252
+1792077737748 10 Average window error: 0.564508
+1792077737782 Average window score: 63.917841
+1792077737803 Test FHI-BREAK
+1792077763586 1 Average window error: 0.891035
+1792077763620 Average window score: 52.881084
+1792077781783 2 Average window error: 1.124452
+1792077781817 Average window score: 47.070970
+1792077820440 3 Average window error: 0.954104
+1792077820475 Average window score: 51.174340
+1792077853461 4 Average window error: 1.147469
+1792077853495 Average window score: 46.566450
+1792077884452 5 Average window error: 1.195996
+1792077884487 Average window score: 45.537429
+1792077901141 6 Average window error: 1.275928
+1792077901175 Average window score: 43.938129
+1792077924450 7 Average window error: 1.228346
+1792077924484 Average window score: 44.876327
+1792077953894 8 Average window error: 1.080403
+1792077953928 Average window score: 48.067611
+1792077983002 9 Average window error: 1.177228
+1792077983037 Average window score: 45.929961
+1792078013211 10 Average window error: 1.290014
+1792078013245 Average window score: 43.667854
+1792078013248 
+1792078013319 20 rides, 224375 windows, 224375 scored, MISSED 0, error answers 0
+1792078013425 CPU cycles per window: 1658 in the interrupt handler (max 1727), 1138 of them the co-processor's ops
+1792078013475 rides matching the integer reference: 20 of 20
+1792078013477 
+1792078013504 RESULT: PASS (bit-exact)

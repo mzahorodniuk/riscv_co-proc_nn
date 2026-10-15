@@ -809,7 +809,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <li><details open><summary><span class="node">SoC/</span> <span class="desc">runs on the RISC-V</span></summary>
             <ul>
               <li class="leaf"><span class="node">common/</span> <span class="desc">startup.s, ld/, config.mk</span></li>
-              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers, printf</span></li>
+              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers (sdma.h: sensor DMA), printf</span></li>
               <li class="leaf"><span class="node">examples/ae_*, coproc_*</span> <span class="tag stat">stage 2</span> <span class="desc">+ ae_common/ shared headers</span></li>
               <li class="leaf desc">hello_world, echo, blinky, interrupts, …: upstream examples</li>
             </ul></details></li>
@@ -820,6 +820,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
               <li class="leaf"><span class="node">nn_rm_export.py, nn_hls_export.py</span> <span class="desc">networks → RMs + goldens</span></li>
               <li class="leaf"><span class="node">board.sh, stage2_eval.sh, stage2_feat_eval.sh, uart_log.py</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
               <li class="leaf"><span class="node">netboard.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
+              <li class="leaf"><span class="node">sdma_feed.py</span> <span class="tag stat">step 17</span> <span class="desc">rides into the sensor emulator over Ethernet, for examples/ae_stream</span></li>
               <li class="leaf"><span class="node">stage2_collect.py, stage2_plots.py</span> <span class="desc">reports → results doc</span></li>
             </ul></details></li>
         </ul></details></li>

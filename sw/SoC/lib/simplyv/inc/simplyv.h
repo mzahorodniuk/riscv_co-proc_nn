@@ -13,6 +13,11 @@
     #include "clint.h"
 #endif
 
+// Sensor DMA (step 17)
+#ifdef _peripheral_SDMA_0_start
+    #include "sdma.h"
+#endif
+
 // Xilinx Central DMA (CDMA)
 #ifdef CDMA_IS_ENABLED
     #include "xlnx_cdma.h"

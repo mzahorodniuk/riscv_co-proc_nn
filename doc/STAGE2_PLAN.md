@@ -201,7 +201,7 @@ per completed step, or per coherent sub-step.
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
-| 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a, 17b done |
+| 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -665,6 +665,13 @@ $N hold | $N release                      # core quiesced and held in reset / re
 $N socreset                               # reset everything but the controller (a stuck
                                           # bus, without the USB cable); core held after
 $N speed 4                                # TCP into the controller, MB/s
+
+# Sensor DMA (step 17): rides through the emulator, scored by ae_stream
+make -C sw/SoC/examples/ae_stream
+~/maintenance_prediction/.venv/bin/python sw/host/ae_ride_coproc.py export --hop 104 \
+    --model $PWD/sw/host/models/daeparam_fhi_rm_a.pt --out sw/SoC/examples/ae_stream/run_hop104
+python3 sw/host/sdma_feed.py --run sw/SoC/examples/ae_stream/run_hop104 [--sets FHI --rides 1 --rate 2000]
+make -C hw/sim/sdma                       # the DMA and emulator in simulation
 ```
 
 - **New firmware without a new implementation:** `make -C sw/mgmt`, then
@@ -697,6 +704,28 @@ $N speed 4                                # TCP into the controller, MB/s
 ---
 
 ## 6. Log
+
+- 2026-10-15 — **Step 17c done: rides streamed through the sensor DMA, scored on its
+  interrupt** (build `build_nexys_sdma`; logs `doc/figures/data/ae_stream_nexys_sdma_hop*`;
+  results in `STAGE2_RESULTS.md` Q11).
+  - **Software.** `sdma.h`/`sdma.c` in `lib/simplyv` (setup, pass-through, emulator push,
+    window pieces; `sdma_window()` when `nn_coproc.h` comes first); example `ae_stream`
+    (scores in the PLIC handler, reports per ride as `ae_ride_coproc`, checks each
+    ride's sum and weighted sum); host `sw/host/sdma_feed.py` (loads the ELF, describes
+    each ride in `stream_ctl`, keeps the emulator FIFO at 256-512 samples through the
+    push window, then runs `ae_ride_coproc.py compare`).
+  - **Reference model.** `~/maintenance_prediction/models/daeparam_fhi.pt` was retrained
+    on 2026-10-14 and is no longer RM A's network (the old hop-1 export has `check = 0`).
+    The committed version there (`dee4da3`) is: it equals `weights_i12.h` and reproduces
+    the golden windows. Kept as `sw/host/models/daeparam_fhi_rm_a.pt`; exports use
+    `--model` with it.
+  - **Board, all 20 rides at 416 Hz, Ethernet only:** hop 104, 2,166 windows; hop 1
+    (mirror), 224,375 windows. Every ride bit-exact against the integer reference, and
+    every report line equal to the export's. MISSED 0, no DMA error, no error answer,
+    FIFO never below 173.
+  - **CPU per window:** 1,646 (hop 104) / 1,658 (hop 1) cycles in the interrupt handler,
+    1,125 / 1,138 of them the co-processor's ops, against 5,172 + 1,086 = 6,258 with the
+    CPU copy (3.8x less). At hop 1 that is 3.4 % of the core.
 
 - 2026-10-15 — **Step 17b done: sensor DMA in the Nexys SoC** (kept in
   `hw/xilinx/build_nexys_sdma/`; logs `doc/figures/data/*_nexys_sdma*`).
