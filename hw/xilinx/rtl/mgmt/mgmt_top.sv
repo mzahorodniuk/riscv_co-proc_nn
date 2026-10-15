@@ -17,7 +17,9 @@
 //
 //              System registers (word offsets):
 //                0 ID      R   "MGMT" (0x4d474d54)
-//                1 CTRL    RW  [0] core hold (core in reset), [1] RP decouple,
+//                1 CTRL    RW  [0] core hold (core quiesced, then in reset),
+//                              [1] RP decouple, [2] SoC reset (everything but
+//                              this controller; also resets the MBUS master),
 //                              [15:8] LEDs, [31:16] aux_o (bring-up pin probe)
 //                2 STATUS  R   [7:0] status_i, [8] MBUS error (sticky, a write
 //                              of 1 to bit 8 clears it)
@@ -58,6 +60,7 @@ module mgmt_top #(
 
     // Control and status (this clock domain)
     output logic        core_hold_o,
+    output logic        soc_reset_o,
     output logic        decouple_o,
     output logic [7:0]  led_o,
     output logic [15:0] aux_o,
@@ -219,6 +222,7 @@ module mgmt_top #(
     end
 
     assign core_hold_o = ctrl_q[0];
+    assign soc_reset_o = ctrl_q[2];
     assign decouple_o  = ctrl_q[1];
     assign led_o       = ctrl_q[15:8];
     assign aux_o       = ctrl_q[31:16];
@@ -358,7 +362,7 @@ module mgmt_top #(
         .ID_WIDTH ( ID_WIDTH )
     ) axi_u (
         .clk            ( clk                         ),
-        .rst_n          ( rst_n                       ),
+        .rst_n          ( rst_n & ~ctrl_q[2]          ),
         .req            ( mem_valid && sel_mbus       ),
         .addr           ( {4'h0, mem_addr[27:0]}      ),
         .we             ( we                          ),

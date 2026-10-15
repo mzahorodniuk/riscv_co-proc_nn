@@ -214,6 +214,13 @@ report_timing -max_paths 100 -nworst 100 -delay_type max -sort_by slack   -file 
 report_timing -nworst 1 -delay_type max -sort_by group                    -file $report_dir/post_impl.timing.rpt
 report_utilization -hierarchical -hierarchical_percentage                 -file $report_dir/post_impl.utilization.rpt
 report_timing_summary                                                     -file $report_dir/post_impl.timing_summary.rpt
+# Memory map of the management controller's firmware RAM, for updatemem
+# (hw/xilinx/mgmt/fw_update.sh: new firmware without a new implementation).
+# The .rpt name has keep_build.sh copy it with the reports.
+if { [info exists mgmt_eth] && $mgmt_eth } {
+    source $::env(XILINX_ROOT)/mgmt/write_mmi.tcl
+    mgmt_write_mmi $report_dir/mgmt_ram.mmi.rpt
+}
 
 # Print info
 puts "    \[REPORT\] prj         [current_project]

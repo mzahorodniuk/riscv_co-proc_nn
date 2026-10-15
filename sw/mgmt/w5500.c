@@ -94,6 +94,28 @@ static uint16_t r16_stable(uint16_t addr, uint8_t bsb)
 // A SEND is in flight on the socket: its SEND_OK is still to be taken
 static uint8_t sending[8];
 
+// The TX write pointer, kept here: the chip reads Sn_TX_WR back as it was at
+// the last SEND, not as last written, so a second write before a SEND (header,
+// then data) would land on top of the first. Loaded from the chip once per
+// connection (txwr_ok), then only written.
+static uint16_t txwr[8];
+static uint8_t  txwr_ok[8];
+
+static uint16_t tx_ptr(int s)
+{
+    if (!txwr_ok[s]) {
+        txwr[s] = w_r16(S_TX_WR, W_SREG(s));
+        txwr_ok[s] = 1;
+    }
+    return txwr[s];
+}
+
+static void tx_advance(int s, uint32_t n)
+{
+    txwr[s] += n;
+    w_w16(S_TX_WR, W_SREG(s), txwr[s]);
+}
+
 void s_cmd(int s, uint8_t cmd)
 {
     w_w8(S_CR, W_SREG(s), cmd);
@@ -107,6 +129,7 @@ void s_listen(int s, uint16_t port)
     s_cmd(s, CR_CLOSE);
     w_w8(S_IR, W_SREG(s), 0xff);
     sending[s] = 0;                         // its SEND_OK went with the old connection
+    txwr_ok[s] = 0;
     w_w8(S_MR, W_SREG(s), 0x21);            // TCP, no delayed ACK
     w_w16(S_PORT, W_SREG(s), port);
     s_cmd(s, CR_OPEN);
@@ -172,19 +195,17 @@ int s_tx_wait(int s)
 
 void s_tx_write(int s, const uint8_t *buf, uint32_t n)
 {
-    uint16_t wr = w_r16(S_TX_WR, W_SREG(s));
-    w_write(wr, W_STX(s), buf, n);
-    w_w16(S_TX_WR, W_SREG(s), wr + n);
+    w_write(tx_ptr(s), W_STX(s), buf, n);
+    tx_advance(s, n);
 }
 
 uint32_t s_tx_mbus(int s, uint32_t mbus_addr, uint32_t n)
 {
-    uint16_t wr = w_r16(S_TX_WR, W_SREG(s));
     SYS_STATUS = STATUS_MBUS_ERR;
-    header(wr, W_STX(s), 1);
+    header(tx_ptr(s), W_STX(s), 1);
     for (uint32_t i = 0; i < (n >> 2); i++) SPI_TX32LE = MBUS(mbus_addr + (i << 2));
     cs_off();
-    w_w16(S_TX_WR, W_SREG(s), wr + n);
+    tx_advance(s, n);
     return SYS_STATUS & STATUS_MBUS_ERR;
 }
 

@@ -21,6 +21,11 @@ module w5500_model (
     // Bytes SEND delivered, per socket, for the testbench
     byte unsigned host_rx [8][$];
 
+    // As on the chip, Sn_TX_WR and Sn_RX_RD read back as they were at the
+    // last SEND / RECV (or OPEN), not as last written
+    logic [15:0] tx_wr_seen [8];
+    logic [15:0] rx_rd_seen [8];
+
     int frames;
 
     function automatic int unsigned bufsize(input int s, input bit tx);
@@ -39,6 +44,7 @@ module w5500_model (
     task automatic chip_reset();
         foreach (common[i]) common[i] = 0;
         foreach (sreg[s, i]) sreg[s][i] = 0;
+        foreach (tx_wr_seen[s]) begin tx_wr_seen[s] = 0; rx_rd_seen[s] = 0; end
         common[8'h39] = 8'h04;
         for (int s = 0; s < 8; s++) begin
             sreg[s][8'h1e] = 2;
@@ -62,6 +68,10 @@ module w5500_model (
             2'd1: begin
                 logic [15:0] v;
                 if (a == 16'h01) return 8'h00;                         // CR reads 0
+                if (a == 16'h24) return tx_wr_seen[s][15:8];
+                if (a == 16'h25) return tx_wr_seen[s][7:0];
+                if (a == 16'h28) return rx_rd_seen[s][15:8];
+                if (a == 16'h29) return rx_rd_seen[s][7:0];
                 if (a == 16'h20 || a == 16'h21) begin                  // TX_FSR
                     v = 16'(bufsize(s, 1)) - (r16(s, 8'h24) - r16(s, 8'h22));
                     return a == 16'h20 ? v[15:8] : v[7:0];
@@ -79,7 +89,11 @@ module w5500_model (
 
     task automatic command(input int s, input byte unsigned cmd);
         unique case (cmd)
-            8'h01: sreg[s][8'h03] = 8'h13;                              // OPEN -> INIT
+            8'h01: begin                                                // OPEN -> INIT
+                sreg[s][8'h03] = 8'h13;
+                tx_wr_seen[s]  = r16(s, 8'h24);
+                rx_rd_seen[s]  = r16(s, 8'h28);
+            end
             8'h02: if (sreg[s][8'h03] == 8'h13) sreg[s][8'h03] = 8'h14; // LISTEN
             8'h08, 8'h10: sreg[s][8'h03] = 8'h00;                       // DISCON, CLOSE
             8'h20: begin                                                // SEND
@@ -90,9 +104,10 @@ module w5500_model (
                     p++;
                 end
                 w16(s, 8'h22, e);
+                tx_wr_seen[s] = e;
                 sreg[s][8'h02] |= 8'h10;                                // SEND_OK
             end
-            8'h40: ;                                                    // RECV: RX_RD already moved
+            8'h40: rx_rd_seen[s] = r16(s, 8'h28);                       // RECV
             default: $error("w5500_model: unknown command %02x on socket %0d", cmd, s);
         endcase
     endtask
@@ -107,6 +122,7 @@ module w5500_model (
             2'd1: begin
                 if (a == 16'h01) command(s, v);
                 else if (a == 16'h02) sreg[s][2] &= ~v;                 // IR: write 1 to clear
+                else if (a >= 16'h06 && a <= 16'h13 && sreg[s][8'h03] != 8'h17) ;  // DHAR..MSSR: dropped unless connected (chip)
                 else if (a == 16'h03 || a == 16'h20 || a == 16'h21 ||
                          a == 16'h22 || a == 16'h23 || a == 16'h26 ||
                          a == 16'h27 || a == 16'h2a || a == 16'h2b) ;    // read-only

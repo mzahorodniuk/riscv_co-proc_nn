@@ -6,7 +6,9 @@ hw/xilinx/rtl/mgmt, firmware sw/mgmt), without the USB-JTAG cable.
     netboard.py uart [--out LOG] [--until TEXT] [--timeout S]
     netboard.py run ELF [--out LOG] [--until TEXT] [--timeout S]
     netboard.py load ELF                  core held in reset while loading, then released
-    netboard.py hold | release            core reset
+    netboard.py hold | release            core reset (quiesced first: no bus transaction is cut)
+    netboard.py socreset                  reset the whole SoC but the controller (recovers a
+                                          stuck bus without the USB cable); core held after
     netboard.py peek ADDR [NWORDS]
     netboard.py poke ADDR WORD...
     netboard.py swap PARTIAL.bit          ICAP load, decoupled around it; prints RM_ID
@@ -35,7 +37,7 @@ OP_INFO, OP_MEM_WR, OP_MEM_RD, OP_CTRL, OP_STATUS, OP_ICAP = 1, 2, 3, 4, 5, 6
 OP_SPI_CFG, OP_ECHO, OP_SINK, OP_ICAP_REG, OP_SPI_TEST = 7, 8, 9, 10, 11
 STATUS_NAMES = {0: "ok", 1: "bad op", 2: "bad length", 3: "MBUS error", 4: "aborted", 5: "rejected"}
 
-CTRL_CORE_HOLD, CTRL_DECOUPLE = 1, 2
+CTRL_CORE_HOLD, CTRL_DECOUPLE, CTRL_SOC_RESET = 1, 2, 4
 NNCTL = 0x60000
 CLK_HZ = 50_000_000
 
@@ -44,11 +46,25 @@ class MgmtError(Exception):
     pass
 
 
+def connect(host, port, timeout):
+    """A TCP connection to the board. Retried for a few seconds: after a
+    connection closes, the controller listens on its port again within ~10 ms,
+    and connects in that window are refused."""
+    t0 = time.time()
+    while True:
+        try:
+            return socket.create_connection((host, port), timeout=timeout)
+        except (ConnectionRefusedError, socket.timeout) as e:
+            if time.time() - t0 > 5:
+                raise MgmtError("%s:%d: %s" % (host, port, e))
+            time.sleep(0.05)
+
+
 class Mgmt:
     """The control connection (TCP 5000)."""
 
     def __init__(self, host=HOST, timeout=20.0):
-        self.s = socket.create_connection((host, PORT_CTL), timeout=timeout)
+        self.s = connect(host, PORT_CTL, timeout)
         self.s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
     def close(self):
@@ -164,7 +180,7 @@ class UartLog:
     """The UART connection (TCP 5001), split into lines, logged with the host time."""
 
     def __init__(self, host=HOST, out=None):
-        self.s = socket.create_connection((host, PORT_UART), timeout=5.0)
+        self.s = connect(host, PORT_UART, 5.0)
         self.s.settimeout(0.2)
         self.f = open(out, "a") if out else None
         self.partial = b""
@@ -297,6 +313,7 @@ def main():
         p.add_argument("--timeout", type=float, default=600 if c == "uart" else 300)
     sub.add_parser("load").add_argument("elf")
     sub.add_parser("hold")
+    sub.add_parser("socreset")
     sub.add_parser("release")
     p = sub.add_parser("peek"); p.add_argument("addr"); p.add_argument("n", nargs="?", default="1")
     p = sub.add_parser("poke"); p.add_argument("addr"); p.add_argument("words", nargs="+")
@@ -325,6 +342,9 @@ def main():
             m.set_bits(CTRL_CORE_HOLD, False)
         elif a.cmd in ("hold", "release"):
             m.set_bits(CTRL_CORE_HOLD, a.cmd == "hold")
+        elif a.cmd == "socreset":
+            m.request(OP_CTRL, CTRL_SOC_RESET | CTRL_CORE_HOLD)
+            print("SoC reset; core held (netboard.py release, or run/load)")
         elif a.cmd == "peek":
             addr = int(a.addr, 0)
             d = m.read(addr, 4 * int(a.n, 0))

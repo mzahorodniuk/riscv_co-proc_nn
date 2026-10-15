@@ -18,6 +18,8 @@
 
 #define CTRL_CORE_HOLD  (1u << 0)
 #define CTRL_DECOUPLE   (1u << 1)
+#define CTRL_SOC_RESET  (1u << 2)
+#define STATUS_CORE_HELD (1u << 3)   // SoC: core quiesced and in reset
 #define STATUS_MBUS_ERR (1u << 8)
 
 // SPI (W5500)

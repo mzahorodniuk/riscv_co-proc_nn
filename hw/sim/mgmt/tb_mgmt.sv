@@ -36,7 +36,7 @@ module tb_mgmt;
         .clk (clk), .rst_n (rst_n),
         .spi_sclk_o (sclk), .spi_mosi_o (mosi), .spi_cs_n_o (cs_n), .spi_miso_i (miso),
         .uart_tap_i (soc_tx), .uart_inj_o (soc_rx),
-        .core_hold_o (core_hold), .decouple_o (decouple), .led_o (), .aux_o (), .status_i (8'h5a),
+        .core_hold_o (core_hold), .soc_reset_o (), .decouple_o (decouple), .led_o (), .aux_o (), .status_i (8'h5a),
         .m_axi_awid (awid), .m_axi_awaddr (awaddr), .m_axi_awlen (awlen), .m_axi_awsize (awsize),
         .m_axi_awburst (awburst), .m_axi_awlock (awlock), .m_axi_awcache (awcache),
         .m_axi_awprot (awprot), .m_axi_awqos (awqos), .m_axi_awregion (awregion),

@@ -22,6 +22,12 @@ module rv_socket # (
     input  logic                            clk_i,
     input  logic                            rst_ni,        // System-wide reset (also resets core)
     input  logic                            core_resetn_i, // Core-only reset (does not reset DM and other modules)
+    // Quiesce (management controller, step 16): with core_quiesce_i the core's
+    // new instruction and data requests are held back; core_quiesced_o says
+    // none is outstanding any more, so the core can be reset without leaving a
+    // half-done AXI transaction behind (its AXI bridges run on rst_ni)
+    input  logic                            core_quiesce_i,
+    output logic                            core_quiesced_o,
     input  logic [LOCAL_ADDR_WIDTH -1 : 0 ] bootaddr_i,
     input  logic [NUM_IRQ          -1 : 0 ] irq_i,
 
@@ -1425,6 +1431,30 @@ module rv_socket # (
     // - CVA6+Ara already has two AXI interfaces
     if ( !( CORE_SELECTOR inside {CORE_MICROBLAZEV_RV32, CORE_DUAL_MICROBLAZEV_RV32, CORE_MICROBLAZEV_RV64, CORE_CV64A6, CORE_CV64A6_ARA} ) ) begin : mem_to_axi
 
+        // Quiesce gate between the core and its bridges: while core_quiesce_i
+        // is set no new request reaches a bridge (and none is granted, so the
+        // core just waits); the outstanding ones are counted out
+        logic       axi_instr_mem_req, axi_instr_mem_gnt;
+        logic       axi_data_mem_req,  axi_data_mem_gnt;
+        logic [2:0] instr_pending_q, data_pending_q;
+
+        assign axi_instr_mem_req  = core_instr_mem_req & ~core_quiesce_i;
+        assign core_instr_mem_gnt = axi_instr_mem_gnt  & ~core_quiesce_i;
+        assign axi_data_mem_req   = core_data_mem_req  & ~core_quiesce_i;
+        assign core_data_mem_gnt  = axi_data_mem_gnt   & ~core_quiesce_i;
+
+        always_ff @(posedge clk_i or negedge rst_ni) begin
+            if (!rst_ni) begin
+                instr_pending_q <= '0;
+                data_pending_q  <= '0;
+            end else begin
+                instr_pending_q <= instr_pending_q + 3'(axi_instr_mem_req & axi_instr_mem_gnt) - 3'(core_instr_mem_valid);
+                data_pending_q  <= data_pending_q  + 3'(axi_data_mem_req  & axi_data_mem_gnt)  - 3'(core_data_mem_valid);
+            end
+        end
+
+        assign core_quiesced_o = core_quiesce_i && instr_pending_q == '0 && data_pending_q == '0;
+
         // Convert instructions socket (AXI) to core (MEM)
         custom_axi_from_mem axi_from_mem_instr_u (
             // AXI side
@@ -1470,12 +1500,12 @@ module rv_socket # (
             // MEM side
             .clk_i          ( clk_i                          ),
             .rst_ni         ( rst_ni                         ),
-            .s_mem_req      ( core_instr_mem_req             ),
+            .s_mem_req      ( axi_instr_mem_req              ),
             .s_mem_addr     ( core_instr_mem_addr            ),
             .s_mem_we       ( core_instr_mem_we              ),  // RO Interface
             .s_mem_wdata    ( core_instr_mem_wdata           ),  // RO Interface
             .s_mem_be       ( core_instr_mem_be              ),  // RO Interface
-            .s_mem_gnt      ( core_instr_mem_gnt             ),
+            .s_mem_gnt      ( axi_instr_mem_gnt              ),
             .s_mem_valid    ( core_instr_mem_valid           ),
             .s_mem_rdata    ( core_instr_mem_rdata           ),
             .s_mem_error    ( core_instr_mem_error           )
@@ -1526,17 +1556,20 @@ module rv_socket # (
             // MEM side
             .clk_i          ( clk_i                         ),
             .rst_ni         ( rst_ni                        ),
-            .s_mem_req      ( core_data_mem_req             ),
+            .s_mem_req      ( axi_data_mem_req              ),
             .s_mem_addr     ( core_data_mem_addr            ),
             .s_mem_we       ( core_data_mem_we              ),
             .s_mem_wdata    ( core_data_mem_wdata           ),
             .s_mem_be       ( core_data_mem_be              ),
-            .s_mem_gnt      ( core_data_mem_gnt             ),
+            .s_mem_gnt      ( axi_data_mem_gnt              ),
             .s_mem_valid    ( core_data_mem_valid           ),
             .s_mem_rdata    ( core_data_mem_rdata           ),
             .s_mem_error    ( core_data_mem_error           )
         );
     end : mem_to_axi
+    else begin : no_mem_to_axi
+        assign core_quiesced_o = core_quiesce_i;   // not supported: reset at once, as before
+    end
 
     ///////////////////////////////////
     //    ___  ___ ___ _   _  ___    //

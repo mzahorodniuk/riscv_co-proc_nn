@@ -32,7 +32,10 @@ enum {
     OP_INFO     = 1,   // value = ID; data = info block
     OP_MEM_WR   = 2,   // arg = MBUS address, len bytes of words follow
     OP_MEM_RD   = 3,   // arg = MBUS address, len = bytes to read
-    OP_CTRL     = 4,   // arg = new CTRL (core hold, decouple); value = old
+    OP_CTRL     = 4,   // arg = new CTRL (core hold, decouple, SoC reset: a
+                       // 1 ms pulse); value = old. A
+                       // hold answers once the core is quiesced and in reset
+                       // (STATUS bit 3), ST_ABORT if that takes over 10 ms
     OP_STATUS   = 5,   // value = STATUS
     OP_ICAP     = 6,   // len bytes of the bitstream follow; arg bit 0: decouple
                        // around the load; value = cycles; data = {words, STAT}
@@ -54,7 +57,7 @@ enum { ST_OK = 0, ST_BAD_OP = 1, ST_BAD_LEN = 2, ST_MBUS = 3, ST_ABORT = 4, ST_R
 #define SERVICE_CYCLES 2000u
 #define SWEEP_PATTERNS 20u
 #else
-#define SERVICE_CYCLES (CLK_HZ / 8)
+#define SERVICE_CYCLES (CLK_HZ / 100)
 #define SWEEP_PATTERNS 2000u
 #endif
 
@@ -303,9 +306,24 @@ static void ctl_request(void)
         break;
     }
     case OP_CTRL: {
-        uint32_t old = SYS_CTRL;
+        uint32_t old = SYS_CTRL, st = ST_OK;
+        if (arg & CTRL_SOC_RESET) {
+            // A 1 ms pulse: everything but this controller, then out of reset
+            // with the other bits of arg
+            SYS_CTRL = arg;
+            while (SYS_CYCLE - t0 < CLK_HZ / 1000) ;
+            arg &= ~CTRL_SOC_RESET;
+            SYS_CTRL = arg;
+            t0 = SYS_CYCLE;
+            while (SYS_CYCLE - t0 < CLK_HZ / 1000) ;
+        }
         SYS_CTRL = arg;
-        reply(ST_OK, old, 0, 0);
+        if (arg & CTRL_CORE_HOLD) {
+            st = ST_ABORT;
+            while (SYS_CYCLE - t0 < CLK_HZ / 100)
+                if (SYS_STATUS & STATUS_CORE_HELD) { st = ST_OK; break; }
+        }
+        reply(st, old, 0, 0);
         break;
     }
     case OP_STATUS:
@@ -555,7 +573,7 @@ int main(void)
 
     uint32_t last_check = SYS_CYCLE;
     for (;;) {
-        // Socket states: a few times a second is enough
+        // Socket states: every 10 ms (a closed socket listens again within that)
         if (SYS_CYCLE - last_check > SERVICE_CYCLES) {
             last_check = SYS_CYCLE;
             socket_service(S_CTL, PORT_CTL);

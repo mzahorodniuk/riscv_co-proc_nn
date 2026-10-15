@@ -50,6 +50,9 @@ module sys_master # (
     // Input clock and reset
     input logic sys_clock_i,
     input logic sys_reset_i,
+    // Reset of the SoC's clock domains but the 50 MHz one (the management
+    // controller's, step 16), asynchronous, active low; 1 if unused
+    input logic soc_resetn_i,
 
     // HPC ONLY
     // Input clock and reset
@@ -126,7 +129,7 @@ module sys_master # (
         .DEST_SYNC_FF    ( 4 ), // Use 4 sync registers
         .RST_ACTIVE_HIGH ( 0 )  // Use active low reset
     ) xpm_cdc_async_rst_10MHz_u (
-        .src_arst  ( locked       ),
+        .src_arst  ( locked & soc_resetn_i ),
         .dest_clk  ( clk_10MHz_o  ),
         .dest_arst ( rstn_10MHz_o )
     );
@@ -136,7 +139,7 @@ module sys_master # (
         .DEST_SYNC_FF    ( 4 ), // Use 4 sync registers
         .RST_ACTIVE_HIGH ( 0 )  // Use active low reset
     ) xpm_cdc_async_rst_20MHz_u (
-        .src_arst  ( locked       ),
+        .src_arst  ( locked & soc_resetn_i ),
         .dest_clk  ( clk_20MHz_o  ),
         .dest_arst ( rstn_20MHz_o )
     );
@@ -156,7 +159,7 @@ module sys_master # (
         .DEST_SYNC_FF    ( 4 ), // Use 4 sync registers
         .RST_ACTIVE_HIGH ( 0 )  // Use active low reset
     ) xpm_cdc_async_rst_100MHz_u (
-        .src_arst  ( locked        ),
+        .src_arst  ( locked & soc_resetn_i ),
         .dest_clk  ( clk_100MHz_o  ),
         .dest_arst ( rstn_100MHz_o )
     );
@@ -166,7 +169,7 @@ module sys_master # (
         .DEST_SYNC_FF    ( 4 ), // Use 4 sync registers
         .RST_ACTIVE_HIGH ( 0 )  // Use active low reset
     ) xpm_cdc_async_rst_250MHz_u (
-        .src_arst  ( locked        ),
+        .src_arst  ( locked & soc_resetn_i ),
         .dest_clk  ( clk_250MHz_o  ),
         .dest_arst ( rstn_250MHz_o )
     );

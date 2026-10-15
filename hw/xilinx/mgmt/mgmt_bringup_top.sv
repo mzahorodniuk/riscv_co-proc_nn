@@ -100,6 +100,7 @@ module mgmt_bringup_top #(
         .uart_tap_i  ( uart_rx_i      ),
         .uart_inj_o  ( uart_tx_o      ),
         .core_hold_o ( core_hold      ),
+        .soc_reset_o (                ),
         .decouple_o  ( decouple       ),
         .led_o       ( ctrl_led       ),
         .aux_o       ( aux            ),

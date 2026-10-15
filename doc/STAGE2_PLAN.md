@@ -200,7 +200,7 @@ per completed step, or per coherent sub-step.
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
-| 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | built (timing, `pr_verify`, USB path unchanged); network tests wait for the host address |
+| 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -592,6 +592,45 @@ Known quirks (carried over from Stage 1):
 - **AxCACHE loop.** The core's AXI bridge still has the loop that sends AxCACHE = 0000
   (`custom_axi_from_mem`). It is harmless without a cache.
 
+### Over Ethernet (step 16, Nexys)
+
+The board is reached at `192.168.50.10` through the W5500 on Pmod JA and the host's
+`enp2s0` (`192.168.50.1/24`, NetworkManager profile `fpga-mgmt`). The full bitstream
+still goes in over USB-JTAG once (`board.sh program`); everything after that can go
+over Ethernet, with no OpenOCD or hw_server running. There is no authentication: the
+link is point to point.
+
+```bash
+N="python3 sw/host/netboard.py"
+$N info                                   # controller up? SPI setting, CTRL, STATUS
+$N run sw/SoC/examples/ae_feat/bin/ae_feat.elf --out ae_feat.log
+                                          # hold the core, load, verify, release, follow
+                                          # the UART until _exit_code; exit status = main's
+$N uart --out uart.log                    # the UART (TCP 5001), with the backlog of up to
+                                          # 4 KB kept while nobody was connected
+nc 192.168.50.10 5001                     # the same, raw, both ways
+$N swap hw/xilinx/build_nexys_mgmt/impl_h/nn_coproc_u_nn_rp_u_rm_h_partial.bit
+                                          # ICAP load, decoupled around it; RM_ID after
+$N swap_sequence 30 <partial.bit>...      # like board.sh swap, [SWAP] lines
+$N peek 0x50000 8 | $N poke 0x50000 1 2   # MBUS words (BRAM_0 0x0, NNMEM 0x50000, NNCTL 0x60000)
+$N rm                                     # RM_ID through NNCTL
+$N hold | $N release                      # core quiesced and held in reset / released
+$N socreset                               # reset everything but the controller (a stuck
+                                          # bus, without the USB cable); core held after
+$N speed 4                                # TCP into the controller, MB/s
+```
+
+- **New firmware without a new implementation:** `make -C sw/mgmt`, then
+  `hw/xilinx/mgmt/fw_update.sh hw/xilinx/build_nexys_mgmt` writes
+  `impl_1/simplyv_fw.bit` (updatemem with the build's `mgmt_ram.mmi.rpt`); program that.
+  The partials stay valid.
+- **Bring-up / wiring problems:** `make -C hw/xilinx/mgmt` (2 minutes), program
+  `hw/xilinx/mgmt/build/mgmt_bringup.bit`; its console on the USB-UART at 115200 baud
+  probes the JA pins, sweeps the SPI timing, and takes commands (`r`/`R` register
+  reads, `w`/`W` writes, `t` SPI test, `i` ICAP register; `sw/mgmt/main.c`).
+- **Simulation:** `make -C hw/sim/mgmt` (the firmware on the controller against a W5500
+  model), `make -C hw/sim/mgmt SPI=10000` at 25 MHz SCLK.
+
 ---
 
 ## 5. Repository rules
@@ -611,6 +650,33 @@ Known quirks (carried over from Stage 1):
 ---
 
 ## 6. Log
+
+- 2026-10-15 — **Step 16 done: the board managed over Ethernet** (kept in
+  `hw/xilinx/build_nexys_mgmt/`; logs `doc/figures/data/net_*_nexys_mgmt*`). Everything
+  below with no OpenOCD and no hw_server running, the full bitstream loaded once over USB.
+  - **Examples:** `netboard.py run hello_world` (3,328 B loaded and verified in 7 ms,
+    exit 0); `ae_feat` PASS with A (1,084 cycles per window) and with H (826).
+  - **DFX through the ICAP:** 2,756,796 B partial in 1,836 ms (1.50 MB/s, the SPI at
+    12.5 MHz; JTAG at 30 MHz: 844 ms), STAT 0x56107dfc (no CRC error), RM_ID read back
+    through NNCTL after every swap. Swap test A → H → C → greybox → A, 30 s apart,
+    `coproc_loop_feat` on the UART over TCP: **bad = 0** over 909,179 windows, err = 0;
+    decoupled 1,842-1,844 ms per swap.
+  - **Recovery without USB:** `socreset` (everything but the controller), then `run`
+    works at once; TCP into the controller 1.49 MB/s.
+  - **Fixed on the way:**
+    - The W5500 reads `Sn_TX_WR` back as it was at the last SEND, so a reply's header
+      was overwritten by its data; the firmware keeps the pointer itself, and the
+      simulation model now behaves like the chip (it reproduces the failure).
+    - Holding the core in reset while it ran wedged BRAM_0: its AXI bridges run on the
+      system reset and were left with a half-done transaction. `rv_socket` now
+      quiesces the core first (no new request, outstanding ones counted out), and
+      only then is it reset (STATUS bit 3). The VIO core reset still has the old
+      behaviour.
+    - New firmware goes into a kept build with `hw/xilinx/mgmt/fw_update.sh` (updatemem
+      with the MMI the build writes; checked: the same firmware gives the same
+      bitstream but for the header date).
+  - **Build:** all five runs WNS +6.893 ns, WHS +0.024 ns, 0 failing endpoints;
+    `pr_verify` passes.
 
 - 2026-10-15 — **Step 16, management controller built into the SoC** (kept in
   `hw/xilinx/build_nexys_mgmt/`; Ethernet tests pending: the host's `enp2s0` has no

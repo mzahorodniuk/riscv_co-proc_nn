@@ -167,10 +167,13 @@ module simplyv (
     // the management controller's around an ICAP load. (MBUS clock domain)
     logic mgmt_core_hold;
     logic mgmt_decouple;
+    logic mgmt_soc_reset;     // whole SoC but the controller (50 MHz domain)
     logic core_resetn;
     logic nn_decouple_any;
     logic nn_decoupled;
-    assign core_resetn     = vio_resetn & ~mgmt_core_hold;
+    // The hold first quiesces the core (rv_socket), then resets it
+    logic core_quiesced;
+    assign core_resetn     = vio_resetn & ~(mgmt_core_hold & core_quiesced);
     assign nn_decouple_any = nn_decouple | mgmt_decouple;
     logic mgmt_uart_inj;  // the controller's TX towards the SoC's UART RX (idle 1)
 
@@ -323,6 +326,7 @@ module simplyv (
         // EMBEDDED ONLY
         .sys_clock_i(sys_clock_i),
         .sys_reset_i(sys_reset_i),
+        .soc_resetn_i(~mgmt_soc_reset),
         // HPC ONLY
         .pcie_refclk_p_i(pcie_refclk_p_i),
         .pcie_refclk_n_i(pcie_refclk_n_i),
@@ -397,6 +401,8 @@ module simplyv (
         .clk_i          ( MBUS_clk   ),
         .rst_ni         ( MBUS_rstn  ),
         .core_resetn_i  ( core_resetn ),
+        .core_quiesce_i ( mgmt_core_hold ),
+        .core_quiesced_o( core_quiesced  ),
         .bootaddr_i     ( RV_SOCKET_BOOT_ADDRESS   ),
         .irq_i          ( rv_socket_interrupt_line ),
         // Instruction AXI Port
@@ -788,8 +794,9 @@ module simplyv (
     logic [7:0] mgmt_status;
     logic [7:0] mgmt_status_50;
 
-    // Status for the controller: RP decoupled, VIO core reset, VIO decouple
-    assign mgmt_status = {5'b0, nn_decouple, ~vio_resetn, nn_decoupled};
+    // Status for the controller: RP decoupled, VIO core reset, VIO decouple,
+    // core held (quiesced and in reset)
+    assign mgmt_status = {4'b0, mgmt_core_hold & core_quiesced, nn_decouple, ~vio_resetn, nn_decoupled};
 
     mgmt_top #(
         .FW_HEX   ( "mgmt_fw.mem"   ),
@@ -805,6 +812,7 @@ module simplyv (
         .uart_tap_i  ( uart_tx_o         ),
         .uart_inj_o  ( mgmt_uart_inj     ),
         .core_hold_o ( mgmt_core_hold_50 ),
+        .soc_reset_o ( mgmt_soc_reset    ),
         .decouple_o  ( mgmt_decouple_50  ),
         .led_o       (                   ),
         .aux_o       (                   ),
@@ -857,7 +865,7 @@ module simplyv (
         .LOCAL_ID_WIDTH     ( MBUS_ID_WIDTH   )
     ) mgmt_clk_conv_u (
         .s_axi_aclk     ( clk_MBUS_50MHz  ),
-        .s_axi_aresetn  ( rstn_MBUS_50MHz ),
+        .s_axi_aresetn  ( rstn_MBUS_50MHz & ~mgmt_soc_reset ),
         .s_axi_awid      ( mgmt_50_axi_awid      ),
         .s_axi_awaddr    ( mgmt_50_axi_awaddr    ),
         .s_axi_awlen     ( mgmt_50_axi_awlen     ),
@@ -955,6 +963,7 @@ module simplyv (
 `else
     assign mgmt_core_hold = 1'b0;
     assign mgmt_decouple  = 1'b0;
+    assign mgmt_soc_reset = 1'b0;
     assign mgmt_uart_inj  = 1'b1;
   `ifdef EMBEDDED
     // MBUS has the MGMT_MASTER slot either way: an idle master
