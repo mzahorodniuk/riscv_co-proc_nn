@@ -214,10 +214,10 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="dataflow">
   <h2>System dataflow</h2>
-  <p class="lede">The core reaches the co-processor two ways: directly through its APU port (a <code>custom-0</code> instruction), or through loads and stores to NNCTL on MBUS. Both meet at an arbiter in front of the static shim. The Reconfigurable Partition reads its input from, and writes its results to, NNMEM, the dual-port BRAM it shares with the CPU. The host drives the board over USB-JTAG (Vivado, OpenOCD) or over Ethernet: a W5500 on Pmod JA feeds the management controller, which is a fifth MBUS master, writes partial bitstreams into the ICAP, and decouples and resets on its own.</p>
+  <p class="lede">The core reaches the co-processor two ways: directly through its APU port (a <code>custom-0</code> instruction), or through loads and stores to NNCTL on MBUS. Both meet at an arbiter in front of the static shim. The Reconfigurable Partition reads its input from, and writes its results to, NNMEM, the dual-port BRAM it shares with the CPU. The host drives the board over USB-JTAG (Vivado, OpenOCD) or over Ethernet: a W5500 on Pmod JA feeds the management controller, which is a fifth MBUS master, writes partial bitstreams into the ICAP, and decouples and resets on its own. A sensor DMA (step 17), the sixth MBUS master, streams samples from an SPI sensor on Pmod JB (or its built-in emulator) into a ring in NNMEM and interrupts the core (PLIC line 7) when a window is ready, so the CPU only issues the window's ops.</p>
 
   <div class="card diagram">
-  <svg viewBox="0 0 1110 800" role="img" aria-label="System dataflow diagram">
+  <svg viewBox="0 0 1110 900" role="img" aria-label="System dataflow diagram">
     <defs>
       <marker id="a"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
       <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-core"/></marker>
@@ -267,8 +267,8 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="210" y="712" class="lbl">SPI</text>
 
     <!-- FPGA frame -->
-    <rect x="250" y="20" width="850" height="760" rx="14" class="b-fpga"/>
-    <text x="266" y="772" class="lbl">FPGA (Nexys A7-100T) · core, MBUS and co-processor share one 20 MHz clock (PBUS 10 MHz); the management controller runs at 50 MHz</text>
+    <rect x="250" y="20" width="850" height="860" rx="14" class="b-fpga"/>
+    <text x="266" y="872" class="lbl">FPGA (Nexys A7-100T) · core, MBUS and co-processor share one 20 MHz clock (PBUS 10 MHz); the management controller runs at 50 MHz</text>
 
     <!-- JTAG chain -->
     <path d="M220 40 H1000" class="w"/>
@@ -304,7 +304,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <path d="M555 140 V178" class="w" marker-end="url(#a)"/>
     <path d="M735 140 V178" class="w" marker-end="url(#a)"/>
     <rect x="330" y="180" width="750" height="36" rx="9" class="b-bus"/>
-    <text x="705" y="203" text-anchor="middle" class="t">MBUS · AXI4 crossbar (xlnx_mbus_crossbar), 5 masters</text>
+    <text x="705" y="203" text-anchor="middle" class="t">MBUS · AXI4 crossbar (xlnx_mbus_crossbar), 6 masters</text>
 
     <!-- Slaves -->
     <path d="M397 216 V258" class="w" marker-end="url(#a)"/>
@@ -425,6 +425,35 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <!-- mgmt decouple joins the VIO's -->
     <path d="M640 654 V607" class="w-dash" marker-end="url(#as)"/>
     <text x="648" y="640" class="lbl">decouple · core hold · SoC reset</text>
+
+    <!-- Sensor (Pmod JB) -->
+    <rect x="25" y="770" width="180" height="76" rx="9" class="b-item"/>
+    <text x="115" y="793" text-anchor="middle" class="t">Sensor · Pmod JB</text>
+    <text x="115" y="810" text-anchor="middle" class="s">STM32 (17d) or ST part</text>
+    <text x="115" y="826" text-anchor="middle" class="m">0xA8 → X Y Z · 416 Hz</text>
+    <path d="M205 806 H278" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
+    <text x="210" y="799" class="lbl">SPI</text>
+    <text x="210" y="822" class="lbl">DRDY</text>
+
+    <!-- Sensor DMA -->
+    <rect x="280" y="762" width="795" height="96" rx="12" class="b-stat"/>
+    <text x="296" y="784" class="t">sdma_top · sensor DMA</text>
+    <text x="470" y="784" class="m">hw/xilinx/rtl/sdma/ · SDMA_0 0x70000 · IRQ → PLIC line 7</text>
+    <rect x="296" y="796" width="150" height="50" rx="7" class="b-item"/>
+    <text x="371" y="816" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
+    <text x="371" y="832" text-anchor="middle" class="s">2.5 MHz · pass-through</text>
+    <rect x="456" y="796" width="140" height="50" rx="7" class="b-item"/>
+    <text x="526" y="816" text-anchor="middle" class="t" style="font-size:12px">sens_emu</text>
+    <text x="526" y="832" text-anchor="middle" class="s">FIFO 512 · fed by host</text>
+    <rect x="606" y="796" width="140" height="50" rx="7" class="b-item"/>
+    <text x="676" y="816" text-anchor="middle" class="t" style="font-size:12px">DMA FSM</text>
+    <text x="676" y="832" text-anchor="middle" class="s">ring + mirror · window</text>
+    <rect x="756" y="796" width="140" height="50" rx="7" class="b-item"/>
+    <text x="826" y="816" text-anchor="middle" class="t" style="font-size:12px">mgmt_axi</text>
+    <text x="826" y="832" text-anchor="middle" class="s">SDMA_MASTER</text>
+    <rect x="906" y="796" width="155" height="50" rx="7" class="b-mem"/>
+    <text x="983" y="816" text-anchor="middle" class="t" style="font-size:12px">→ NNMEM port A</text>
+    <text x="983" y="832" text-anchor="middle" class="s">ring writes via MBUS</text>
   </svg>
   <div class="legend">
     <span><i class="sw" style="background:var(--core-bg);border-color:var(--core)"></i>CPU / APU path</span>
@@ -461,7 +490,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <ul>
             <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz, reset sync (soc_resetn_i: every domain but 50 MHz), xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
             <li class="leaf"><span class="node">xlnx_vio</span> <span class="tag stat">host</span> <span class="desc">probe0 vio_resetn (core + co-proc), probe1 nn_decouple; each combined with the controller's</span></li>
-            <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">5 masters → 7 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
+            <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">6 masters → 8 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
             <li><details open><summary><span class="node">mgmt_top</span> <span class="tag stat">static · 50 MHz</span> <span class="desc">management controller, <code>MGMT_ETH</code> (on for the Nexys)</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_top.sv">rtl/mgmt/mgmt_top.sv</a></span></summary>
               <ul>
                 <li class="leaf"><span class="node">picorv32</span> <span class="desc">RV32I + 32 KB RAM (firmware from <code>mgmt_fw.mem</code>)</span> <span class="file">units/custom_picorv32/rtl/picorv32.v</span></li>
@@ -471,6 +500,12 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
                 <li class="leaf"><span class="node">ICAPE2</span> <span class="desc">X32 write, read recorder (first 8 output cycles)</span></li>
               </ul></details></li>
             <li class="leaf"><span class="node">axi_clock_converter_wrapper</span> <span class="desc">MGMT_MASTER 50 → 20 MHz (xlnx_axi_d32_clock_converter); xpm_cdc for hold, decouple, status</span></li>
+            <li><details open><summary><span class="node">sdma_top</span> <span class="tag stat">static · 20 MHz</span> <span class="desc">sensor DMA (step 17): SDMA_0 registers, SDMA_MASTER ring writes, IRQ on PLIC line 7</span> <span class="file"><a href="../hw/xilinx/rtl/sdma/sdma_top.sv">rtl/sdma/sdma_top.sv</a></span></summary>
+              <ul>
+                <li class="leaf"><span class="node">mgmt_spi</span> <span class="desc">the same SPI master as the controller's; sample reads, or the CPU's pass-through while stopped</span></li>
+                <li class="leaf"><span class="node">mgmt_axi</span> <span class="desc">the same single-beat AXI4 master; strobed half-word writes into the ring(s)</span></li>
+                <li class="leaf"><span class="node">sens_emu</span> <span class="desc">sensor emulator, <code>SENS_EMU</code>: SPI slave (LSM6DSO layout), 512-sample FIFO, DRDY</span> <span class="file"><a href="../hw/xilinx/rtl/sdma/sens_emu.sv">sdma/sens_emu.sv</a></span></li>
+              </ul></details></li>
             <li><details open><summary><span class="node">rv_socket</span> <span class="tag core">cpu</span> <span class="file"><a href="../hw/xilinx/rtl/rv_socket.sv">rv_socket.sv</a></span></summary>
               <ul>
                 <li class="leaf"><span class="node">custom_cv32e40p</span> <span class="desc">patched core: custom-0 → APU → <code>coproc_*</code> ports</span> <span class="file"><a href="../hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch">units/custom_cv32e40p/assets/simplyv_coproc_apu.patch</a></span></li>
@@ -522,9 +557,10 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <tr><td>CLINT</td><td class="mono">0x0003_0000</td><td>64 KiB</td></tr>
           <tr><td>NNMEM_0</td><td class="mono">0x0005_0000</td><td>32 KiB</td></tr>
           <tr><td>NNCTL_0</td><td class="mono">0x0006_0000</td><td>4 KiB</td></tr>
+          <tr><td>SDMA_0</td><td class="mono">0x0007_0000</td><td>4 KiB</td></tr>
           <tr><td>PLIC</td><td class="mono">0x0400_0000</td><td>64 MiB</td></tr>
         </table>
-        <p class="desc" style="margin:10px 0 0">Masters: SYS_MASTER, RV_SOCKET_DATA, RV_SOCKET_INSTR, DBG_MASTER, MGMT_MASTER (management controller; idle without <code>MGMT_ETH</code>). Source: <a class="mono" href="../config/configs/embedded/config_mbus.csv">config_mbus.csv</a></p>
+        <p class="desc" style="margin:10px 0 0">Masters: SYS_MASTER, RV_SOCKET_DATA, RV_SOCKET_INSTR, DBG_MASTER, MGMT_MASTER (management controller; idle without <code>MGMT_ETH</code>), SDMA_MASTER (sensor DMA). Source: <a class="mono" href="../config/configs/embedded/config_mbus.csv">config_mbus.csv</a></p>
       </div>
       <div class="card">
         <h3>RP boundary (fixed for every RM)</h3>
@@ -754,6 +790,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
                   <li class="leaf"><span class="node">simplyv.sv, rv_socket.sv, sys_master.sv, pbus.sv, hbus.sv</span></li>
                   <li class="leaf"><span class="node">coproc/</span> <span class="tag stat">stage 2</span> <span class="desc">pkg, top, arb, axi, mem_tdp · nn_ae/ · nn_hls/ · rm_a, rm_b, rm_c, rm_h, rm_echo</span></li>
                   <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">mgmt_top, mgmt_spi, mgmt_uart, mgmt_axi</span></li>
+                  <li class="leaf"><span class="node">sdma/</span> <span class="tag stat">step 17</span> <span class="desc">sdma_top (sensor DMA), sens_emu (sensor emulator)</span></li>
                   <li class="leaf"><span class="node">generated/</span> <span class="tag gen">generated</span> <span class="desc">interconnect + clock includes</span></li>
                   <li class="leaf"><span class="node">wrappers/, headers/</span></li>
                 </ul></details></li>
@@ -765,7 +802,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
               <li class="leaf"><span class="node">synth/constraints/</span> <span class="desc">board XDCs + nn_rp_pblock_*.xdc floorplans</span></li>
               <li class="leaf"><span class="node">make/, scripts/</span> <span class="desc">build.mk, load_binary.mk, utils.mk (coproc_decouple, program_partial, swap)</span></li>
             </ul></details></li>
-          <li class="leaf"><span class="node">sim/</span> <span class="desc">coproc_rm/ (Verilator, one RM) · coproc_core/ (Verilator, core + fw/) · mgmt/ (controller + firmware vs W5500 model)</span></li>
+          <li class="leaf"><span class="node">sim/</span> <span class="desc">coproc_rm/ (Verilator, one RM) · coproc_core/ (Verilator, core + fw/) · mgmt/ (controller + firmware vs W5500 model) · sdma/ (sensor DMA + emulator vs AXI memory, sdma_ref.py)</span></li>
         </ul></details></li>
       <li><details open><summary><span class="node">sw/</span></summary>
         <ul>

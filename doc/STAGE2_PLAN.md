@@ -201,7 +201,7 @@ per completed step, or per coherent sub-step.
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
-| 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | open |
+| 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a, 17b done |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -697,6 +697,27 @@ $N speed 4                                # TCP into the controller, MB/s
 ---
 
 ## 6. Log
+
+- 2026-10-15 — **Step 17b done: sensor DMA in the Nexys SoC** (kept in
+  `hw/xilinx/build_nexys_sdma/`; logs `doc/figures/data/*_nexys_sdma*`).
+  - **Config.** MBUS master `SDMA_MASTER` and range `SDMA_0` (0x70000, 4 KiB):
+    6 masters × 8 slaves; `sdma.py` peripheral class; regenerated crossbar, interconnect,
+    `simplyv_conf.h`, `memory_map.csv`. `sdma_top` in every embedded build; JB pins with
+    `SDMA_JB` (on for the Nexys, `SDMA_JB=0` leaves them out), the emulator with
+    `SENS_EMU` (on unless `SENS_EMU=0`). IRQ on PLIC line 7.
+  - **Pins.** JB1 CS_n D14, JB2 MOSI F16, JB3 MISO G16, JB4 SCLK H14, JB7 DRDY E16;
+    MISO and DRDY pulled down; false paths as on JA. The SPI registers are not in the
+    IOBs (the pin/emulator mux sits behind them); at 2.5 MHz with a run-time sample
+    point that does not matter.
+  - **Build** (`DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`): all five runs WNS +6.555 ns,
+    WHS +0.021 ns, 0 failing endpoints; `pr_verify` passes (B, C, grey, H against 1).
+    Lint: only unused address bits and strobes in `sdma_top`.
+  - **Area** (impl_1, A): whole design 23,429 LUT, 19,093 FF, 35 RAMB36 (+2,243 LUT,
+    +1,434 FF, +1 RAMB36 over `build_nexys_mgmt`): `sdma_top` 1,498 LUT, 1,205 FF,
+    1 RAMB36 (`mgmt_spi` 263, `mgmt_axi` 41, `sens_emu` 199 LUT); the 6×8 crossbar
+    +738 LUT.
+  - **Board, over Ethernet:** `hello_world` exit 0; `ae_feat` with A PASS, window
+    1,084 cycles (unchanged); SDMA_0 reads its reset values (STATUS 0x53440100).
 
 - 2026-10-15 — **Step 17a done: sensor DMA RTL in simulation** (`hw/sim/sdma`, `make`).
   `sdma_top` (`mgmt_spi` and `mgmt_axi` unchanged inside) + `sens_emu`, against an AXI

@@ -72,5 +72,18 @@ if { [info exists mgmt_eth] && $mgmt_eth } {
     puts "\[MGMT\] management controller with firmware $mgmt_fw"
 }
 
+# Sensor DMA (step 17, embedded): it reuses the controller's SPI and AXI
+# masters, added here when the controller is left out
+if { "$::env(SIMPLYV_PROFILE)" == "embedded" } {
+    if { !([info exists mgmt_eth] && $mgmt_eth) } {
+        lappend src_file_list \
+            $::env(XILINX_ROOT)/rtl/mgmt/mgmt_spi.sv \
+            $::env(XILINX_ROOT)/rtl/mgmt/mgmt_axi.sv
+    }
+    lappend src_file_list \
+        $::env(XILINX_ROOT)/rtl/sdma/sens_emu.sv \
+        $::env(XILINX_ROOT)/rtl/sdma/sdma_top.sv
+}
+
 # Add files to project
 add_files -norecurse -fileset [current_fileset] $src_file_list

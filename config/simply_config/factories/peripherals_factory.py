@@ -15,6 +15,7 @@ from peripherals.ddr4 import DDR4
 from peripherals.bram import Bram
 from peripherals.nnmem import NNMem
 from peripherals.nnctl import NNCtl
+from peripherals.sdma import SDma
 from peripherals.debug_module import Debug_Module
 from peripherals.hls import HLS
 from peripherals.plic import PLIC
@@ -43,6 +44,7 @@ class Peripherals_Factory(Factory):
 			"BRAM":       Bram,
 			"NNMEM":      NNMem,
 			"NNCTL":      NNCtl,
+			"SDMA":       SDma,
 			"DMMEM":      Debug_Module,
 			"PLIC":       PLIC,
 			"HLSCONTROL": HLS,

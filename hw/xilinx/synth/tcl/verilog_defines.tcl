@@ -23,6 +23,14 @@ if { [info exists ::env(MGMT_ETH)] } { set mgmt_eth $::env(MGMT_ETH) } else {
 }
 if { $mgmt_eth } { lappend verilog_defines MGMT_ETH=1 }
 
+# Sensor DMA (step 17, embedded): its sensor on Pmod JB on the Nexys A7-100T
+# unless SDMA_JB=0; the sensor emulator built in unless SENS_EMU=0
+if { [info exists ::env(SDMA_JB)] } { set sdma_jb $::env(SDMA_JB) } else {
+    set sdma_jb [expr { "$::env(BOARD)" == "Nexys-A7-100T-Master" }]
+}
+if { $sdma_jb } { lappend verilog_defines SDMA_JB=1 }
+if { ![info exists ::env(SENS_EMU)] || $::env(SENS_EMU) } { lappend verilog_defines SENS_EMU=1 }
+
 # AXI config
 lappend verilog_defines MBUS_DATA_WIDTH=$::env(MBUS_DATA_WIDTH)
 lappend verilog_defines MBUS_ADDR_WIDTH=$::env(MBUS_ADDR_WIDTH)
