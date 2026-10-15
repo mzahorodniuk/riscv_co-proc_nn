@@ -51,5 +51,26 @@ set src_file_list [ list \
     $::env(XILINX_ROOT)/rtl/simplyv.sv                                            \
 ]
 
+# Management controller (step 16), with $mgmt_eth from verilog_defines.tcl:
+# its RTL, the PicoRV32 fetched by hw/units, and the firmware image that
+# mgmt_top's RAM is initialised from (sw/mgmt, built by the top Makefile).
+# The image is a .mem file: added to the project as a Memory File, synthesis
+# finds it by name ($readmemh("mgmt_fw.mem")) from its run directory.
+if { [info exists mgmt_eth] && $mgmt_eth } {
+    set mgmt_fw $::env(SIMPLYV_ROOT_DIR)/sw/mgmt/build/mgmt_fw.mem
+    if { ![file exists $mgmt_fw] } {
+        puts stderr "ERROR: $mgmt_fw missing: make -C sw/mgmt"
+        exit 1
+    }
+    lappend src_file_list \
+        $::env(HW_UNITS_ROOT)/custom_picorv32/rtl/picorv32.v \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_spi.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_uart.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_axi.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_top.sv \
+        $mgmt_fw
+    puts "\[MGMT\] management controller with firmware $mgmt_fw"
+}
+
 # Add files to project
 add_files -norecurse -fileset [current_fileset] $src_file_list

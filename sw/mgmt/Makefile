@@ -5,7 +5,8 @@
 #   make sim        build/mgmt_fw_sim.hex      (hw/sim/mgmt: fast socket checks)
 #
 # The hex files are $readmemh images of the controller's RAM, one 32-bit word
-# per line, read by hw/xilinx/rtl/mgmt/mgmt_top.sv at synthesis.
+# per line, read by hw/xilinx/rtl/mgmt/mgmt_top.sv at synthesis; mgmt_fw.mem
+# is mgmt_fw.hex under the name the SoC build uses.
 
 PREFIX  ?= /opt/riscv32/bin/riscv32-unknown-elf-
 CC      := $(PREFIX)gcc
@@ -20,7 +21,7 @@ SRC     := start.S main.c w5500.c
 DEPS    := $(SRC) mgmt.h w5500.h link.ld Makefile
 
 .PHONY: all console sim clean
-all: $(BUILD)/mgmt_fw.hex
+all: $(BUILD)/mgmt_fw.hex $(BUILD)/mgmt_fw.mem
 console: $(BUILD)/mgmt_fw_console.hex
 sim: $(BUILD)/mgmt_fw_sim.hex
 
@@ -42,6 +43,11 @@ $(BUILD)/mgmt_fw_sim.elf: $(DEPS)
 $(BUILD)/%.hex: $(BUILD)/%.elf
 	$(OBJCOPY) -O binary $< $(BUILD)/$*.bin
 	od -An -tx4 -v -w4 $(BUILD)/$*.bin | tr -d ' ' > $@
+
+# The same image for the SoC build: Vivado finds a .mem file added to the
+# project by name (hw/xilinx/synth/tcl/add_xilinx_sources.tcl)
+$(BUILD)/mgmt_fw.mem: $(BUILD)/mgmt_fw.hex
+	cp $< $@
 
 clean:
 	rm -rf $(BUILD)

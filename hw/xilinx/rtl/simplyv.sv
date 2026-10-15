@@ -87,6 +87,14 @@ module simplyv (
         // GPIOs
         input  logic [GPIO_IN_WIDTH  -1 : 0]  gpio_in_i,
         output logic [GPIO_OUT_WIDTH -1 : 0]  gpio_out_o
+        `ifdef MGMT_ETH
+        ,
+        // W5500 on Pmod JA (management controller, step 16)
+        input  logic                        ja_miso_i,
+        output logic                        ja_mosi_o,
+        output logic                        ja_cs_n_o,
+        output logic                        ja_sclk_o
+        `endif
     `elsif HPC
         // DDR4 Channel 0 differential clock
         input logic clk_300mhz_0_p_i,
@@ -153,6 +161,18 @@ module simplyv (
     // VIO Signals
     logic vio_resetn;
     logic nn_decouple;    // decouples the NN co-processor's RP (make coproc_decouple)
+
+    // Core (and co-processor) reset: the VIO's, or the management controller
+    // holding the core while it loads a program. RP decouple: the VIO's, or
+    // the management controller's around an ICAP load. (MBUS clock domain)
+    logic mgmt_core_hold;
+    logic mgmt_decouple;
+    logic core_resetn;
+    logic nn_decouple_any;
+    logic nn_decoupled;
+    assign core_resetn     = vio_resetn & ~mgmt_core_hold;
+    assign nn_decouple_any = nn_decouple | mgmt_decouple;
+    logic mgmt_uart_inj;  // the controller's TX towards the SoC's UART RX (idle 1)
 
     // NN co-processor (APU of the core)
     logic        coproc_req;
@@ -376,7 +396,7 @@ module simplyv (
     ) rv_socket_u (
         .clk_i          ( MBUS_clk   ),
         .rst_ni         ( MBUS_rstn  ),
-        .core_resetn_i  ( vio_resetn ),
+        .core_resetn_i  ( core_resetn ),
         .bootaddr_i     ( RV_SOCKET_BOOT_ADDRESS   ),
         .irq_i          ( rv_socket_interrupt_line ),
         // Instruction AXI Port
@@ -664,7 +684,7 @@ module simplyv (
     ) nnctl_u (
         .clk_i          ( NNCTL_0_clk                       ),
         .rst_ni         ( NNCTL_0_rstn                      ),
-        .cp_rst_ni      ( MBUS_rstn & vio_resetn            ),
+        .cp_rst_ni      ( MBUS_rstn & core_resetn           ),
         .s_axi_awid     ( MBUS_to_NNCTL_0_axi_awid          ),
         .s_axi_awaddr   ( MBUS_to_NNCTL_0_axi_awaddr[11:0]  ),
         .s_axi_awlen    ( MBUS_to_NNCTL_0_axi_awlen         ),
@@ -702,7 +722,7 @@ module simplyv (
 
     nn_coproc_arb nn_arb_u (
         .clk_i       ( MBUS_clk               ),
-        .rst_ni      ( MBUS_rstn & vio_resetn ),
+        .rst_ni      ( MBUS_rstn & core_resetn ),
         .p0_req_i    ( coproc_req             ),
         .p0_gnt_o    ( coproc_gnt             ),
         .p0_op_i     ( coproc_op              ),
@@ -736,7 +756,7 @@ module simplyv (
 
     nn_coproc_top nn_coproc_u (
         .clk_i        ( MBUS_clk               ),
-        .rst_ni       ( MBUS_rstn & vio_resetn ),
+        .rst_ni       ( MBUS_rstn & core_resetn ),
         .apu_req_i    ( shim_req               ),
         .apu_gnt_o    ( shim_gnt               ),
         .apu_op_i     ( shim_op                ),
@@ -744,7 +764,7 @@ module simplyv (
         .apu_b_i      ( shim_b                 ),
         .apu_rvalid_o ( shim_rvalid            ),
         .apu_result_o ( shim_result            ),
-        .decouple_i   ( nn_decouple            ),
+        .decouple_i   ( nn_decouple_any        ),
         .mem_en_o     ( nnmem_b_en             ),
         .mem_we_o     ( nnmem_b_we             ),
         .mem_addr_o   ( nnmem_b_addr           ),
@@ -752,8 +772,222 @@ module simplyv (
         .mem_rdata_i  ( nnmem_b_rdata          ),
         .spare_i      ( '0                     ),
         .irq_o        (                        ),
-        .decoupled_o  (                        )
+        .decoupled_o  ( nn_decoupled           )
     );
+
+    ///////////////////////////////////////////////////////////////////////
+    // Management controller (step 16): the W5500 on Pmod JA gives the   //
+    // host the UART, MBUS, the core reset, the RP decouple and the ICAP  //
+    // over Ethernet. Own clock (50 MHz) and reset (MMCM lock only), so   //
+    // SoC resets and RP swaps leave it alone.                            //
+    ///////////////////////////////////////////////////////////////////////
+`ifdef MGMT_ETH
+    `DECLARE_AXI_BUS(mgmt_50, MBUS_DATA_WIDTH, MBUS_ADDR_WIDTH, MBUS_ID_WIDTH)
+    logic       mgmt_core_hold_50;
+    logic       mgmt_decouple_50;
+    logic [7:0] mgmt_status;
+    logic [7:0] mgmt_status_50;
+
+    // Status for the controller: RP decoupled, VIO core reset, VIO decouple
+    assign mgmt_status = {5'b0, nn_decouple, ~vio_resetn, nn_decoupled};
+
+    mgmt_top #(
+        .FW_HEX   ( "mgmt_fw.mem"   ),
+        .ID_WIDTH ( MBUS_ID_WIDTH   ),
+        .UART_DIV ( 50_000_000 / 9600 )
+    ) mgmt_u (
+        .clk         ( clk_MBUS_50MHz    ),
+        .rst_n       ( rstn_MBUS_50MHz   ),
+        .spi_sclk_o  ( ja_sclk_o         ),
+        .spi_mosi_o  ( ja_mosi_o         ),
+        .spi_cs_n_o  ( ja_cs_n_o         ),
+        .spi_miso_i  ( ja_miso_i         ),
+        .uart_tap_i  ( uart_tx_o         ),
+        .uart_inj_o  ( mgmt_uart_inj     ),
+        .core_hold_o ( mgmt_core_hold_50 ),
+        .decouple_o  ( mgmt_decouple_50  ),
+        .led_o       (                   ),
+        .aux_o       (                   ),
+        .status_i    ( mgmt_status_50    ),
+        .m_axi_awid      ( mgmt_50_axi_awid      ),
+        .m_axi_awaddr    ( mgmt_50_axi_awaddr    ),
+        .m_axi_awlen     ( mgmt_50_axi_awlen     ),
+        .m_axi_awsize    ( mgmt_50_axi_awsize    ),
+        .m_axi_awburst   ( mgmt_50_axi_awburst   ),
+        .m_axi_awlock    ( mgmt_50_axi_awlock    ),
+        .m_axi_awcache   ( mgmt_50_axi_awcache   ),
+        .m_axi_awprot    ( mgmt_50_axi_awprot    ),
+        .m_axi_awqos     ( mgmt_50_axi_awqos     ),
+        .m_axi_awregion  ( mgmt_50_axi_awregion  ),
+        .m_axi_awvalid   ( mgmt_50_axi_awvalid   ),
+        .m_axi_awready   ( mgmt_50_axi_awready   ),
+        .m_axi_wdata     ( mgmt_50_axi_wdata     ),
+        .m_axi_wstrb     ( mgmt_50_axi_wstrb     ),
+        .m_axi_wlast     ( mgmt_50_axi_wlast     ),
+        .m_axi_wvalid    ( mgmt_50_axi_wvalid    ),
+        .m_axi_wready    ( mgmt_50_axi_wready    ),
+        .m_axi_bid       ( mgmt_50_axi_bid       ),
+        .m_axi_bresp     ( mgmt_50_axi_bresp     ),
+        .m_axi_bvalid    ( mgmt_50_axi_bvalid    ),
+        .m_axi_bready    ( mgmt_50_axi_bready    ),
+        .m_axi_arid      ( mgmt_50_axi_arid      ),
+        .m_axi_araddr    ( mgmt_50_axi_araddr    ),
+        .m_axi_arlen     ( mgmt_50_axi_arlen     ),
+        .m_axi_arsize    ( mgmt_50_axi_arsize    ),
+        .m_axi_arburst   ( mgmt_50_axi_arburst   ),
+        .m_axi_arlock    ( mgmt_50_axi_arlock    ),
+        .m_axi_arcache   ( mgmt_50_axi_arcache   ),
+        .m_axi_arprot    ( mgmt_50_axi_arprot    ),
+        .m_axi_arqos     ( mgmt_50_axi_arqos     ),
+        .m_axi_arregion  ( mgmt_50_axi_arregion  ),
+        .m_axi_arvalid   ( mgmt_50_axi_arvalid   ),
+        .m_axi_arready   ( mgmt_50_axi_arready   ),
+        .m_axi_rid       ( mgmt_50_axi_rid       ),
+        .m_axi_rdata     ( mgmt_50_axi_rdata     ),
+        .m_axi_rresp     ( mgmt_50_axi_rresp     ),
+        .m_axi_rlast     ( mgmt_50_axi_rlast     ),
+        .m_axi_rvalid    ( mgmt_50_axi_rvalid    ),
+        .m_axi_rready    ( mgmt_50_axi_rready    )
+    );
+
+    // To MBUS
+    axi_clock_converter_wrapper # (
+        .LOCAL_DATA_WIDTH   ( MBUS_DATA_WIDTH ),
+        .LOCAL_ADDR_WIDTH   ( MBUS_ADDR_WIDTH ),
+        .LOCAL_ID_WIDTH     ( MBUS_ID_WIDTH   )
+    ) mgmt_clk_conv_u (
+        .s_axi_aclk     ( clk_MBUS_50MHz  ),
+        .s_axi_aresetn  ( rstn_MBUS_50MHz ),
+        .s_axi_awid      ( mgmt_50_axi_awid      ),
+        .s_axi_awaddr    ( mgmt_50_axi_awaddr    ),
+        .s_axi_awlen     ( mgmt_50_axi_awlen     ),
+        .s_axi_awsize    ( mgmt_50_axi_awsize    ),
+        .s_axi_awburst   ( mgmt_50_axi_awburst   ),
+        .s_axi_awlock    ( mgmt_50_axi_awlock    ),
+        .s_axi_awcache   ( mgmt_50_axi_awcache   ),
+        .s_axi_awprot    ( mgmt_50_axi_awprot    ),
+        .s_axi_awqos     ( mgmt_50_axi_awqos     ),
+        .s_axi_awregion  ( mgmt_50_axi_awregion  ),
+        .s_axi_awvalid   ( mgmt_50_axi_awvalid   ),
+        .s_axi_awready   ( mgmt_50_axi_awready   ),
+        .s_axi_wdata     ( mgmt_50_axi_wdata     ),
+        .s_axi_wstrb     ( mgmt_50_axi_wstrb     ),
+        .s_axi_wlast     ( mgmt_50_axi_wlast     ),
+        .s_axi_wvalid    ( mgmt_50_axi_wvalid    ),
+        .s_axi_wready    ( mgmt_50_axi_wready    ),
+        .s_axi_bid       ( mgmt_50_axi_bid       ),
+        .s_axi_bresp     ( mgmt_50_axi_bresp     ),
+        .s_axi_bvalid    ( mgmt_50_axi_bvalid    ),
+        .s_axi_bready    ( mgmt_50_axi_bready    ),
+        .s_axi_arid      ( mgmt_50_axi_arid      ),
+        .s_axi_araddr    ( mgmt_50_axi_araddr    ),
+        .s_axi_arlen     ( mgmt_50_axi_arlen     ),
+        .s_axi_arsize    ( mgmt_50_axi_arsize    ),
+        .s_axi_arburst   ( mgmt_50_axi_arburst   ),
+        .s_axi_arlock    ( mgmt_50_axi_arlock    ),
+        .s_axi_arcache   ( mgmt_50_axi_arcache   ),
+        .s_axi_arprot    ( mgmt_50_axi_arprot    ),
+        .s_axi_arqos     ( mgmt_50_axi_arqos     ),
+        .s_axi_arregion  ( mgmt_50_axi_arregion  ),
+        .s_axi_arvalid   ( mgmt_50_axi_arvalid   ),
+        .s_axi_arready   ( mgmt_50_axi_arready   ),
+        .s_axi_rid       ( mgmt_50_axi_rid       ),
+        .s_axi_rdata     ( mgmt_50_axi_rdata     ),
+        .s_axi_rresp     ( mgmt_50_axi_rresp     ),
+        .s_axi_rlast     ( mgmt_50_axi_rlast     ),
+        .s_axi_rvalid    ( mgmt_50_axi_rvalid    ),
+        .s_axi_rready    ( mgmt_50_axi_rready    ),
+        .m_axi_aclk     ( MBUS_clk        ),
+        .m_axi_aresetn  ( MBUS_rstn       ),
+        .m_axi_awid      ( MGMT_MASTER_to_MBUS_axi_awid      ),
+        .m_axi_awaddr    ( MGMT_MASTER_to_MBUS_axi_awaddr    ),
+        .m_axi_awlen     ( MGMT_MASTER_to_MBUS_axi_awlen     ),
+        .m_axi_awsize    ( MGMT_MASTER_to_MBUS_axi_awsize    ),
+        .m_axi_awburst   ( MGMT_MASTER_to_MBUS_axi_awburst   ),
+        .m_axi_awlock    ( MGMT_MASTER_to_MBUS_axi_awlock    ),
+        .m_axi_awcache   ( MGMT_MASTER_to_MBUS_axi_awcache   ),
+        .m_axi_awprot    ( MGMT_MASTER_to_MBUS_axi_awprot    ),
+        .m_axi_awqos     ( MGMT_MASTER_to_MBUS_axi_awqos     ),
+        .m_axi_awregion  ( MGMT_MASTER_to_MBUS_axi_awregion  ),
+        .m_axi_awvalid   ( MGMT_MASTER_to_MBUS_axi_awvalid   ),
+        .m_axi_awready   ( MGMT_MASTER_to_MBUS_axi_awready   ),
+        .m_axi_wdata     ( MGMT_MASTER_to_MBUS_axi_wdata     ),
+        .m_axi_wstrb     ( MGMT_MASTER_to_MBUS_axi_wstrb     ),
+        .m_axi_wlast     ( MGMT_MASTER_to_MBUS_axi_wlast     ),
+        .m_axi_wvalid    ( MGMT_MASTER_to_MBUS_axi_wvalid    ),
+        .m_axi_wready    ( MGMT_MASTER_to_MBUS_axi_wready    ),
+        .m_axi_bid       ( MGMT_MASTER_to_MBUS_axi_bid       ),
+        .m_axi_bresp     ( MGMT_MASTER_to_MBUS_axi_bresp     ),
+        .m_axi_bvalid    ( MGMT_MASTER_to_MBUS_axi_bvalid    ),
+        .m_axi_bready    ( MGMT_MASTER_to_MBUS_axi_bready    ),
+        .m_axi_arid      ( MGMT_MASTER_to_MBUS_axi_arid      ),
+        .m_axi_araddr    ( MGMT_MASTER_to_MBUS_axi_araddr    ),
+        .m_axi_arlen     ( MGMT_MASTER_to_MBUS_axi_arlen     ),
+        .m_axi_arsize    ( MGMT_MASTER_to_MBUS_axi_arsize    ),
+        .m_axi_arburst   ( MGMT_MASTER_to_MBUS_axi_arburst   ),
+        .m_axi_arlock    ( MGMT_MASTER_to_MBUS_axi_arlock    ),
+        .m_axi_arcache   ( MGMT_MASTER_to_MBUS_axi_arcache   ),
+        .m_axi_arprot    ( MGMT_MASTER_to_MBUS_axi_arprot    ),
+        .m_axi_arqos     ( MGMT_MASTER_to_MBUS_axi_arqos     ),
+        .m_axi_arregion  ( MGMT_MASTER_to_MBUS_axi_arregion  ),
+        .m_axi_arvalid   ( MGMT_MASTER_to_MBUS_axi_arvalid   ),
+        .m_axi_arready   ( MGMT_MASTER_to_MBUS_axi_arready   ),
+        .m_axi_rid       ( MGMT_MASTER_to_MBUS_axi_rid       ),
+        .m_axi_rdata     ( MGMT_MASTER_to_MBUS_axi_rdata     ),
+        .m_axi_rresp     ( MGMT_MASTER_to_MBUS_axi_rresp     ),
+        .m_axi_rlast     ( MGMT_MASTER_to_MBUS_axi_rlast     ),
+        .m_axi_rvalid    ( MGMT_MASTER_to_MBUS_axi_rvalid    ),
+        .m_axi_rready    ( MGMT_MASTER_to_MBUS_axi_rready    )
+    );
+
+    xpm_cdc_single #( .DEST_SYNC_FF ( 3 ), .SRC_INPUT_REG ( 0 ) ) mgmt_hold_sync_u (
+        .src_clk ( clk_MBUS_50MHz ), .src_in ( mgmt_core_hold_50 ),
+        .dest_clk ( MBUS_clk ), .dest_out ( mgmt_core_hold )
+    );
+    xpm_cdc_single #( .DEST_SYNC_FF ( 3 ), .SRC_INPUT_REG ( 0 ) ) mgmt_decouple_sync_u (
+        .src_clk ( clk_MBUS_50MHz ), .src_in ( mgmt_decouple_50 ),
+        .dest_clk ( MBUS_clk ), .dest_out ( mgmt_decouple )
+    );
+    xpm_cdc_array_single #( .DEST_SYNC_FF ( 3 ), .SRC_INPUT_REG ( 0 ), .WIDTH ( 8 ) ) mgmt_status_sync_u (
+        .src_clk ( MBUS_clk ), .src_in ( mgmt_status ),
+        .dest_clk ( clk_MBUS_50MHz ), .dest_out ( mgmt_status_50 )
+    );
+`else
+    assign mgmt_core_hold = 1'b0;
+    assign mgmt_decouple  = 1'b0;
+    assign mgmt_uart_inj  = 1'b1;
+  `ifdef EMBEDDED
+    // MBUS has the MGMT_MASTER slot either way: an idle master
+    assign MGMT_MASTER_to_MBUS_axi_awid      = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awaddr    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awlen     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awsize    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awburst   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awlock    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awcache   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awprot    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awqos     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awregion  = '0;
+    assign MGMT_MASTER_to_MBUS_axi_awvalid   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_wdata     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_wstrb     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_wlast     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_wvalid    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_bready    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arid      = '0;
+    assign MGMT_MASTER_to_MBUS_axi_araddr    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arlen     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arsize    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arburst   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arlock    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arcache   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arprot    = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arqos     = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arregion  = '0;
+    assign MGMT_MASTER_to_MBUS_axi_arvalid   = '0;
+    assign MGMT_MASTER_to_MBUS_axi_rready    = '0;
+  `endif
+`endif
 
     // BlockRAM
     xlnx_bram_0 bram_u_0 (
@@ -1051,7 +1285,7 @@ module simplyv (
         .PBUS_clock_i   ( PBUS_clk    ),
         .PBUS_reset_ni  ( PBUS_rstn   ),
         // EMBEDDED ONLY
-        .uart_rx_i      ( uart_rx_i      ),
+        .uart_rx_i      ( uart_rx_i & mgmt_uart_inj ),
         .uart_tx_o      ( uart_tx_o      ),
         .gpio_out_o     ( gpio_out_o     ),
         .gpio_in_i      ( gpio_in_i      ),

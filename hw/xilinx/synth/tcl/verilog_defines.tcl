@@ -16,6 +16,13 @@ if { "$::env(SIMPLYV_PROFILE)" == "hpc" } {
     exit 1
 }
 
+# Management controller over Ethernet (step 16): on the Nexys A7-100T unless
+# MGMT_ETH=0 (sources in add_xilinx_sources.tcl)
+if { [info exists ::env(MGMT_ETH)] } { set mgmt_eth $::env(MGMT_ETH) } else {
+    set mgmt_eth [expr { "$::env(BOARD)" == "Nexys-A7-100T-Master" }]
+}
+if { $mgmt_eth } { lappend verilog_defines MGMT_ETH=1 }
+
 # AXI config
 lappend verilog_defines MBUS_DATA_WIDTH=$::env(MBUS_DATA_WIDTH)
 lappend verilog_defines MBUS_ADDR_WIDTH=$::env(MBUS_ADDR_WIDTH)

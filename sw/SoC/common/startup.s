@@ -8,6 +8,15 @@
 .equ SIMPLYV_OK   , 0
 .equ SIMPLYV_ERROR, 1
 
+# Exit status for a host that cannot see the core's registers (step 16: the
+# management controller reads it over MBUS): 0xffffffff while main runs, then
+# main's return value. Written explicitly, since .bss is not zeroed.
+.section .data
+.global _exit_code
+.align 2
+_exit_code:
+  .word 0xffffffff
+
 # Simple flag to sync _timer_handler and clint_sleep_ticks()
 .section .bss
 .global _timer_handler_flag
@@ -176,10 +185,19 @@ _default_handler:
 _start:
   .global _start
 
+  # main is running
+  la t0, _exit_code
+  li t1, -1
+  sw t1, 0(t0)
+
   # jump to main program entry point (argc = argv = 0)
   mv a0, zero
   mv a1, zero
   jal ra, main
+
+  # Publish the exit status
+  la t0, _exit_code
+  sw a0, 0(t0)
 
   # Check exit status in a0
   # if SIMPLYV_OK

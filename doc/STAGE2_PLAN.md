@@ -200,7 +200,7 @@ per completed step, or per coherent sub-step.
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
-| 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | open |
+| 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | built (timing, `pr_verify`, USB path unchanged); network tests wait for the host address |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -509,7 +509,8 @@ Owner request (2026-10-15): run the system without the host's USB link. A WIZnet
 module on Pmod JA is cabled to the host's second NIC `enp2s0`. The full bitstream still
 comes over USB-JTAG (later QSPI flash); everything after that goes over Ethernet.
 
-- **Wiring** (owner): JA1 C17 = MISO, JA2 D18 = MOSI, JA3 E18 = SCS, JA4 G17 = SCLK. RST and
+- **Wiring** (found by the bring-up pin probe; the owner's list counted the header
+  the other way): JA1 C17 = SCLK, JA2 D18 = SCS, JA3 E18 = MOSI, JA4 G17 = MISO. RST and
   INT are not wired: soft reset (MR.RST) and polling.
 - **Network.** Point-to-point, host `192.168.50.1/24` on `enp2s0`, board `192.168.50.10`,
   MAC `02:00:00:50:00:10`. No authentication: the link is not routed.
@@ -610,6 +611,24 @@ Known quirks (carried over from Stage 1):
 ---
 
 ## 6. Log
+
+- 2026-10-15 — **Step 16, management controller built into the SoC** (kept in
+  `hw/xilinx/build_nexys_mgmt/`; Ethernet tests pending: the host's `enp2s0` has no
+  address yet).
+  - **Bring-up** (`hw/xilinx/mgmt/`, 2-minute builds): the W5500 answered only after a
+    pin probe found the wiring (JA1 SCLK, JA2 CS, JA3 MOSI, JA4 MISO; the stated list
+    was mirrored). SPI passes at 6.25 / 8.3 / 12.5 MHz with 7 / 5 / 3 sample points,
+    not at 25 MHz; the firmware sweeps at every start and takes 12.5 MHz. ICAP readback
+    works (IDCODE 0x13631093), the word is on the output for cycles 2-4 only.
+  - **Build** (`DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`, `MGMT_ETH` on by default for the
+    Nexys): all five runs WNS +5.931 ns (the 50 MHz controller), WHS +0.016 ns or better,
+    0 failing endpoints; `pr_verify` passes. Controller 2,145 LUT, 1,549 FF, 8 BRAM36;
+    whole design 21,168 LUT with A (+3,257 with the MBUS port and clock converter).
+  - **Board, USB path unchanged:** `hello_world` prints and stops at `_exit_wfi_ok`;
+    `ae_feat` with A PASS, window 1,084 cycles.
+  - **Build fixes:** the lint gate waives findings in third-party `picorv32.v` only;
+    the firmware image is a `.mem` file (Vivado did not find a `.hex` by name) and a
+    `$readmem` file synthesis cannot open (Synth 8-4445) now stops the build.
 
 - 2026-10-15 — **The merged line on the Nexys** (branch `nexys` = step 15 + `main`;
   kept in `hw/xilinx/build_nexys_merged/`; logs `doc/figures/data/*_nexys_merged*`).

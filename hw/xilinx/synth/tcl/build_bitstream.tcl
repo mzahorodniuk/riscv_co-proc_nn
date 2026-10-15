@@ -77,7 +77,11 @@ synth_design -lint -file $lint_filename
 set fp [open $lint_filename r]
 set file_data [read $fp]
 close $fp
-# Parse for critical warnings
+# Parse for critical warnings. The summary table gives each critical rule
+# ("| ASSIGN-2 | CRITICAL WARNING | ..."); the detail rows give the file of
+# each finding. Findings in third-party RTL taken as is (lint_waived_files:
+# the management controller's PicoRV32, step 16) do not stop the build.
+set lint_waived_files [list picorv32.v]
 set lines [split $file_data "\n"]
 set substring "CRITICAL WARNING"
 set line_cnt 0
@@ -85,8 +89,21 @@ set critical_found "false"
 foreach line_value $lines {
     set line_cnt [expr $line_cnt + 1]
     if {[string first $substring $line_value] != -1} {
-        puts "\[ERROR\] Found $substring during linting! $lint_filename:$line_cnt"
-        set critical_found "true"
+        set rule [string trim [lindex [split $line_value "|"] 1]]
+        set own 0
+        foreach detail $lines {
+            set f [split $detail "|"]
+            if {[llength $f] > 7 && [string trim [lindex $f 1]] eq $rule &&
+                [lsearch -exact $lint_waived_files [string trim [lindex $f 6]]] < 0} {
+                set own 1
+            }
+        }
+        if { $own } {
+            puts "\[ERROR\] Found $substring during linting! $lint_filename:$line_cnt"
+            set critical_found "true"
+        } else {
+            puts "\[INFO\] $rule: only in waived third-party files ($lint_waived_files)"
+        }
     }
 }
 # Exit if found
@@ -131,6 +148,16 @@ if { $dfx } {
 } else {
     launch_runs synth_1
     wait_on_run synth_1
+}
+# A $readmem file synthesis could not open leaves a memory empty with only a
+# critical warning (the management controller's firmware, step 16): stop
+set synth_log [file join [get_property DIRECTORY [get_runs synth_1]] runme.log]
+if { [file exists $synth_log] } {
+    set fp [open $synth_log r]; set synth_text [read $fp]; close $fp
+    if { [string first "Synth 8-4445" $synth_text] >= 0 } {
+        puts "\[ERROR\] synthesis could not open a \$readmem file (Synth 8-4445): $synth_log"
+        exit 1
+    }
 }
 # Open synthesized design
 open_run synth_1 -name synth_1
