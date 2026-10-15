@@ -698,6 +698,23 @@ $N speed 4                                # TCP into the controller, MB/s
 
 ## 6. Log
 
+- 2026-10-15 — **Step 17a done: sensor DMA RTL in simulation** (`hw/sim/sdma`, `make`).
+  `sdma_top` (`mgmt_spi` and `mgmt_axi` unchanged inside) + `sens_emu`, against an AXI
+  memory with random delays standing in for NNMEM. Five cases: hop 104 (L 2,048), hop 2
+  with wrap (L 512), hop 1 with the mirror and wrap (L 512), hop 104 with the mirror,
+  hop 208 with wrap (L 400).
+  - NNMEM image (32 KiB, both rings) byte-exact against `sdma_ref.py` in every case;
+    every served window read back the way the CPU will (even ring or mirror, split
+    at the wrap: up to 206 split and 394 mirror windows per case) equals the samples;
+    window log, SAMPLE_CNT, WIN_CNT and MISSED (3 windows left pending → 3) as expected.
+  - WHO_AM_I `0x6C` through the pass-through at MISO sample points 0-7 (div 3), so
+    the default samp is 4; a stale RX byte left by the pass-through is dropped.
+  - PERIOD timer: 10 samples in 30,500 cycles at 3,000. An MBUS error (ring outside
+    the memory) sets STATUS.err, stops the DMA (no further writes), EN clears it.
+  - One sample takes the DMA 507 cycles (530 with the mirror; max 571), 1.1% of the
+    416 Hz period; nearly all of it is the 7 SPI bytes at 2.5 MHz.
+  - Two RTL mutations (one wrong byte strobe; MISSED counted wrongly) both fail.
+
 - 2026-10-15 — **Step 17 planned: sensor DMA** (section 3). Sub-steps 17a-17c now;
   17d waits for the owner's STM32 wiring, 17e for a sensor choice.
 
