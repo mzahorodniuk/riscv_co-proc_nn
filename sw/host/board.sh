@@ -16,11 +16,14 @@
 #
 #   UART_SCREEN=<session>: read the UART through that screen session (one that is
 #   already attached to it) instead of opening the tty (uart_log.py --screen).
+#   EXAMPLES=<dir>: take the programs from another tree (e.g. Stage 1's).
+#   UNTIL=<text>: the line that ends a run (default "RESULT:").
 set -e
 XIL=${SIMPLYV_ROOT_DIR}/hw/xilinx
 HERE=$(dirname $(realpath $0))
 # Programs come from this script's tree (settings.sh may be another worktree's)
-EXAMPLES=$(realpath $HERE/../SoC/examples)
+EXAMPLES=${EXAMPLES:-$(realpath $HERE/../SoC/examples)}
+UNTIL=${UNTIL:-RESULT:}
 
 openocd_stop() {
     pkill -x openocd 2>/dev/null || true
@@ -61,7 +64,7 @@ program)
 run)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "RESULT:" --timeout ${4:-300} &
+    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-300} &
     ul=$!
     sleep 1
     (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1 || true
@@ -71,7 +74,7 @@ run)
 start)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "RESULT:" --timeout ${4:-600} &
+    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-600} &
     echo $! > $log.pid
     sleep 1
     (cd $XIL && make gdb_start EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1

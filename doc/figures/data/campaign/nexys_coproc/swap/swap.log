@@ -1,0 +1,98 @@
+[SWAP] 1791196406301 start TCK 30000000 Hz, dwell 5 s
+[SWAP] 1791196411318 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196411683 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 365 ms
+[SWAP] 1791196412069 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 751 ms
+[SWAP] 1791196417085 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196417462 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 377 ms
+[SWAP] 1791196417881 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 796 ms
+[SWAP] 1791196422919 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196423292 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 373 ms
+[SWAP] 1791196423672 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 753 ms
+[SWAP] 1791196428698 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196429064 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 366 ms
+[SWAP] 1791196429424 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 726 ms
+[SWAP] 1791196434452 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196434812 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 360 ms
+[SWAP] 1791196435212 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 760 ms
+[SWAP] 1791196440248 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196440628 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 380 ms
+[SWAP] 1791196440948 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 700 ms
+[SWAP] 1791196445975 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196446344 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 369 ms
+[SWAP] 1791196446703 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 728 ms
+[SWAP] 1791196451729 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196452110 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 381 ms
+[SWAP] 1791196452441 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 712 ms
+[SWAP] 1791196457466 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196457862 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 396 ms
+[SWAP] 1791196458247 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 781 ms
+[SWAP] 1791196463280 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196463649 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 369 ms
+[SWAP] 1791196464027 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 747 ms
+[SWAP] 1791196469056 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196469427 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 371 ms
+[SWAP] 1791196469804 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 748 ms
+[SWAP] 1791196474827 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196475217 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 390 ms
+[SWAP] 1791196475560 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 733 ms
+[SWAP] 1791196480598 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196480974 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 376 ms
+[SWAP] 1791196481386 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 788 ms
+[SWAP] 1791196486402 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196486761 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 359 ms
+[SWAP] 1791196487101 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 699 ms
+[SWAP] 1791196492141 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196492515 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 374 ms
+[SWAP] 1791196492862 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 721 ms
+[SWAP] 1791196497876 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196498246 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 370 ms
+[SWAP] 1791196498607 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 731 ms
+[SWAP] 1791196503632 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196504014 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 382 ms
+[SWAP] 1791196504369 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 737 ms
+[SWAP] 1791196509387 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196509763 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 376 ms
+[SWAP] 1791196510175 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 788 ms
+[SWAP] 1791196515198 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196515556 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 358 ms
+[SWAP] 1791196515938 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 740 ms
+[SWAP] 1791196520973 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196521347 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 374 ms
+[SWAP] 1791196521705 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 732 ms
+[SWAP] 1791196526715 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196527090 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 375 ms
+[SWAP] 1791196527478 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 763 ms
+[SWAP] 1791196532499 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196532859 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 360 ms
+[SWAP] 1791196533165 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 666 ms
+[SWAP] 1791196538191 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196538566 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 375 ms
+[SWAP] 1791196538963 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 772 ms
+[SWAP] 1791196543994 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196544351 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 357 ms
+[SWAP] 1791196544727 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 733 ms
+[SWAP] 1791196549752 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196550136 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 384 ms
+[SWAP] 1791196550468 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 716 ms
+[SWAP] 1791196555490 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196555872 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 382 ms
+[SWAP] 1791196556253 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 763 ms
+[SWAP] 1791196561269 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196561630 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 361 ms
+[SWAP] 1791196562028 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 759 ms
+[SWAP] 1791196567046 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196567428 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 382 ms
+[SWAP] 1791196567803 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 757 ms
+[SWAP] 1791196572833 decouple impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1791196573201 programmed impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit 1071171 bytes program_hw_devices 368 ms
+[SWAP] 1791196573579 recoupled impl_c/nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 746 ms
+[SWAP] 1791196578610 decouple impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1791196578985 programmed impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit 1071171 bytes program_hw_devices 375 ms
+[SWAP] 1791196579340 recoupled impl_b/nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 730 ms
+[SWAP] 1791196584374 decouple impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1791196584732 programmed impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit 1071171 bytes program_hw_devices 358 ms
+[SWAP] 1791196585027 recoupled impl_grey/nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 653 ms
+[SWAP] 1791196590056 decouple impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1791196590418 programmed impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit 1071171 bytes program_hw_devices 362 ms
+[SWAP] 1791196590737 recoupled impl_1/nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 681 ms
+[SWAP] 1791196595742 end

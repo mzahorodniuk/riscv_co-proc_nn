@@ -1,0 +1,21 @@
+1791189134189 
+1791189134189 === AE integer, software-optimised ===
+1791189134189 fused window pass + cached isqrt + 2x unroll
+1791189134189 
+1791189134189 win 0: score=6454 (exp 6454) mismatch=0  feat=102666 inf=63611 cyc
+1791189134389 win 1: score=14384 (exp 14384) mismatch=0  feat=103282 inf=64026 cyc
+1791189134389 win 2: score=4578 (exp 4578) mismatch=0  feat=103734 inf=63566 cyc
+1791189134589 win 3: score=7270 (exp 7270) mismatch=0  feat=102925 inf=63884 cyc
+1791189134590 win 4: score=4673 (exp 4673) mismatch=0  feat=102614 inf=63829 cyc
+1791189134590 win 5: score=4829 (exp 4829) mismatch=0  feat=103905 inf=63743 cyc
+1791189134791 win 6: score=15279 (exp 15279) mismatch=0  feat=104105 inf=63915 cyc
+1791189134791 win 7: score=18628 (exp 18628) mismatch=0  feat=104126 inf=63930 cyc
+1791189134791 
+1791189134791 --- averages over 8 windows ---
+1791189134991 feature extraction : 103419 cycles
+1791189134991 inference          : 63813 cycles
+1791189134991 total per window   : 167232 cycles
+1791189134991 at 20 MHz          : 8361 us
+1791189134991 vs ae_int (204295) : 81/100
+1791189134991 
+1791189134991 RESULT: PASS (bit-exact)

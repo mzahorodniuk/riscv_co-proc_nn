@@ -1,0 +1,1051 @@
+test,run,metric,value
+ae_opt,1,feature extraction [cycles],103419.0
+ae_opt,1,inference [cycles],63813.0
+ae_opt,1,total per window [cycles],167232.0
+ae_opt,1,at 20 MHz [us],8361.0
+ae_opt,1,result,PASS
+ae_opt,2,feature extraction [cycles],103419.0
+ae_opt,2,inference [cycles],63813.0
+ae_opt,2,total per window [cycles],167232.0
+ae_opt,2,at 20 MHz [us],8361.0
+ae_opt,2,result,PASS
+ae_opt,3,feature extraction [cycles],103419.0
+ae_opt,3,inference [cycles],63813.0
+ae_opt,3,total per window [cycles],167232.0
+ae_opt,3,at 20 MHz [us],8361.0
+ae_opt,3,result,PASS
+ae_opt,4,feature extraction [cycles],103419.0
+ae_opt,4,inference [cycles],63813.0
+ae_opt,4,total per window [cycles],167232.0
+ae_opt,4,at 20 MHz [us],8361.0
+ae_opt,4,result,PASS
+ae_opt,5,feature extraction [cycles],103419.0
+ae_opt,5,inference [cycles],63813.0
+ae_opt,5,total per window [cycles],167232.0
+ae_opt,5,at 20 MHz [us],8361.0
+ae_opt,5,result,PASS
+ae_opt,6,feature extraction [cycles],103419.0
+ae_opt,6,inference [cycles],63813.0
+ae_opt,6,total per window [cycles],167232.0
+ae_opt,6,at 20 MHz [us],8361.0
+ae_opt,6,result,PASS
+ae_opt,7,feature extraction [cycles],103419.0
+ae_opt,7,inference [cycles],63813.0
+ae_opt,7,total per window [cycles],167232.0
+ae_opt,7,at 20 MHz [us],8361.0
+ae_opt,7,result,PASS
+ae_opt,8,feature extraction [cycles],103419.0
+ae_opt,8,inference [cycles],63813.0
+ae_opt,8,total per window [cycles],167232.0
+ae_opt,8,at 20 MHz [us],8361.0
+ae_opt,8,result,PASS
+ae_opt,9,feature extraction [cycles],103419.0
+ae_opt,9,inference [cycles],63813.0
+ae_opt,9,total per window [cycles],167232.0
+ae_opt,9,at 20 MHz [us],8361.0
+ae_opt,9,result,PASS
+ae_opt,10,feature extraction [cycles],103419.0
+ae_opt,10,inference [cycles],63813.0
+ae_opt,10,total per window [cycles],167232.0
+ae_opt,10,at 20 MHz [us],8361.0
+ae_opt,10,result,PASS
+ae_opt,11,feature extraction [cycles],103419.0
+ae_opt,11,inference [cycles],63813.0
+ae_opt,11,total per window [cycles],167232.0
+ae_opt,11,at 20 MHz [us],8361.0
+ae_opt,11,result,PASS
+ae_opt,12,feature extraction [cycles],103419.0
+ae_opt,12,inference [cycles],63813.0
+ae_opt,12,total per window [cycles],167232.0
+ae_opt,12,at 20 MHz [us],8361.0
+ae_opt,12,result,PASS
+ae_opt,13,feature extraction [cycles],103419.0
+ae_opt,13,inference [cycles],63813.0
+ae_opt,13,total per window [cycles],167232.0
+ae_opt,13,at 20 MHz [us],8361.0
+ae_opt,13,result,PASS
+ae_opt,14,feature extraction [cycles],103419.0
+ae_opt,14,inference [cycles],63813.0
+ae_opt,14,total per window [cycles],167232.0
+ae_opt,14,at 20 MHz [us],8361.0
+ae_opt,14,result,PASS
+ae_opt,15,feature extraction [cycles],103419.0
+ae_opt,15,inference [cycles],63813.0
+ae_opt,15,total per window [cycles],167232.0
+ae_opt,15,at 20 MHz [us],8361.0
+ae_opt,15,result,PASS
+ae_opt,16,feature extraction [cycles],103419.0
+ae_opt,16,inference [cycles],63813.0
+ae_opt,16,total per window [cycles],167232.0
+ae_opt,16,at 20 MHz [us],8361.0
+ae_opt,16,result,PASS
+ae_opt,17,feature extraction [cycles],103419.0
+ae_opt,17,inference [cycles],63813.0
+ae_opt,17,total per window [cycles],167232.0
+ae_opt,17,at 20 MHz [us],8361.0
+ae_opt,17,result,PASS
+ae_opt,18,feature extraction [cycles],103419.0
+ae_opt,18,inference [cycles],63813.0
+ae_opt,18,total per window [cycles],167232.0
+ae_opt,18,at 20 MHz [us],8361.0
+ae_opt,18,result,PASS
+ae_opt,19,feature extraction [cycles],103419.0
+ae_opt,19,inference [cycles],63813.0
+ae_opt,19,total per window [cycles],167232.0
+ae_opt,19,at 20 MHz [us],8361.0
+ae_opt,19,result,PASS
+ae_opt,20,feature extraction [cycles],103419.0
+ae_opt,20,inference [cycles],63813.0
+ae_opt,20,total per window [cycles],167232.0
+ae_opt,20,at 20 MHz [us],8361.0
+ae_opt,20,result,PASS
+ae_opt,21,feature extraction [cycles],103419.0
+ae_opt,21,inference [cycles],63813.0
+ae_opt,21,total per window [cycles],167232.0
+ae_opt,21,at 20 MHz [us],8361.0
+ae_opt,21,result,PASS
+ae_opt,22,feature extraction [cycles],103419.0
+ae_opt,22,inference [cycles],63813.0
+ae_opt,22,total per window [cycles],167232.0
+ae_opt,22,at 20 MHz [us],8361.0
+ae_opt,22,result,PASS
+ae_opt,23,feature extraction [cycles],103419.0
+ae_opt,23,inference [cycles],63813.0
+ae_opt,23,total per window [cycles],167232.0
+ae_opt,23,at 20 MHz [us],8361.0
+ae_opt,23,result,PASS
+ae_opt,24,feature extraction [cycles],103419.0
+ae_opt,24,inference [cycles],63813.0
+ae_opt,24,total per window [cycles],167232.0
+ae_opt,24,at 20 MHz [us],8361.0
+ae_opt,24,result,PASS
+ae_opt,25,feature extraction [cycles],103419.0
+ae_opt,25,inference [cycles],63813.0
+ae_opt,25,total per window [cycles],167232.0
+ae_opt,25,at 20 MHz [us],8361.0
+ae_opt,25,result,PASS
+ae_opt,26,feature extraction [cycles],103419.0
+ae_opt,26,inference [cycles],63813.0
+ae_opt,26,total per window [cycles],167232.0
+ae_opt,26,at 20 MHz [us],8361.0
+ae_opt,26,result,PASS
+ae_opt,27,feature extraction [cycles],103419.0
+ae_opt,27,inference [cycles],63813.0
+ae_opt,27,total per window [cycles],167232.0
+ae_opt,27,at 20 MHz [us],8361.0
+ae_opt,27,result,PASS
+ae_opt,28,feature extraction [cycles],103419.0
+ae_opt,28,inference [cycles],63813.0
+ae_opt,28,total per window [cycles],167232.0
+ae_opt,28,at 20 MHz [us],8361.0
+ae_opt,28,result,PASS
+ae_opt,29,feature extraction [cycles],103419.0
+ae_opt,29,inference [cycles],63813.0
+ae_opt,29,total per window [cycles],167232.0
+ae_opt,29,at 20 MHz [us],8361.0
+ae_opt,29,result,PASS
+ae_opt,30,feature extraction [cycles],103419.0
+ae_opt,30,inference [cycles],63813.0
+ae_opt,30,total per window [cycles],167232.0
+ae_opt,30,at 20 MHz [us],8361.0
+ae_opt,30,result,PASS
+ae_opt_ddr,1,feature extraction [cycles],105931.0
+ae_opt_ddr,1,inference [cycles],70552.0
+ae_opt_ddr,1,total per window [cycles],176483.0
+ae_opt_ddr,1,at 20 MHz [us],8824.0
+ae_opt_ddr,1,result,PASS
+ae_opt_ddr,2,feature extraction [cycles],105931.0
+ae_opt_ddr,2,inference [cycles],70552.0
+ae_opt_ddr,2,total per window [cycles],176483.0
+ae_opt_ddr,2,at 20 MHz [us],8824.0
+ae_opt_ddr,2,result,PASS
+ae_opt_ddr,3,feature extraction [cycles],105931.0
+ae_opt_ddr,3,inference [cycles],70552.0
+ae_opt_ddr,3,total per window [cycles],176483.0
+ae_opt_ddr,3,at 20 MHz [us],8824.0
+ae_opt_ddr,3,result,PASS
+ae_opt_ddr,4,feature extraction [cycles],105931.0
+ae_opt_ddr,4,inference [cycles],70552.0
+ae_opt_ddr,4,total per window [cycles],176483.0
+ae_opt_ddr,4,at 20 MHz [us],8824.0
+ae_opt_ddr,4,result,PASS
+ae_opt_ddr,5,feature extraction [cycles],105931.0
+ae_opt_ddr,5,inference [cycles],70552.0
+ae_opt_ddr,5,total per window [cycles],176483.0
+ae_opt_ddr,5,at 20 MHz [us],8824.0
+ae_opt_ddr,5,result,PASS
+ae_opt_ddr,6,feature extraction [cycles],105931.0
+ae_opt_ddr,6,inference [cycles],70552.0
+ae_opt_ddr,6,total per window [cycles],176483.0
+ae_opt_ddr,6,at 20 MHz [us],8824.0
+ae_opt_ddr,6,result,PASS
+ae_opt_ddr,7,feature extraction [cycles],105931.0
+ae_opt_ddr,7,inference [cycles],70552.0
+ae_opt_ddr,7,total per window [cycles],176483.0
+ae_opt_ddr,7,at 20 MHz [us],8824.0
+ae_opt_ddr,7,result,PASS
+ae_opt_ddr,8,feature extraction [cycles],105931.0
+ae_opt_ddr,8,inference [cycles],70552.0
+ae_opt_ddr,8,total per window [cycles],176483.0
+ae_opt_ddr,8,at 20 MHz [us],8824.0
+ae_opt_ddr,8,result,PASS
+ae_opt_ddr,9,feature extraction [cycles],105931.0
+ae_opt_ddr,9,inference [cycles],70552.0
+ae_opt_ddr,9,total per window [cycles],176483.0
+ae_opt_ddr,9,at 20 MHz [us],8824.0
+ae_opt_ddr,9,result,PASS
+ae_opt_ddr,10,feature extraction [cycles],105931.0
+ae_opt_ddr,10,inference [cycles],70552.0
+ae_opt_ddr,10,total per window [cycles],176483.0
+ae_opt_ddr,10,at 20 MHz [us],8824.0
+ae_opt_ddr,10,result,PASS
+ae_opt_ddr,11,feature extraction [cycles],105931.0
+ae_opt_ddr,11,inference [cycles],70552.0
+ae_opt_ddr,11,total per window [cycles],176483.0
+ae_opt_ddr,11,at 20 MHz [us],8824.0
+ae_opt_ddr,11,result,PASS
+ae_opt_ddr,12,feature extraction [cycles],105931.0
+ae_opt_ddr,12,inference [cycles],70552.0
+ae_opt_ddr,12,total per window [cycles],176483.0
+ae_opt_ddr,12,at 20 MHz [us],8824.0
+ae_opt_ddr,12,result,PASS
+ae_opt_ddr,13,feature extraction [cycles],105931.0
+ae_opt_ddr,13,inference [cycles],70552.0
+ae_opt_ddr,13,total per window [cycles],176483.0
+ae_opt_ddr,13,at 20 MHz [us],8824.0
+ae_opt_ddr,13,result,PASS
+ae_opt_ddr,14,feature extraction [cycles],105931.0
+ae_opt_ddr,14,inference [cycles],70552.0
+ae_opt_ddr,14,total per window [cycles],176483.0
+ae_opt_ddr,14,at 20 MHz [us],8824.0
+ae_opt_ddr,14,result,PASS
+ae_opt_ddr,15,feature extraction [cycles],105931.0
+ae_opt_ddr,15,inference [cycles],70552.0
+ae_opt_ddr,15,total per window [cycles],176483.0
+ae_opt_ddr,15,at 20 MHz [us],8824.0
+ae_opt_ddr,15,result,PASS
+ae_opt_ddr,16,feature extraction [cycles],105931.0
+ae_opt_ddr,16,inference [cycles],70552.0
+ae_opt_ddr,16,total per window [cycles],176483.0
+ae_opt_ddr,16,at 20 MHz [us],8824.0
+ae_opt_ddr,16,result,PASS
+ae_opt_ddr,17,feature extraction [cycles],105931.0
+ae_opt_ddr,17,inference [cycles],70552.0
+ae_opt_ddr,17,total per window [cycles],176483.0
+ae_opt_ddr,17,at 20 MHz [us],8824.0
+ae_opt_ddr,17,result,PASS
+ae_opt_ddr,18,feature extraction [cycles],105931.0
+ae_opt_ddr,18,inference [cycles],70552.0
+ae_opt_ddr,18,total per window [cycles],176483.0
+ae_opt_ddr,18,at 20 MHz [us],8824.0
+ae_opt_ddr,18,result,PASS
+ae_opt_ddr,19,feature extraction [cycles],105931.0
+ae_opt_ddr,19,inference [cycles],70552.0
+ae_opt_ddr,19,total per window [cycles],176483.0
+ae_opt_ddr,19,at 20 MHz [us],8824.0
+ae_opt_ddr,19,result,PASS
+ae_opt_ddr,20,feature extraction [cycles],105931.0
+ae_opt_ddr,20,inference [cycles],70552.0
+ae_opt_ddr,20,total per window [cycles],176483.0
+ae_opt_ddr,20,at 20 MHz [us],8824.0
+ae_opt_ddr,20,result,PASS
+ae_opt_ddr,21,feature extraction [cycles],105931.0
+ae_opt_ddr,21,inference [cycles],70552.0
+ae_opt_ddr,21,total per window [cycles],176483.0
+ae_opt_ddr,21,at 20 MHz [us],8824.0
+ae_opt_ddr,21,result,PASS
+ae_opt_ddr,22,feature extraction [cycles],105931.0
+ae_opt_ddr,22,inference [cycles],70552.0
+ae_opt_ddr,22,total per window [cycles],176483.0
+ae_opt_ddr,22,at 20 MHz [us],8824.0
+ae_opt_ddr,22,result,PASS
+ae_opt_ddr,23,feature extraction [cycles],105931.0
+ae_opt_ddr,23,inference [cycles],70552.0
+ae_opt_ddr,23,total per window [cycles],176483.0
+ae_opt_ddr,23,at 20 MHz [us],8824.0
+ae_opt_ddr,23,result,PASS
+ae_opt_ddr,24,feature extraction [cycles],105931.0
+ae_opt_ddr,24,inference [cycles],70552.0
+ae_opt_ddr,24,total per window [cycles],176483.0
+ae_opt_ddr,24,at 20 MHz [us],8824.0
+ae_opt_ddr,24,result,PASS
+ae_opt_ddr,25,feature extraction [cycles],105931.0
+ae_opt_ddr,25,inference [cycles],70552.0
+ae_opt_ddr,25,total per window [cycles],176483.0
+ae_opt_ddr,25,at 20 MHz [us],8824.0
+ae_opt_ddr,25,result,PASS
+ae_opt_ddr,26,feature extraction [cycles],105931.0
+ae_opt_ddr,26,inference [cycles],70552.0
+ae_opt_ddr,26,total per window [cycles],176483.0
+ae_opt_ddr,26,at 20 MHz [us],8824.0
+ae_opt_ddr,26,result,PASS
+ae_opt_ddr,27,feature extraction [cycles],105931.0
+ae_opt_ddr,27,inference [cycles],70552.0
+ae_opt_ddr,27,total per window [cycles],176483.0
+ae_opt_ddr,27,at 20 MHz [us],8824.0
+ae_opt_ddr,27,result,PASS
+ae_opt_ddr,28,feature extraction [cycles],105931.0
+ae_opt_ddr,28,inference [cycles],70552.0
+ae_opt_ddr,28,total per window [cycles],176483.0
+ae_opt_ddr,28,at 20 MHz [us],8824.0
+ae_opt_ddr,28,result,PASS
+ae_opt_ddr,29,feature extraction [cycles],105931.0
+ae_opt_ddr,29,inference [cycles],70552.0
+ae_opt_ddr,29,total per window [cycles],176483.0
+ae_opt_ddr,29,at 20 MHz [us],8824.0
+ae_opt_ddr,29,result,PASS
+ae_opt_ddr,30,feature extraction [cycles],105931.0
+ae_opt_ddr,30,inference [cycles],70552.0
+ae_opt_ddr,30,total per window [cycles],176483.0
+ae_opt_ddr,30,at 20 MHz [us],8824.0
+ae_opt_ddr,30,result,PASS
+ae_ride,1,feature extraction [cycles],106203.0
+ae_ride,1,inference [cycles],70566.0
+ae_ride,1,total per window [cycles],176769.0
+ae_ride,1,"total per window, min window [cycles]",175391.0
+ae_ride,1,"total per window, max window [cycles]",178323.0
+ae_ride,1,scores matching [matching],2166.0
+ae_ride,1,scores matching [total],2166.0
+ae_ride,1,result,PASS
+ae_ride,2,feature extraction [cycles],106203.0
+ae_ride,2,inference [cycles],70566.0
+ae_ride,2,total per window [cycles],176769.0
+ae_ride,2,"total per window, min window [cycles]",175393.0
+ae_ride,2,"total per window, max window [cycles]",178323.0
+ae_ride,2,scores matching [matching],2166.0
+ae_ride,2,scores matching [total],2166.0
+ae_ride,2,result,PASS
+ae_ride,3,feature extraction [cycles],106203.0
+ae_ride,3,inference [cycles],70566.0
+ae_ride,3,total per window [cycles],176769.0
+ae_ride,3,"total per window, min window [cycles]",175389.0
+ae_ride,3,"total per window, max window [cycles]",178323.0
+ae_ride,3,scores matching [matching],2166.0
+ae_ride,3,scores matching [total],2166.0
+ae_ride,3,result,PASS
+ae_ride,4,feature extraction [cycles],106203.0
+ae_ride,4,inference [cycles],70566.0
+ae_ride,4,total per window [cycles],176769.0
+ae_ride,4,"total per window, min window [cycles]",175389.0
+ae_ride,4,"total per window, max window [cycles]",178324.0
+ae_ride,4,scores matching [matching],2166.0
+ae_ride,4,scores matching [total],2166.0
+ae_ride,4,result,PASS
+ae_ride,5,feature extraction [cycles],106203.0
+ae_ride,5,inference [cycles],70566.0
+ae_ride,5,total per window [cycles],176769.0
+ae_ride,5,"total per window, min window [cycles]",175389.0
+ae_ride,5,"total per window, max window [cycles]",178323.0
+ae_ride,5,scores matching [matching],2166.0
+ae_ride,5,scores matching [total],2166.0
+ae_ride,5,result,PASS
+ae_ride,6,feature extraction [cycles],106203.0
+ae_ride,6,inference [cycles],70566.0
+ae_ride,6,total per window [cycles],176769.0
+ae_ride,6,"total per window, min window [cycles]",175391.0
+ae_ride,6,"total per window, max window [cycles]",178323.0
+ae_ride,6,scores matching [matching],2166.0
+ae_ride,6,scores matching [total],2166.0
+ae_ride,6,result,PASS
+ae_ride,7,feature extraction [cycles],106203.0
+ae_ride,7,inference [cycles],70566.0
+ae_ride,7,total per window [cycles],176769.0
+ae_ride,7,"total per window, min window [cycles]",175390.0
+ae_ride,7,"total per window, max window [cycles]",178326.0
+ae_ride,7,scores matching [matching],2166.0
+ae_ride,7,scores matching [total],2166.0
+ae_ride,7,result,PASS
+ae_ride,8,feature extraction [cycles],106203.0
+ae_ride,8,inference [cycles],70566.0
+ae_ride,8,total per window [cycles],176769.0
+ae_ride,8,"total per window, min window [cycles]",175389.0
+ae_ride,8,"total per window, max window [cycles]",178324.0
+ae_ride,8,scores matching [matching],2166.0
+ae_ride,8,scores matching [total],2166.0
+ae_ride,8,result,PASS
+ae_ride,9,feature extraction [cycles],106203.0
+ae_ride,9,inference [cycles],70566.0
+ae_ride,9,total per window [cycles],176769.0
+ae_ride,9,"total per window, min window [cycles]",175389.0
+ae_ride,9,"total per window, max window [cycles]",178323.0
+ae_ride,9,scores matching [matching],2166.0
+ae_ride,9,scores matching [total],2166.0
+ae_ride,9,result,PASS
+ae_ride,10,feature extraction [cycles],106203.0
+ae_ride,10,inference [cycles],70566.0
+ae_ride,10,total per window [cycles],176769.0
+ae_ride,10,"total per window, min window [cycles]",175389.0
+ae_ride,10,"total per window, max window [cycles]",178324.0
+ae_ride,10,scores matching [matching],2166.0
+ae_ride,10,scores matching [total],2166.0
+ae_ride,10,result,PASS
+ae_ride,11,feature extraction [cycles],106203.0
+ae_ride,11,inference [cycles],70566.0
+ae_ride,11,total per window [cycles],176769.0
+ae_ride,11,"total per window, min window [cycles]",175390.0
+ae_ride,11,"total per window, max window [cycles]",178323.0
+ae_ride,11,scores matching [matching],2166.0
+ae_ride,11,scores matching [total],2166.0
+ae_ride,11,result,PASS
+ae_ride,12,feature extraction [cycles],106203.0
+ae_ride,12,inference [cycles],70566.0
+ae_ride,12,total per window [cycles],176769.0
+ae_ride,12,"total per window, min window [cycles]",175389.0
+ae_ride,12,"total per window, max window [cycles]",178323.0
+ae_ride,12,scores matching [matching],2166.0
+ae_ride,12,scores matching [total],2166.0
+ae_ride,12,result,PASS
+ae_ride,13,feature extraction [cycles],106203.0
+ae_ride,13,inference [cycles],70566.0
+ae_ride,13,total per window [cycles],176769.0
+ae_ride,13,"total per window, min window [cycles]",175390.0
+ae_ride,13,"total per window, max window [cycles]",178324.0
+ae_ride,13,scores matching [matching],2166.0
+ae_ride,13,scores matching [total],2166.0
+ae_ride,13,result,PASS
+ae_ride,14,feature extraction [cycles],106203.0
+ae_ride,14,inference [cycles],70566.0
+ae_ride,14,total per window [cycles],176769.0
+ae_ride,14,"total per window, min window [cycles]",175390.0
+ae_ride,14,"total per window, max window [cycles]",178323.0
+ae_ride,14,scores matching [matching],2166.0
+ae_ride,14,scores matching [total],2166.0
+ae_ride,14,result,PASS
+ae_ride,15,feature extraction [cycles],106203.0
+ae_ride,15,inference [cycles],70566.0
+ae_ride,15,total per window [cycles],176769.0
+ae_ride,15,"total per window, min window [cycles]",175389.0
+ae_ride,15,"total per window, max window [cycles]",178327.0
+ae_ride,15,scores matching [matching],2166.0
+ae_ride,15,scores matching [total],2166.0
+ae_ride,15,result,PASS
+ae_ride,16,feature extraction [cycles],106203.0
+ae_ride,16,inference [cycles],70566.0
+ae_ride,16,total per window [cycles],176769.0
+ae_ride,16,"total per window, min window [cycles]",175389.0
+ae_ride,16,"total per window, max window [cycles]",178323.0
+ae_ride,16,scores matching [matching],2166.0
+ae_ride,16,scores matching [total],2166.0
+ae_ride,16,result,PASS
+ae_ride,17,feature extraction [cycles],106203.0
+ae_ride,17,inference [cycles],70566.0
+ae_ride,17,total per window [cycles],176769.0
+ae_ride,17,"total per window, min window [cycles]",175389.0
+ae_ride,17,"total per window, max window [cycles]",178325.0
+ae_ride,17,scores matching [matching],2166.0
+ae_ride,17,scores matching [total],2166.0
+ae_ride,17,result,PASS
+ae_ride,18,feature extraction [cycles],106203.0
+ae_ride,18,inference [cycles],70566.0
+ae_ride,18,total per window [cycles],176769.0
+ae_ride,18,"total per window, min window [cycles]",175390.0
+ae_ride,18,"total per window, max window [cycles]",178324.0
+ae_ride,18,scores matching [matching],2166.0
+ae_ride,18,scores matching [total],2166.0
+ae_ride,18,result,PASS
+ae_ride,19,feature extraction [cycles],106203.0
+ae_ride,19,inference [cycles],70566.0
+ae_ride,19,total per window [cycles],176769.0
+ae_ride,19,"total per window, min window [cycles]",175389.0
+ae_ride,19,"total per window, max window [cycles]",178323.0
+ae_ride,19,scores matching [matching],2166.0
+ae_ride,19,scores matching [total],2166.0
+ae_ride,19,result,PASS
+ae_ride,20,feature extraction [cycles],106203.0
+ae_ride,20,inference [cycles],70566.0
+ae_ride,20,total per window [cycles],176769.0
+ae_ride,20,"total per window, min window [cycles]",175391.0
+ae_ride,20,"total per window, max window [cycles]",178323.0
+ae_ride,20,scores matching [matching],2166.0
+ae_ride,20,scores matching [total],2166.0
+ae_ride,20,result,PASS
+ae_ride,21,feature extraction [cycles],106203.0
+ae_ride,21,inference [cycles],70566.0
+ae_ride,21,total per window [cycles],176769.0
+ae_ride,21,"total per window, min window [cycles]",175391.0
+ae_ride,21,"total per window, max window [cycles]",178323.0
+ae_ride,21,scores matching [matching],2166.0
+ae_ride,21,scores matching [total],2166.0
+ae_ride,21,result,PASS
+ae_ride,22,feature extraction [cycles],106203.0
+ae_ride,22,inference [cycles],70566.0
+ae_ride,22,total per window [cycles],176769.0
+ae_ride,22,"total per window, min window [cycles]",175389.0
+ae_ride,22,"total per window, max window [cycles]",178323.0
+ae_ride,22,scores matching [matching],2166.0
+ae_ride,22,scores matching [total],2166.0
+ae_ride,22,result,PASS
+ae_ride,23,feature extraction [cycles],106203.0
+ae_ride,23,inference [cycles],70566.0
+ae_ride,23,total per window [cycles],176769.0
+ae_ride,23,"total per window, min window [cycles]",175392.0
+ae_ride,23,"total per window, max window [cycles]",178323.0
+ae_ride,23,scores matching [matching],2166.0
+ae_ride,23,scores matching [total],2166.0
+ae_ride,23,result,PASS
+ae_ride,24,feature extraction [cycles],106203.0
+ae_ride,24,inference [cycles],70566.0
+ae_ride,24,total per window [cycles],176769.0
+ae_ride,24,"total per window, min window [cycles]",175391.0
+ae_ride,24,"total per window, max window [cycles]",178324.0
+ae_ride,24,scores matching [matching],2166.0
+ae_ride,24,scores matching [total],2166.0
+ae_ride,24,result,PASS
+ae_ride,25,feature extraction [cycles],106203.0
+ae_ride,25,inference [cycles],70566.0
+ae_ride,25,total per window [cycles],176769.0
+ae_ride,25,"total per window, min window [cycles]",175390.0
+ae_ride,25,"total per window, max window [cycles]",178323.0
+ae_ride,25,scores matching [matching],2166.0
+ae_ride,25,scores matching [total],2166.0
+ae_ride,25,result,PASS
+ae_ride,26,feature extraction [cycles],106203.0
+ae_ride,26,inference [cycles],70566.0
+ae_ride,26,total per window [cycles],176769.0
+ae_ride,26,"total per window, min window [cycles]",175391.0
+ae_ride,26,"total per window, max window [cycles]",178323.0
+ae_ride,26,scores matching [matching],2166.0
+ae_ride,26,scores matching [total],2166.0
+ae_ride,26,result,PASS
+ae_ride,27,feature extraction [cycles],106203.0
+ae_ride,27,inference [cycles],70566.0
+ae_ride,27,total per window [cycles],176769.0
+ae_ride,27,"total per window, min window [cycles]",175391.0
+ae_ride,27,"total per window, max window [cycles]",178325.0
+ae_ride,27,scores matching [matching],2166.0
+ae_ride,27,scores matching [total],2166.0
+ae_ride,27,result,PASS
+ae_ride,28,feature extraction [cycles],106203.0
+ae_ride,28,inference [cycles],70566.0
+ae_ride,28,total per window [cycles],176769.0
+ae_ride,28,"total per window, min window [cycles]",175390.0
+ae_ride,28,"total per window, max window [cycles]",178323.0
+ae_ride,28,scores matching [matching],2166.0
+ae_ride,28,scores matching [total],2166.0
+ae_ride,28,result,PASS
+ae_ride,29,feature extraction [cycles],106203.0
+ae_ride,29,inference [cycles],70566.0
+ae_ride,29,total per window [cycles],176769.0
+ae_ride,29,"total per window, min window [cycles]",175390.0
+ae_ride,29,"total per window, max window [cycles]",178324.0
+ae_ride,29,scores matching [matching],2166.0
+ae_ride,29,scores matching [total],2166.0
+ae_ride,29,result,PASS
+ae_ride,30,feature extraction [cycles],106203.0
+ae_ride,30,inference [cycles],70566.0
+ae_ride,30,total per window [cycles],176769.0
+ae_ride,30,"total per window, min window [cycles]",175389.0
+ae_ride,30,"total per window, max window [cycles]",178323.0
+ae_ride,30,scores matching [matching],2166.0
+ae_ride,30,scores matching [total],2166.0
+ae_ride,30,result,PASS
+d1_ddr3_test,1,result,PASS
+d1_ddr3_test,2,result,PASS
+d1_ddr3_test,3,result,PASS
+d1_ddr3_test,4,result,PASS
+d1_ddr3_test,5,result,PASS
+d1_ddr3_test,6,result,PASS
+d1_ddr3_test,7,result,PASS
+d1_ddr3_test,8,result,PASS
+d1_ddr3_test,9,result,PASS
+d1_ddr3_test,10,result,PASS
+d1_ddr3_test,11,result,PASS
+d1_ddr3_test,12,result,PASS
+d1_ddr3_test,13,result,PASS
+d1_ddr3_test,14,result,PASS
+d1_ddr3_test,15,result,PASS
+d1_ddr3_test,16,result,PASS
+d1_ddr3_test,17,result,PASS
+d1_ddr3_test,18,result,PASS
+d1_ddr3_test,19,result,PASS
+d1_ddr3_test,20,result,PASS
+d1_ddr3_test,21,result,PASS
+d1_ddr3_test,22,result,PASS
+d1_ddr3_test,23,result,PASS
+d1_ddr3_test,24,result,PASS
+d1_ddr3_test,25,result,PASS
+d1_ddr3_test,26,result,PASS
+d1_ddr3_test,27,result,PASS
+d1_ddr3_test,28,result,PASS
+d1_ddr3_test,29,result,PASS
+d1_ddr3_test,30,result,PASS
+ddr_memtest,1,region 1 write [cycles],100663398.0
+ddr_memtest,1,region 1 read+check [cycles],248303805.0
+ddr_memtest,1,region 2 write [cycles],100663398.0
+ddr_memtest,1,region 2 read+check [cycles],248303804.0
+ddr_memtest,1,memtest errors,0.0
+ddr_memtest,1,result,PASS
+ddr_memtest,2,region 1 write [cycles],100663398.0
+ddr_memtest,2,region 1 read+check [cycles],248303847.0
+ddr_memtest,2,region 2 write [cycles],100663398.0
+ddr_memtest,2,region 2 read+check [cycles],248303881.0
+ddr_memtest,2,memtest errors,0.0
+ddr_memtest,2,result,PASS
+ddr_memtest,3,region 1 write [cycles],100663398.0
+ddr_memtest,3,region 1 read+check [cycles],248303882.0
+ddr_memtest,3,region 2 write [cycles],100663398.0
+ddr_memtest,3,region 2 read+check [cycles],248303881.0
+ddr_memtest,3,memtest errors,0.0
+ddr_memtest,3,result,PASS
+ddr_memtest,4,region 1 write [cycles],100663398.0
+ddr_memtest,4,region 1 read+check [cycles],248303892.0
+ddr_memtest,4,region 2 write [cycles],100663398.0
+ddr_memtest,4,region 2 read+check [cycles],248303881.0
+ddr_memtest,4,memtest errors,0.0
+ddr_memtest,4,result,PASS
+ddr_memtest,5,region 1 write [cycles],100663398.0
+ddr_memtest,5,region 1 read+check [cycles],248303857.0
+ddr_memtest,5,region 2 write [cycles],100663398.0
+ddr_memtest,5,region 2 read+check [cycles],248303881.0
+ddr_memtest,5,memtest errors,0.0
+ddr_memtest,5,result,PASS
+ddr_memtest,6,region 1 write [cycles],100663398.0
+ddr_memtest,6,region 1 read+check [cycles],248303910.0
+ddr_memtest,6,region 2 write [cycles],100663398.0
+ddr_memtest,6,region 2 read+check [cycles],248303813.0
+ddr_memtest,6,memtest errors,0.0
+ddr_memtest,6,result,PASS
+ddr_memtest,7,region 1 write [cycles],100663398.0
+ddr_memtest,7,region 1 read+check [cycles],248303827.0
+ddr_memtest,7,region 2 write [cycles],100663398.0
+ddr_memtest,7,region 2 read+check [cycles],248303882.0
+ddr_memtest,7,memtest errors,0.0
+ddr_memtest,7,result,PASS
+ddr_memtest,8,region 1 write [cycles],100663398.0
+ddr_memtest,8,region 1 read+check [cycles],248303918.0
+ddr_memtest,8,region 2 write [cycles],100663398.0
+ddr_memtest,8,region 2 read+check [cycles],248303812.0
+ddr_memtest,8,memtest errors,0.0
+ddr_memtest,8,result,PASS
+ddr_memtest,9,region 1 write [cycles],100663398.0
+ddr_memtest,9,region 1 read+check [cycles],248303892.0
+ddr_memtest,9,region 2 write [cycles],100663398.0
+ddr_memtest,9,region 2 read+check [cycles],248303813.0
+ddr_memtest,9,memtest errors,0.0
+ddr_memtest,9,result,PASS
+ddr_memtest,10,region 1 write [cycles],100663398.0
+ddr_memtest,10,region 1 read+check [cycles],248303910.0
+ddr_memtest,10,region 2 write [cycles],100663398.0
+ddr_memtest,10,region 2 read+check [cycles],248303813.0
+ddr_memtest,10,memtest errors,0.0
+ddr_memtest,10,result,PASS
+ddr_memtest,11,region 1 write [cycles],100663398.0
+ddr_memtest,11,region 1 read+check [cycles],248303879.0
+ddr_memtest,11,region 2 write [cycles],100663398.0
+ddr_memtest,11,region 2 read+check [cycles],248303881.0
+ddr_memtest,11,memtest errors,0.0
+ddr_memtest,11,result,PASS
+ddr_memtest,12,region 1 write [cycles],100663398.0
+ddr_memtest,12,region 1 read+check [cycles],248303808.0
+ddr_memtest,12,region 2 write [cycles],100663398.0
+ddr_memtest,12,region 2 read+check [cycles],248303880.0
+ddr_memtest,12,memtest errors,0.0
+ddr_memtest,12,result,PASS
+ddr_memtest,13,region 1 write [cycles],100663398.0
+ddr_memtest,13,region 1 read+check [cycles],248303869.0
+ddr_memtest,13,region 2 write [cycles],100663398.0
+ddr_memtest,13,region 2 read+check [cycles],248303881.0
+ddr_memtest,13,memtest errors,0.0
+ddr_memtest,13,result,PASS
+ddr_memtest,14,region 1 write [cycles],100663398.0
+ddr_memtest,14,region 1 read+check [cycles],248303806.0
+ddr_memtest,14,region 2 write [cycles],100663398.0
+ddr_memtest,14,region 2 read+check [cycles],248303880.0
+ddr_memtest,14,memtest errors,0.0
+ddr_memtest,14,result,PASS
+ddr_memtest,15,region 1 write [cycles],100663398.0
+ddr_memtest,15,region 1 read+check [cycles],248303855.0
+ddr_memtest,15,region 2 write [cycles],100663398.0
+ddr_memtest,15,region 2 read+check [cycles],248303882.0
+ddr_memtest,15,memtest errors,0.0
+ddr_memtest,15,result,PASS
+ddr_memtest,16,region 1 write [cycles],100663398.0
+ddr_memtest,16,region 1 read+check [cycles],248303872.0
+ddr_memtest,16,region 2 write [cycles],100663398.0
+ddr_memtest,16,region 2 read+check [cycles],248303880.0
+ddr_memtest,16,memtest errors,0.0
+ddr_memtest,16,result,PASS
+ddr_memtest,17,region 1 write [cycles],100663398.0
+ddr_memtest,17,region 1 read+check [cycles],248303843.0
+ddr_memtest,17,region 2 write [cycles],100663398.0
+ddr_memtest,17,region 2 read+check [cycles],248303881.0
+ddr_memtest,17,memtest errors,0.0
+ddr_memtest,17,result,PASS
+ddr_memtest,18,region 1 write [cycles],100663398.0
+ddr_memtest,18,region 1 read+check [cycles],248303937.0
+ddr_memtest,18,region 2 write [cycles],100663398.0
+ddr_memtest,18,region 2 read+check [cycles],248303813.0
+ddr_memtest,18,memtest errors,0.0
+ddr_memtest,18,result,PASS
+ddr_memtest,19,region 1 write [cycles],100663398.0
+ddr_memtest,19,region 1 read+check [cycles],248303900.0
+ddr_memtest,19,region 2 write [cycles],100663398.0
+ddr_memtest,19,region 2 read+check [cycles],248303813.0
+ddr_memtest,19,memtest errors,0.0
+ddr_memtest,19,result,PASS
+ddr_memtest,20,region 1 write [cycles],100663398.0
+ddr_memtest,20,region 1 read+check [cycles],248303837.0
+ddr_memtest,20,region 2 write [cycles],100663398.0
+ddr_memtest,20,region 2 read+check [cycles],248303881.0
+ddr_memtest,20,memtest errors,0.0
+ddr_memtest,20,result,PASS
+ddr_memtest,21,region 1 write [cycles],100663398.0
+ddr_memtest,21,region 1 read+check [cycles],248303938.0
+ddr_memtest,21,region 2 write [cycles],100663398.0
+ddr_memtest,21,region 2 read+check [cycles],248303812.0
+ddr_memtest,21,memtest errors,0.0
+ddr_memtest,21,result,PASS
+ddr_memtest,22,region 1 write [cycles],100663398.0
+ddr_memtest,22,region 1 read+check [cycles],248303851.0
+ddr_memtest,22,region 2 write [cycles],100663398.0
+ddr_memtest,22,region 2 read+check [cycles],248303882.0
+ddr_memtest,22,memtest errors,0.0
+ddr_memtest,22,result,PASS
+ddr_memtest,23,region 1 write [cycles],100663398.0
+ddr_memtest,23,region 1 read+check [cycles],248303810.0
+ddr_memtest,23,region 2 write [cycles],100663398.0
+ddr_memtest,23,region 2 read+check [cycles],248303881.0
+ddr_memtest,23,memtest errors,0.0
+ddr_memtest,23,result,PASS
+ddr_memtest,24,region 1 write [cycles],100663398.0
+ddr_memtest,24,region 1 read+check [cycles],248303924.0
+ddr_memtest,24,region 2 write [cycles],100663398.0
+ddr_memtest,24,region 2 read+check [cycles],248303813.0
+ddr_memtest,24,memtest errors,0.0
+ddr_memtest,24,result,PASS
+ddr_memtest,25,region 1 write [cycles],100663398.0
+ddr_memtest,25,region 1 read+check [cycles],248303934.0
+ddr_memtest,25,region 2 write [cycles],100663398.0
+ddr_memtest,25,region 2 read+check [cycles],248303813.0
+ddr_memtest,25,memtest errors,0.0
+ddr_memtest,25,result,PASS
+ddr_memtest,26,region 1 write [cycles],100663398.0
+ddr_memtest,26,region 1 read+check [cycles],248303802.0
+ddr_memtest,26,region 2 write [cycles],100663398.0
+ddr_memtest,26,region 2 read+check [cycles],248303802.0
+ddr_memtest,26,memtest errors,0.0
+ddr_memtest,26,result,PASS
+ddr_memtest,27,region 1 write [cycles],100663398.0
+ddr_memtest,27,region 1 read+check [cycles],248303880.0
+ddr_memtest,27,region 2 write [cycles],100663398.0
+ddr_memtest,27,region 2 read+check [cycles],248303880.0
+ddr_memtest,27,memtest errors,0.0
+ddr_memtest,27,result,PASS
+ddr_memtest,28,region 1 write [cycles],100663398.0
+ddr_memtest,28,region 1 read+check [cycles],248303892.0
+ddr_memtest,28,region 2 write [cycles],100663398.0
+ddr_memtest,28,region 2 read+check [cycles],248303880.0
+ddr_memtest,28,memtest errors,0.0
+ddr_memtest,28,result,PASS
+ddr_memtest,29,region 1 write [cycles],100663398.0
+ddr_memtest,29,region 1 read+check [cycles],248303853.0
+ddr_memtest,29,region 2 write [cycles],100663398.0
+ddr_memtest,29,region 2 read+check [cycles],248303881.0
+ddr_memtest,29,memtest errors,0.0
+ddr_memtest,29,result,PASS
+ddr_memtest,30,region 1 write [cycles],100663398.0
+ddr_memtest,30,region 1 read+check [cycles],248303903.0
+ddr_memtest,30,region 2 write [cycles],100663398.0
+ddr_memtest,30,region 2 read+check [cycles],248303881.0
+ddr_memtest,30,memtest errors,0.0
+ddr_memtest,30,result,PASS
+mem_lat,1,BRAM load [cycles/access],12.9
+mem_lat,1,BRAM store [cycles/access],9.0
+mem_lat,1,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,1,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,1,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,1,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,1,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,1,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,1,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,1,result,DONE
+mem_lat,2,BRAM load [cycles/access],12.9
+mem_lat,2,BRAM store [cycles/access],9.0
+mem_lat,2,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,2,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,2,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,2,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,2,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,2,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,2,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,2,result,DONE
+mem_lat,3,BRAM load [cycles/access],12.9
+mem_lat,3,BRAM store [cycles/access],9.0
+mem_lat,3,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,3,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,3,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,3,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,3,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,3,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,3,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,3,result,DONE
+mem_lat,4,BRAM load [cycles/access],12.9
+mem_lat,4,BRAM store [cycles/access],9.0
+mem_lat,4,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,4,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,4,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,4,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,4,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,4,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,4,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,4,result,DONE
+mem_lat,5,BRAM load [cycles/access],12.9
+mem_lat,5,BRAM store [cycles/access],9.0
+mem_lat,5,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,5,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,5,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,5,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,5,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,5,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,5,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,5,result,DONE
+mem_lat,6,BRAM load [cycles/access],12.9
+mem_lat,6,BRAM store [cycles/access],9.0
+mem_lat,6,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,6,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,6,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,6,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,6,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,6,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,6,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,6,result,DONE
+mem_lat,7,BRAM load [cycles/access],12.9
+mem_lat,7,BRAM store [cycles/access],9.0
+mem_lat,7,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,7,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,7,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,7,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,7,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,7,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,7,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,7,result,DONE
+mem_lat,8,BRAM load [cycles/access],12.9
+mem_lat,8,BRAM store [cycles/access],9.0
+mem_lat,8,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,8,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,8,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,8,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,8,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,8,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,8,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,8,result,DONE
+mem_lat,9,BRAM load [cycles/access],12.9
+mem_lat,9,BRAM store [cycles/access],9.0
+mem_lat,9,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,9,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,9,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,9,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,9,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,9,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,9,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,9,result,DONE
+mem_lat,10,BRAM load [cycles/access],12.9
+mem_lat,10,BRAM store [cycles/access],9.0
+mem_lat,10,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,10,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,10,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,10,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,10,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,10,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,10,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,10,result,DONE
+mem_lat,11,BRAM load [cycles/access],12.9
+mem_lat,11,BRAM store [cycles/access],9.0
+mem_lat,11,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,11,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,11,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,11,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,11,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,11,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,11,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,11,result,DONE
+mem_lat,12,BRAM load [cycles/access],12.9
+mem_lat,12,BRAM store [cycles/access],9.0
+mem_lat,12,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,12,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,12,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,12,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,12,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,12,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,12,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,12,result,DONE
+mem_lat,13,BRAM load [cycles/access],12.9
+mem_lat,13,BRAM store [cycles/access],9.0
+mem_lat,13,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,13,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,13,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,13,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,13,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,13,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,13,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,13,result,DONE
+mem_lat,14,BRAM load [cycles/access],12.9
+mem_lat,14,BRAM store [cycles/access],9.0
+mem_lat,14,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,14,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,14,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,14,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,14,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,14,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,14,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,14,result,DONE
+mem_lat,15,BRAM load [cycles/access],12.9
+mem_lat,15,BRAM store [cycles/access],9.0
+mem_lat,15,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,15,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,15,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,15,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,15,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,15,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,15,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,15,result,DONE
+mem_lat,16,BRAM load [cycles/access],12.9
+mem_lat,16,BRAM store [cycles/access],9.0
+mem_lat,16,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,16,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,16,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,16,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,16,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,16,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,16,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,16,result,DONE
+mem_lat,17,BRAM load [cycles/access],12.9
+mem_lat,17,BRAM store [cycles/access],9.0
+mem_lat,17,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,17,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,17,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,17,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,17,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,17,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,17,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,17,result,DONE
+mem_lat,18,BRAM load [cycles/access],12.9
+mem_lat,18,BRAM store [cycles/access],9.0
+mem_lat,18,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,18,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,18,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,18,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,18,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,18,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,18,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,18,result,DONE
+mem_lat,19,BRAM load [cycles/access],12.9
+mem_lat,19,BRAM store [cycles/access],9.0
+mem_lat,19,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,19,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,19,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,19,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,19,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,19,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,19,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,19,result,DONE
+mem_lat,20,BRAM load [cycles/access],12.9
+mem_lat,20,BRAM store [cycles/access],9.0
+mem_lat,20,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,20,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,20,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,20,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,20,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,20,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,20,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,20,result,DONE
+mem_lat,21,BRAM load [cycles/access],12.9
+mem_lat,21,BRAM store [cycles/access],9.0
+mem_lat,21,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,21,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,21,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,21,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,21,"DDR store, line absent, clean victim [cycles/access]",15.5
+mem_lat,21,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,21,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,21,result,DONE
+mem_lat,22,BRAM load [cycles/access],12.9
+mem_lat,22,BRAM store [cycles/access],9.0
+mem_lat,22,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,22,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,22,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,22,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,22,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,22,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,22,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,22,result,DONE
+mem_lat,23,BRAM load [cycles/access],12.9
+mem_lat,23,BRAM store [cycles/access],9.0
+mem_lat,23,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,23,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,23,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,23,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,23,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,23,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,23,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,23,result,DONE
+mem_lat,24,BRAM load [cycles/access],12.9
+mem_lat,24,BRAM store [cycles/access],9.0
+mem_lat,24,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,24,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,24,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,24,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,24,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,24,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,24,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,24,result,DONE
+mem_lat,25,BRAM load [cycles/access],12.9
+mem_lat,25,BRAM store [cycles/access],9.0
+mem_lat,25,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,25,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,25,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,25,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,25,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,25,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,25,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,25,result,DONE
+mem_lat,26,BRAM load [cycles/access],12.9
+mem_lat,26,BRAM store [cycles/access],9.0
+mem_lat,26,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,26,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,26,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,26,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,26,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,26,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,26,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,26,result,DONE
+mem_lat,27,BRAM load [cycles/access],12.9
+mem_lat,27,BRAM store [cycles/access],9.0
+mem_lat,27,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,27,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,27,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,27,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,27,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,27,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,27,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,27,result,DONE
+mem_lat,28,BRAM load [cycles/access],12.9
+mem_lat,28,BRAM store [cycles/access],9.0
+mem_lat,28,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,28,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,28,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,28,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,28,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,28,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,28,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,28,result,DONE
+mem_lat,29,BRAM load [cycles/access],12.9
+mem_lat,29,BRAM store [cycles/access],9.0
+mem_lat,29,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,29,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,29,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,29,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,29,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,29,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,29,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,29,result,DONE
+mem_lat,30,BRAM load [cycles/access],12.9
+mem_lat,30,BRAM store [cycles/access],9.0
+mem_lat,30,"DDR load, line resident (hit) [cycles/access]",18.0
+mem_lat,30,"DDR load, line absent, clean victim [cycles/access]",24.0
+mem_lat,30,"DDR load, line absent, dirty victim [cycles/access]",25.5
+mem_lat,30,"DDR store, line resident (hit) [cycles/access]",12.0
+mem_lat,30,"DDR store, line absent, clean victim [cycles/access]",15.6
+mem_lat,30,DDR load of lines just store-missed [cycles/access],18.0
+mem_lat,30,"DDR sequential load, stride 4 B [cycles/access]",18.8
+mem_lat,30,result,DONE

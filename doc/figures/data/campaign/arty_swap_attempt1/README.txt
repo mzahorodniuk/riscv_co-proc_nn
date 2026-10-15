@@ -1,0 +1,1 @@
+Attempt 1 of the Arty swap test (2026-10-05 11:01): coproc_loop_feat did not start (board.sh start returned before the UART logger; OpenOCD not up), and Vivado lost the device after 6 of 32 swaps. Rerun in arty_coproc/swap.
