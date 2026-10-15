@@ -611,6 +611,20 @@ Known quirks (carried over from Stage 1):
 
 ## 6. Log
 
+- 2026-10-15 — **The merged line on the Nexys** (branch `nexys` = step 15 + `main`;
+  kept in `hw/xilinx/build_nexys_merged/`; logs `doc/figures/data/*_nexys_merged*`).
+  - **Build** (`DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`, 41 min with the IPs already
+    built): all five runs WNS +15.048 ns, WHS +0.031 ns or better, 0 failing endpoints;
+    `pr_verify` passes (B, C, H, greybox). Whole design 17,911 LUT with A (step 15:
+    18,729), 26,686 with H (27,498): the smaller feature unit from `main`. RP with A
+    3,943 LUT, 20 DSP. Partials 2,756,915 B.
+  - **Board** (Nexys): control 63,813 inference cycles; `ae_feat` / `ae_feat_axi` PASS
+    with A (window 1,084 / 1,143 cycles) and H (826 / 885; step 15: 823 / 882, FFIN +3);
+    swap test A → H → C → greybox → A, 30 s apart, 30 MHz TCK, `coproc_loop_feat`:
+    **bad = 0** over 930,793 windows, err = 0; load 844 ms, decoupled 1,109-1,114 ms.
+  - **`board.sh`** now stops only this board's OpenOCD and hw_server (by the
+    `XILINX_JTAG_SERIAL` in their environment), so a session on the Arty is left alone.
+
 - 2026-10-11 — **Step 15, stage 1 done on the Nexys: RM H, the network from hls4ml**
   (branch `step15-hls4ml`; kept in `hw/xilinx/build_nexys_hls/`; results in
   `STAGE2_RESULTS.md` Q10).

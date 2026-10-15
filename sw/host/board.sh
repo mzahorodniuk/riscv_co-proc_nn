@@ -24,29 +24,48 @@ HERE=$(dirname $(realpath $0))
 # Programs come from this script's tree (settings.sh may be another worktree's)
 EXAMPLES=${EXAMPLES:-$(realpath $HERE/../SoC/examples)}
 UNTIL=${UNTIL:-RESULT:}
+OCD_LOG=/tmp/claude_openocd_${XILINX_JTAG_SERIAL}.log
+
+# PIDs of the processes named $1 that were started for this board: their
+# environment carries this board's XILINX_JTAG_SERIAL. A bare pkill would also
+# stop the tools of the other board plugged into the host.
+own_pids() {
+    local pid
+    for pid in $(pgrep -x $1); do
+        tr '\0' '\n' < /proc/$pid/environ 2>/dev/null \
+            | grep -qx "XILINX_JTAG_SERIAL=${XILINX_JTAG_SERIAL}" && echo $pid
+    done
+    return 0
+}
+
+stop_own() {
+    local pids=$(own_pids $1)
+    [ -n "$pids" ] && { kill $pids 2>/dev/null || true; }   # it may have exited by now
+    for i in $(seq 1 20); do [ -z "$(own_pids $1)" ] && break; sleep 0.5; done
+    return 0
+}
 
 openocd_stop() {
-    pkill -x openocd 2>/dev/null || true
-    for i in $(seq 1 20); do pgrep -x openocd >/dev/null || break; sleep 0.5; done
+    stop_own openocd
 }
 
 openocd_up() {
-    if ! pgrep -x openocd >/dev/null; then
-        pkill -x hw_server 2>/dev/null || true
+    if [ -z "$(own_pids openocd)" ]; then
+        stop_own hw_server
         sleep 1
-        (cd $XIL && nohup make openocd_run > /tmp/claude_openocd.log 2>&1 &)
+        (cd $XIL && nohup make openocd_run > $OCD_LOG 2>&1 &)
         for i in $(seq 1 180); do
-            grep -q "Listening on port 3004" /tmp/claude_openocd.log 2>/dev/null && break
+            grep -q "Listening on port" $OCD_LOG 2>/dev/null && break
             sleep 0.5
         done
-        grep -q "Listening on port 3004" /tmp/claude_openocd.log || { tail -20 /tmp/claude_openocd.log; exit 1; }
+        grep -q "Listening on port" $OCD_LOG || { tail -20 $OCD_LOG; exit 1; }
     fi
 }
 
 case $1 in
 program)
     openocd_stop
-    pkill -x hw_server 2>/dev/null || true
+    stop_own hw_server
     sleep 2
     bit=$(realpath $2)
     # probe file: given, next to the bitstream, or at a kept build's root
@@ -59,7 +78,7 @@ program)
         echo "program attempt $try failed"; tail -5 /tmp/claude_program.log; sleep 5
     done
     grep -E "End of startup status|ERROR" /tmp/claude_program.log | tail -3
-    pkill -x hw_server 2>/dev/null || true
+    stop_own hw_server
     ;;
 run)
     openocd_up
@@ -94,7 +113,7 @@ swap)
     (cd $XIL && make swap_sequence XILINX_BITSTREAM=$B/impl_1/simplyv.bit XILINX_PROBE_LTX=$B/simplyv.ltx \
         NN_DWELL=$dwell NN_TCK=$tck NN_SWAPS="$parts") > $log.vivado 2>&1 || true
     grep "^\[SWAP\]" $log.vivado > $log
-    pkill -x hw_server 2>/dev/null || true
+    stop_own hw_server
     cat $log
     ;;
 openocd_stop)
