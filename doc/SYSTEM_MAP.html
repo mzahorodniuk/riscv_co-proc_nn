@@ -214,10 +214,10 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="dataflow">
   <h2>System dataflow</h2>
-  <p class="lede">The core reaches the co-processor two ways: directly through its APU port (a <code>custom-0</code> instruction), or through loads and stores to NNCTL on MBUS. Both meet at an arbiter in front of the static shim. The Reconfigurable Partition reads its input from, and writes its results to, NNMEM, the dual-port BRAM it shares with the CPU. The host drives the board over USB-JTAG (Vivado, OpenOCD) or over Ethernet: a W5500 on Pmod JA feeds the management controller, which is a fifth MBUS master, writes partial bitstreams into the ICAP, and decouples and resets on its own. A sensor DMA (step 17), the sixth MBUS master, streams samples from an SPI sensor on Pmod JB (or its built-in emulator) into a ring in NNMEM and interrupts the core (PLIC line 7) when a window is ready, so the CPU only issues the window's ops.</p>
+  <p class="lede">Read it left to right. The host tools reach the board over one USB cable (JTAG + UART) or over Ethernet. On the board, outside the FPGA, sit the W5500 on Pmod JA and the sensor on Pmod JB. Inside the FPGA everything that starts a bus transaction is on the left of MBUS, everything it addresses is on the right, and the co-processor sits behind two of those slaves: NNCTL (requests) and NNMEM (data). Three paths bypass MBUS: the core's APU port (top), NNMEM port B into the Reconfigurable Partition, and the management controller's ICAP and control lines (bottom). The sensor DMA (step 17) writes samples into a ring in NNMEM and raises PLIC line 7 when a window is ready, so the CPU only issues the window's ops.</p>
 
   <div class="card diagram">
-  <svg viewBox="0 0 1110 900" role="img" aria-label="System dataflow diagram">
+  <svg viewBox="0 0 1120 830" role="img" aria-label="System dataflow: host, board, MBUS masters, crossbar, slaves and NN co-processor">
     <defs>
       <marker id="a"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
       <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-core"/></marker>
@@ -226,241 +226,256 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah-stat"/></marker>
     </defs>
 
-    <!-- Host -->
-    <rect x="10" y="20" width="210" height="640" rx="14" class="b-host"/>
-    <text x="115" y="50" text-anchor="middle" class="t">Host PC</text>
-    <rect x="25" y="70" width="180" height="66" rx="9" class="b-item"/>
-    <text x="115" y="94" text-anchor="middle" class="t">Vivado hw_manager</text>
-    <text x="115" y="111" text-anchor="middle" class="s">full + partial bitstreams</text>
-    <text x="115" y="126" text-anchor="middle" class="s">VIO: reset, decouple</text>
-    <rect x="25" y="150" width="180" height="66" rx="9" class="b-item"/>
-    <text x="115" y="174" text-anchor="middle" class="t">OpenOCD + GDB</text>
-    <text x="115" y="191" text-anchor="middle" class="s">load .elf into BRAM_0</text>
-    <text x="115" y="206" text-anchor="middle" class="s">run, break, inspect</text>
-    <rect x="25" y="245" width="180" height="66" rx="9" class="b-item"/>
-    <text x="115" y="269" text-anchor="middle" class="t">uart_log.py</text>
-    <text x="115" y="286" text-anchor="middle" class="s">UART lines + host time</text>
-    <text x="115" y="301" text-anchor="middle" class="s">RESULT: … per program</text>
-    <rect x="25" y="330" width="180" height="66" rx="9" class="b-item"/>
-    <text x="115" y="354" text-anchor="middle" class="t">board.sh</text>
-    <text x="115" y="371" text-anchor="middle" class="s">program · run · swap</text>
-    <text x="115" y="386" text-anchor="middle" class="s">stage2_eval.sh drives it</text>
-    <text x="115" y="440" text-anchor="middle" class="s">Logs land in</text>
-    <text x="115" y="456" text-anchor="middle" class="m">doc/figures/data/</text>
-    <text x="115" y="480" text-anchor="middle" class="s">then stage2_plots.py →</text>
-    <text x="115" y="496" text-anchor="middle" class="m">STAGE2_RESULTS.md</text>
-    <rect x="25" y="540" width="180" height="82" rx="9" class="b-stat"/>
-    <text x="115" y="564" text-anchor="middle" class="t">netboard.py</text>
-    <text x="115" y="581" text-anchor="middle" class="s">no USB: run · uart · swap</text>
-    <text x="115" y="596" text-anchor="middle" class="s">peek/poke · hold · socreset</text>
-    <text x="115" y="611" text-anchor="middle" class="m">enp2s0 192.168.50.1</text>
+    <!-- ============ Column 1: host PC ============ -->
+    <rect x="10" y="30" width="170" height="785" rx="14" class="b-host"/>
+    <text x="95" y="56" text-anchor="middle" class="t">Host PC</text>
 
-    <!-- W5500 (on the board, Pmod JA) -->
-    <path d="M115 622 V686" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
-    <text x="123" y="650" class="lbl">Ethernet</text>
-    <text x="123" y="664" class="lbl">TCP 5000 / 5001</text>
-    <rect x="25" y="688" width="180" height="62" rx="9" class="b-stat"/>
-    <text x="115" y="711" text-anchor="middle" class="t">W5500 · Pmod JA</text>
-    <text x="115" y="727" text-anchor="middle" class="m">192.168.50.10</text>
-    <text x="115" y="742" text-anchor="middle" class="s">TCP/IP in hardware</text>
-    <path d="M205 719 H278" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
-    <text x="210" y="712" class="lbl">SPI</text>
+    <rect x="22" y="84" width="146" height="62" rx="9" class="b-item"/>
+    <text x="95" y="107" text-anchor="middle" class="t">uart_log.py</text>
+    <text x="95" y="124" text-anchor="middle" class="s">UART lines + host time</text>
+    <text x="95" y="138" text-anchor="middle" class="s">RESULT: … per program</text>
 
-    <!-- FPGA frame -->
-    <rect x="250" y="20" width="850" height="860" rx="14" class="b-fpga"/>
-    <text x="266" y="872" class="lbl">FPGA (Nexys A7-100T) · core, MBUS and co-processor share one 20 MHz clock (PBUS 10 MHz); the management controller runs at 50 MHz</text>
+    <rect x="22" y="175" width="146" height="62" rx="9" class="b-item"/>
+    <text x="95" y="198" text-anchor="middle" class="t" style="font-size:12.5px">Vivado hw_manager</text>
+    <text x="95" y="215" text-anchor="middle" class="s">full + partial bitstreams</text>
+    <text x="95" y="229" text-anchor="middle" class="s">VIO: reset, decouple</text>
 
-    <!-- JTAG chain -->
-    <path d="M220 40 H1000" class="w"/>
-    <path d="M555 40 V58" class="w" marker-end="url(#a)"/>
-    <path d="M735 40 V58" class="w" marker-end="url(#a)"/>
-    <path d="M1000 40 V58" class="w" marker-end="url(#a)"/>
-    <text x="232" y="34" class="lbl">JTAG</text>
+    <rect x="22" y="250" width="146" height="62" rx="9" class="b-item"/>
+    <text x="95" y="273" text-anchor="middle" class="t">OpenOCD + GDB</text>
+    <text x="95" y="290" text-anchor="middle" class="s">load .elf into BRAM_0</text>
+    <text x="95" y="304" text-anchor="middle" class="s">run, break, inspect</text>
 
-    <!-- Masters -->
-    <rect x="280" y="60" width="170" height="80" rx="10" class="b-core"/>
-    <text x="365" y="90" text-anchor="middle" class="t">CV32E40P</text>
-    <text x="365" y="108" text-anchor="middle" class="m">rv_socket.sv</text>
-    <text x="365" y="124" text-anchor="middle" class="s">+ APU patch (custom-0)</text>
+    <text x="95" y="360" text-anchor="middle" class="s">board.sh · stage2_eval.sh</text>
+    <text x="95" y="375" text-anchor="middle" class="s">drive the tools above;</text>
+    <text x="95" y="390" text-anchor="middle" class="s">logs land in</text>
+    <text x="95" y="405" text-anchor="middle" class="m">doc/figures/data/</text>
+    <text x="95" y="420" text-anchor="middle" class="s">→ STAGE2_RESULTS.md</text>
 
-    <rect x="480" y="60" width="150" height="80" rx="10" class="b-item"/>
-    <text x="555" y="90" text-anchor="middle" class="t">riscv_dbg_bscane</text>
-    <text x="555" y="108" text-anchor="middle" class="s">RISC-V debug module</text>
-    <text x="555" y="124" text-anchor="middle" class="s">GDB ↔ core</text>
+    <rect x="22" y="605" width="146" height="110" rx="9" class="b-stat"/>
+    <text x="95" y="628" text-anchor="middle" class="t">netboard.py</text>
+    <text x="95" y="645" text-anchor="middle" class="s">run · uart · swap</text>
+    <text x="95" y="660" text-anchor="middle" class="s">peek/poke · hold · reset</text>
+    <text x="95" y="675" text-anchor="middle" class="s">sdma_feed.py → emulator</text>
+    <text x="95" y="693" text-anchor="middle" class="m">enp2s0 192.168.50.1</text>
 
-    <rect x="660" y="60" width="150" height="80" rx="10" class="b-item"/>
-    <text x="735" y="90" text-anchor="middle" class="t">sys_master</text>
-    <text x="735" y="108" text-anchor="middle" class="s">JTAG-to-AXI master</text>
-    <text x="735" y="124" text-anchor="middle" class="s">clk_wiz · resets</text>
+    <!-- host ↔ board -->
+    <path d="M215 115 H170" class="w" marker-end="url(#a)"/>
+    <path d="M168 206 H213" class="w" marker-end="url(#a)"/>
+    <path d="M168 281 H213" class="w" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M168 660 H213" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
 
-    <rect x="930" y="60" width="140" height="80" rx="10" class="b-stat"/>
-    <text x="1000" y="90" text-anchor="middle" class="t">xlnx_vio</text>
-    <text x="1000" y="108" text-anchor="middle" class="m">vio_resetn</text>
-    <text x="1000" y="124" text-anchor="middle" class="m">nn_decouple</text>
+    <!-- ============ Column 2: on the board, outside the FPGA ============ -->
+    <rect x="203" y="30" width="124" height="785" rx="14" class="b-host"/>
+    <text x="215" y="56" class="t">Board</text>
 
-    <!-- MBUS -->
-    <path d="M400 140 V178" class="w-core" marker-end="url(#ac)"/>
-    <text x="408" y="164" class="lbl">instr + data</text>
-    <path d="M555 140 V178" class="w" marker-end="url(#a)"/>
-    <path d="M735 140 V178" class="w" marker-end="url(#a)"/>
-    <rect x="330" y="180" width="750" height="36" rx="9" class="b-bus"/>
-    <text x="705" y="203" text-anchor="middle" class="t">MBUS · AXI4 crossbar (xlnx_mbus_crossbar), 6 masters</text>
+    <rect x="215" y="84" width="100" height="246" rx="9" class="b-item"/>
+    <text x="265" y="190" text-anchor="middle" class="t">USB</text>
+    <text x="265" y="207" text-anchor="middle" class="s">JTAG + UART</text>
+    <text x="265" y="222" text-anchor="middle" class="s">one cable</text>
 
-    <!-- Slaves -->
-    <path d="M397 216 V258" class="w" marker-end="url(#a)"/>
-    <path d="M551 216 V258" class="w" marker-end="url(#a)"/>
-    <path d="M705 216 V258" class="w" marker-end="url(#a)"/>
-    <path d="M859 216 V258" class="w" marker-end="url(#a)"/>
-    <path d="M1013 216 V258" class="w-mem" marker-end="url(#am)"/>
+    <rect x="215" y="455" width="100" height="90" rx="9" class="b-item"/>
+    <text x="265" y="477" text-anchor="middle" class="t">Sensor</text>
+    <text x="265" y="493" text-anchor="middle" class="s">Pmod JB</text>
+    <text x="265" y="508" text-anchor="middle" class="s">STM32 / ST part</text>
+    <text x="265" y="524" text-anchor="middle" class="m">0xA8 → X Y Z</text>
+    <text x="265" y="538" text-anchor="middle" class="m">416 Hz</text>
 
-    <rect x="330" y="260" width="134" height="80" rx="10" class="b-item"/>
-    <text x="397" y="288" text-anchor="middle" class="t">PBUS</text>
-    <text x="397" y="305" text-anchor="middle" class="m">0x20000</text>
-    <text x="397" y="321" text-anchor="middle" class="s">UART · GPIO · TIM</text>
+    <rect x="215" y="620" width="100" height="80" rx="9" class="b-stat"/>
+    <text x="265" y="642" text-anchor="middle" class="t">W5500</text>
+    <text x="265" y="658" text-anchor="middle" class="s">Pmod JA</text>
+    <text x="265" y="673" text-anchor="middle" class="s">TCP/IP in hw</text>
+    <text x="265" y="689" text-anchor="middle" class="m">192.168.50.10</text>
 
-    <rect x="484" y="260" width="134" height="80" rx="10" class="b-mem"/>
-    <text x="551" y="288" text-anchor="middle" class="t">BRAM_0</text>
-    <text x="551" y="305" text-anchor="middle" class="m">0x00000 · 64 KiB</text>
-    <text x="551" y="321" text-anchor="middle" class="s">code + stack</text>
+    <!-- board → FPGA pins -->
+    <path d="M315 260 H373" class="w" marker-end="url(#a)"/>
+    <text x="331" y="254" text-anchor="middle" class="lbl">JTAG</text>
+    <path d="M315 500 H373" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
+    <text x="331" y="494" text-anchor="middle" class="lbl">SPI</text>
+    <text x="331" y="516" text-anchor="middle" class="lbl">DRDY</text>
+    <path d="M315 660 H373" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
+    <text x="331" y="654" text-anchor="middle" class="lbl">SPI</text>
 
-    <rect x="638" y="260" width="134" height="80" rx="10" class="b-item"/>
-    <text x="705" y="288" text-anchor="middle" class="t">CLINT · PLIC</text>
-    <text x="705" y="305" text-anchor="middle" class="m">0x30000 · 0x4000000</text>
-    <text x="705" y="321" text-anchor="middle" class="s">timer · ext IRQ</text>
+    <!-- ============ FPGA ============ -->
+    <rect x="345" y="30" width="765" height="785" rx="14" class="b-fpga"/>
+    <text x="360" y="808" class="lbl">FPGA (Nexys A7-100T) · core, MBUS, co-processor 20 MHz · PBUS 10 MHz · management 50 MHz</text>
 
-    <rect x="792" y="260" width="134" height="80" rx="10" class="b-stat"/>
-    <text x="859" y="288" text-anchor="middle" class="t">NNCTL</text>
-    <text x="859" y="305" text-anchor="middle" class="m">0x60000 · 4 KiB</text>
-    <text x="859" y="321" text-anchor="middle" class="m">nn_coproc_axi.sv</text>
+    <!-- UART: PBUS → host (hops over the APU wire) -->
+    <path d="M720 84 V70 a6 6 0 0 1 0 -12 V40 H295 V82" class="w" marker-end="url(#a)"/>
+    <text x="480" y="53" class="lbl">UART → host</text>
 
-    <rect x="946" y="260" width="134" height="80" rx="10" class="b-mem"/>
-    <text x="1013" y="288" text-anchor="middle" class="t">NNMEM</text>
-    <text x="1013" y="305" text-anchor="middle" class="m">0x50000 · 32 KiB</text>
-    <text x="1013" y="321" text-anchor="middle" class="s">dual-port BRAM, port A</text>
+    <!-- APU: core → arbiter, bypassing MBUS -->
+    <path d="M470 84 V64 H885 V450" class="w-core" marker-end="url(#ac)"/>
+    <text x="0" y="0" class="lbl" transform="translate(877 260) rotate(-90)" text-anchor="middle">APU · custom-0 · req / op / a / b</text>
 
-    <!-- UART to host (hop over APU wire) -->
-    <path d="M330 285 H306 a6 6 0 0 0 -12 0 H268 a6 6 0 0 0 -12 0 H222" class="w" marker-end="url(#a)"/>
-    <text x="232" y="279" class="lbl">UART</text>
+    <!-- ---- Masters ---- -->
+    <rect x="375" y="84" width="190" height="72" rx="10" class="b-core"/>
+    <text x="470" y="108" text-anchor="middle" class="t">CV32E40P</text>
+    <text x="470" y="125" text-anchor="middle" class="m">rv_socket.sv · INSTR + DATA</text>
+    <text x="470" y="141" text-anchor="middle" class="s">+ APU patch (custom-0)</text>
 
-    <!-- APU path -->
-    <path d="M300 140 V438" class="w-core" marker-end="url(#ac)"/>
-    <text x="0" y="0" class="lbl" transform="translate(291 210) rotate(-90)" text-anchor="middle">APU · req / op / a / b</text>
+    <rect x="375" y="175" width="190" height="225" rx="12" class="b-host"/>
+    <text x="387" y="193" class="lbl">JTAG</text>
+    <rect x="387" y="203" width="166" height="56" rx="8" class="b-item"/>
+    <text x="470" y="223" text-anchor="middle" class="t">riscv_dbg_bscane</text>
+    <text x="470" y="238" text-anchor="middle" class="s">RISC-V debug module (GDB)</text>
+    <text x="470" y="252" text-anchor="middle" class="m">DBG_MASTER</text>
+    <rect x="387" y="269" width="166" height="56" rx="8" class="b-item"/>
+    <text x="470" y="289" text-anchor="middle" class="t">sys_master</text>
+    <text x="470" y="304" text-anchor="middle" class="s">JTAG-to-AXI, clk_wiz</text>
+    <text x="470" y="318" text-anchor="middle" class="m">SYS_MASTER</text>
+    <rect x="387" y="335" width="166" height="56" rx="8" class="b-stat"/>
+    <text x="470" y="355" text-anchor="middle" class="t">xlnx_vio</text>
+    <text x="470" y="370" text-anchor="middle" class="s">Vivado: reset, decouple</text>
+    <text x="470" y="384" text-anchor="middle" class="m">vio_resetn · nn_decouple</text>
 
-    <!-- NNCTL to arbiter -->
-    <path d="M859 340 V372 H400 V438" class="w" marker-end="url(#a)"/>
-    <text x="640" y="366" text-anchor="middle" class="lbl">loads / stores become requests</text>
+    <rect x="375" y="430" width="190" height="140" rx="12" class="b-stat"/>
+    <text x="387" y="451" class="t" style="font-size:12.5px">sdma_top · sensor DMA</text>
+    <text x="387" y="466" class="m">rtl/sdma/ · IRQ → PLIC 7</text>
+    <rect x="387" y="476" width="80" height="40" rx="7" class="b-item"/>
+    <text x="427" y="493" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
+    <text x="427" y="508" text-anchor="middle" class="s">SPI master</text>
+    <rect x="473" y="476" width="80" height="40" rx="7" class="b-item"/>
+    <text x="513" y="493" text-anchor="middle" class="t" style="font-size:12px">sens_emu</text>
+    <text x="513" y="508" text-anchor="middle" class="s">FIFO 512</text>
+    <rect x="387" y="522" width="80" height="40" rx="7" class="b-item"/>
+    <text x="427" y="539" text-anchor="middle" class="t" style="font-size:12px">DMA FSM</text>
+    <text x="427" y="554" text-anchor="middle" class="s">ring · window</text>
+    <rect x="473" y="522" width="80" height="40" rx="7" class="b-item"/>
+    <text x="513" y="539" text-anchor="middle" class="t" style="font-size:12px">mgmt_axi</text>
+    <text x="513" y="554" text-anchor="middle" class="s">SDMA_MASTER</text>
 
-    <!-- Co-processor group -->
-    <rect x="270" y="392" width="815" height="200" rx="12" class="b-group"/>
-    <text x="420" y="414" class="lbl">NN co-processor · hw/xilinx/rtl/coproc/</text>
+    <rect x="375" y="595" width="190" height="150" rx="12" class="b-stat"/>
+    <text x="387" y="616" class="t" style="font-size:12.5px">mgmt_top · management</text>
+    <text x="387" y="631" class="m">rtl/mgmt/ · 50 MHz · CDC</text>
+    <rect x="387" y="641" width="80" height="40" rx="7" class="b-item"/>
+    <text x="427" y="658" text-anchor="middle" class="t" style="font-size:12px">PicoRV32</text>
+    <text x="427" y="673" text-anchor="middle" class="s">firmware</text>
+    <rect x="473" y="641" width="80" height="40" rx="7" class="b-item"/>
+    <text x="513" y="658" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
+    <text x="513" y="673" text-anchor="middle" class="s">W5500 frames</text>
+    <rect x="387" y="687" width="80" height="40" rx="7" class="b-item"/>
+    <text x="427" y="704" text-anchor="middle" class="t" style="font-size:12px">mgmt_uart</text>
+    <text x="427" y="719" text-anchor="middle" class="s">UART tap</text>
+    <rect x="473" y="687" width="80" height="40" rx="7" class="b-item"/>
+    <text x="513" y="704" text-anchor="middle" class="t" style="font-size:12px">mgmt_axi</text>
+    <text x="513" y="719" text-anchor="middle" class="s">MGMT_MASTER</text>
 
-    <rect x="285" y="440" width="150" height="70" rx="10" class="b-stat"/>
-    <text x="360" y="465" text-anchor="middle" class="t">nn_coproc_arb</text>
-    <text x="360" y="482" text-anchor="middle" class="s">port 0 APU · port 1 AXI</text>
-    <text x="360" y="497" text-anchor="middle" class="s">one request in flight</text>
+    <!-- masters → MBUS -->
+    <path d="M565 120 H588" class="w-core" marker-end="url(#ac)"/>
+    <path d="M553 231 H588" class="w" marker-end="url(#a)"/>
+    <path d="M553 297 H588" class="w" marker-end="url(#a)"/>
+    <path d="M565 500 H588" class="w" marker-end="url(#a)"/>
+    <path d="M565 660 H588" class="w" marker-end="url(#a)"/>
 
-    <path d="M435 475 H488" class="w" marker-end="url(#a)"/>
+    <!-- ---- MBUS ---- -->
+    <rect x="590" y="84" width="35" height="661" rx="9" class="b-bus"/>
+    <text x="0" y="0" class="t" transform="translate(612 415) rotate(-90)" text-anchor="middle">MBUS · AXI4 crossbar · 6 masters → 8 slaves</text>
 
-    <rect x="490" y="440" width="180" height="70" rx="10" class="b-stat"/>
-    <text x="580" y="465" text-anchor="middle" class="t">nn_coproc_top (shim)</text>
-    <text x="580" y="482" text-anchor="middle" class="s">INFO 0 · timeout → error</text>
-    <text x="580" y="497" text-anchor="middle" class="s">decouple · regs both ways</text>
+    <!-- MBUS → slaves -->
+    <path d="M625 115 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 189 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 255 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 327 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 407 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 481 H648" class="w" marker-end="url(#a)"/>
+    <path d="M625 552 H648" class="w-mem" marker-end="url(#am)"/>
 
-    <path d="M670 461 H728" class="w-rp" marker-end="url(#ar)"/>
-    <text x="699" y="455" text-anchor="middle" class="lbl">cmd</text>
-    <path d="M730 491 H672" class="w-rp" marker-end="url(#ar)"/>
-    <text x="701" y="507" text-anchor="middle" class="lbl">rsp</text>
+    <!-- ---- Slaves ---- -->
+    <rect x="650" y="84" width="140" height="62" rx="10" class="b-item"/>
+    <text x="720" y="105" text-anchor="middle" class="t">PBUS · 10 MHz</text>
+    <text x="720" y="121" text-anchor="middle" class="m">0x20000</text>
+    <text x="720" y="136" text-anchor="middle" class="s">UART · GPIO · TIM</text>
 
-    <!-- RP -->
-    <rect x="730" y="410" width="345" height="172" rx="12" class="b-rp"/>
-    <text x="745" y="432" class="t">nn_rp · Reconfigurable Partition</text>
-    <text x="745" y="448" class="s">one RM loaded at a time (DFX Pblock)</text>
-    <rect x="745" y="458" width="250" height="36" rx="7" class="b-chip"/>
-    <text x="755" y="473" class="t" style="font-size:12px">RM A · B · C  int12 MAC lanes</text>
-    <text x="755" y="487" class="m">nn_ae/nn_rp.sv + rm_x weights</text>
-    <rect x="745" y="499" width="250" height="36" rx="7" class="b-chip"/>
-    <text x="755" y="514" class="t" style="font-size:12px">RM H  hls4ml network</text>
-    <text x="755" y="528" class="m">nn_hls/nn_rp.sv + rm_h/hls/*.v</text>
-    <rect x="745" y="540" width="250" height="36" rx="7" class="b-chip"/>
-    <text x="755" y="555" class="t" style="font-size:12px">echo (test) · greybox (empty)</text>
-    <text x="755" y="569" class="m">rm_echo/nn_rp.sv · tied off</text>
-    <text x="1036" y="500" text-anchor="middle" class="s">all use</text>
-    <text x="1036" y="514" text-anchor="middle" class="m">nn_feat</text>
-    <text x="1036" y="528" text-anchor="middle" class="s">(A·B·C·H)</text>
+    <rect x="650" y="158" width="140" height="62" rx="10" class="b-mem"/>
+    <text x="720" y="179" text-anchor="middle" class="t">BRAM_0</text>
+    <text x="720" y="195" text-anchor="middle" class="m">0x00000 · 64 KiB</text>
+    <text x="720" y="210" text-anchor="middle" class="s">code + stack</text>
 
-    <!-- NNMEM port B -->
-    <path d="M1013 342 V408" class="w-mem" marker-start="url(#am)" marker-end="url(#am)"/>
-    <text x="1021" y="380" class="lbl">port B</text>
+    <rect x="650" y="232" width="140" height="46" rx="10" class="b-item"/>
+    <text x="720" y="252" text-anchor="middle" class="t">DMmem</text>
+    <text x="720" y="268" text-anchor="middle" class="m">0x10000 · debug</text>
 
-    <!-- Decouple -->
-    <path d="M1070 100 H1090 V603 H580 V512" class="w-dash" marker-end="url(#as)"/>
-    <text x="840" y="619" text-anchor="middle" class="lbl">nn_decouple, VIO OR controller (during partial reconfiguration)</text>
+    <rect x="650" y="290" width="140" height="74" rx="10" class="b-item"/>
+    <text x="720" y="311" text-anchor="middle" class="t">CLINT · PLIC</text>
+    <text x="720" y="327" text-anchor="middle" class="m">0x30000 · 0x4000000</text>
+    <text x="720" y="342" text-anchor="middle" class="s">timer · ext IRQ → core</text>
+    <text x="720" y="356" text-anchor="middle" class="s">line 7 ← sdma_top</text>
 
-    <!-- Management controller -->
-    <rect x="280" y="654" width="795" height="96" rx="12" class="b-stat"/>
-    <text x="296" y="676" class="t">mgmt_top · management controller</text>
-    <text x="530" y="676" class="m">hw/xilinx/rtl/mgmt/ · firmware sw/mgmt/</text>
-    <rect x="296" y="688" width="150" height="50" rx="7" class="b-item"/>
-    <text x="371" y="708" text-anchor="middle" class="t" style="font-size:12px">PicoRV32 + 32 KB</text>
-    <text x="371" y="724" text-anchor="middle" class="s">TCP servers, ops</text>
-    <rect x="456" y="688" width="140" height="50" rx="7" class="b-item"/>
-    <text x="526" y="708" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
-    <text x="526" y="724" text-anchor="middle" class="s">W5500 frames</text>
-    <rect x="606" y="688" width="140" height="50" rx="7" class="b-item"/>
-    <text x="676" y="708" text-anchor="middle" class="t" style="font-size:12px">mgmt_uart</text>
-    <text x="676" y="724" text-anchor="middle" class="s">SoC UART tap</text>
-    <rect x="756" y="688" width="140" height="50" rx="7" class="b-item"/>
-    <text x="826" y="708" text-anchor="middle" class="t" style="font-size:12px">mgmt_axi</text>
-    <text x="826" y="724" text-anchor="middle" class="s">MBUS master</text>
-    <rect x="906" y="688" width="155" height="50" rx="7" class="b-chip"/>
-    <text x="983" y="708" text-anchor="middle" class="t" style="font-size:12px">ICAPE2</text>
-    <text x="983" y="724" text-anchor="middle" class="s">partials, readback</text>
+    <rect x="650" y="376" width="140" height="62" rx="10" class="b-stat"/>
+    <text x="720" y="397" text-anchor="middle" class="t">SDMA_0</text>
+    <text x="720" y="413" text-anchor="middle" class="m">0x70000 · 4 KiB</text>
+    <text x="720" y="428" text-anchor="middle" class="s">sdma_top registers</text>
 
-    <!-- mgmt → MBUS (fifth master) -->
-    <path d="M280 680 H262 V198 H328" class="w" marker-end="url(#a)"/>
-    <text x="0" y="0" class="lbl" transform="translate(256 470) rotate(-90)" text-anchor="middle">MGMT_MASTER · clock converter 50 → 20 MHz</text>
-    <!-- ICAP → RP -->
-    <path d="M983 688 V586" class="w-rp" marker-end="url(#ar)"/>
-    <text x="991" y="642" class="lbl">partial bitstream</text>
-    <!-- mgmt decouple joins the VIO's -->
-    <path d="M640 654 V607" class="w-dash" marker-end="url(#as)"/>
-    <text x="648" y="640" class="lbl">decouple · core hold · SoC reset</text>
+    <rect x="650" y="450" width="140" height="62" rx="10" class="b-stat"/>
+    <text x="720" y="471" text-anchor="middle" class="t">NNCTL</text>
+    <text x="720" y="487" text-anchor="middle" class="m">0x60000 · 4 KiB</text>
+    <text x="720" y="502" text-anchor="middle" class="m">nn_coproc_axi.sv</text>
 
-    <!-- Sensor (Pmod JB) -->
-    <rect x="25" y="770" width="180" height="76" rx="9" class="b-item"/>
-    <text x="115" y="793" text-anchor="middle" class="t">Sensor · Pmod JB</text>
-    <text x="115" y="810" text-anchor="middle" class="s">STM32 (17d) or ST part</text>
-    <text x="115" y="826" text-anchor="middle" class="m">0xA8 → X Y Z · 416 Hz</text>
-    <path d="M205 806 H278" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
-    <text x="210" y="799" class="lbl">SPI</text>
-    <text x="210" y="822" class="lbl">DRDY</text>
+    <rect x="650" y="524" width="140" height="128" rx="10" class="b-mem"/>
+    <text x="720" y="545" text-anchor="middle" class="t">NNMEM</text>
+    <text x="720" y="561" text-anchor="middle" class="m">0x50000 · 32 KiB</text>
+    <text x="720" y="577" text-anchor="middle" class="s">dual-port BRAM</text>
+    <text x="720" y="595" text-anchor="middle" class="s">A ← MBUS: CPU, sdma</text>
+    <text x="720" y="610" text-anchor="middle" class="s">B ↔ co-processor</text>
+    <text x="720" y="628" text-anchor="middle" class="s">sensor ring lives here</text>
 
-    <!-- Sensor DMA -->
-    <rect x="280" y="762" width="795" height="96" rx="12" class="b-stat"/>
-    <text x="296" y="784" class="t">sdma_top · sensor DMA</text>
-    <text x="470" y="784" class="m">hw/xilinx/rtl/sdma/ · SDMA_0 0x70000 · IRQ → PLIC line 7</text>
-    <rect x="296" y="796" width="150" height="50" rx="7" class="b-item"/>
-    <text x="371" y="816" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
-    <text x="371" y="832" text-anchor="middle" class="s">2.5 MHz · pass-through</text>
-    <rect x="456" y="796" width="140" height="50" rx="7" class="b-item"/>
-    <text x="526" y="816" text-anchor="middle" class="t" style="font-size:12px">sens_emu</text>
-    <text x="526" y="832" text-anchor="middle" class="s">FIFO 512 · fed by host</text>
-    <rect x="606" y="796" width="140" height="50" rx="7" class="b-item"/>
-    <text x="676" y="816" text-anchor="middle" class="t" style="font-size:12px">DMA FSM</text>
-    <text x="676" y="832" text-anchor="middle" class="s">ring + mirror · window</text>
-    <rect x="756" y="796" width="140" height="50" rx="7" class="b-item"/>
-    <text x="826" y="816" text-anchor="middle" class="t" style="font-size:12px">mgmt_axi</text>
-    <text x="826" y="832" text-anchor="middle" class="s">SDMA_MASTER</text>
-    <rect x="906" y="796" width="155" height="50" rx="7" class="b-mem"/>
-    <text x="983" y="816" text-anchor="middle" class="t" style="font-size:12px">→ NNMEM port A</text>
-    <text x="983" y="832" text-anchor="middle" class="s">ring writes via MBUS</text>
+    <!-- ---- NN co-processor ---- -->
+    <rect x="810" y="420" width="290" height="322" rx="12" class="b-group"/>
+    <text x="1090" y="438" text-anchor="end" class="lbl">NN co-processor · rtl/coproc/</text>
+
+    <!-- NNCTL → arbiter -->
+    <path d="M790 481 H828" class="w" marker-end="url(#a)"/>
+
+    <rect x="830" y="452" width="110" height="58" rx="10" class="b-stat"/>
+    <text x="885" y="472" text-anchor="middle" class="t" style="font-size:12px">nn_coproc_arb</text>
+    <text x="885" y="488" text-anchor="middle" class="s">APU · NNCTL</text>
+    <text x="885" y="502" text-anchor="middle" class="s">one at a time</text>
+
+    <path d="M940 481 H958" class="w" marker-end="url(#a)"/>
+
+    <rect x="960" y="452" width="125" height="58" rx="10" class="b-stat"/>
+    <text x="1022" y="472" text-anchor="middle" class="t" style="font-size:12px">nn_coproc_top</text>
+    <text x="1022" y="488" text-anchor="middle" class="s">shim · timeout</text>
+    <text x="1022" y="502" text-anchor="middle" class="s">decouple ← VIO/mgmt</text>
+
+    <path d="M1022 512 V532" class="w-rp" marker-start="url(#ar)" marker-end="url(#ar)"/>
+    <text x="1030" y="526" class="lbl">cmd / rsp</text>
+
+    <rect x="825" y="534" width="260" height="188" rx="12" class="b-rp"/>
+    <text x="838" y="555" class="t">nn_rp · Reconfigurable Partition</text>
+    <text x="838" y="570" class="s">one RM loaded at a time (DFX Pblock)</text>
+    <rect x="838" y="580" width="234" height="34" rx="7" class="b-chip"/>
+    <text x="848" y="595" class="t" style="font-size:12px">RM A · B · C  int12 MAC lanes</text>
+    <text x="848" y="608" class="m">nn_ae/nn_rp.sv + rm_x weights</text>
+    <rect x="838" y="618" width="234" height="34" rx="7" class="b-chip"/>
+    <text x="848" y="633" class="t" style="font-size:12px">RM H  hls4ml network</text>
+    <text x="848" y="646" class="m">nn_hls/nn_rp.sv + rm_h/hls/*.v</text>
+    <rect x="838" y="656" width="234" height="34" rx="7" class="b-chip"/>
+    <text x="848" y="671" class="t" style="font-size:12px">echo (test) · greybox (empty)</text>
+    <text x="848" y="684" class="m">rm_echo/nn_rp.sv · tied off</text>
+    <text x="838" y="710" class="s">A · B · C · H share nn_feat (FWIN)</text>
+
+    <!-- NNMEM port B ↔ RP -->
+    <path d="M792 612 H823" class="w-mem" marker-start="url(#am)" marker-end="url(#am)"/>
+
+    <!-- ---- Bottom: management controller's paths outside MBUS ---- -->
+    <!-- ICAP: partial bitstreams into the RP -->
+    <path d="M510 745 V762 H648" class="w-rp" marker-end="url(#ar)"/>
+    <rect x="650" y="750" width="100" height="24" rx="6" class="b-chip"/>
+    <text x="700" y="766" text-anchor="middle" class="t" style="font-size:12px">ICAPE2</text>
+    <path d="M750 762 H1000 V724" class="w-rp" marker-end="url(#ar)"/>
+    <text x="770" y="757" class="lbl">partial bitstream</text>
+    <!-- control: decouple, core hold, SoC reset into the shim -->
+    <path d="M430 745 V790 H1094 V481 H1087" class="w-dash" marker-end="url(#as)"/>
+    <text x="770" y="786" class="lbl">decouple · core hold · SoC reset</text>
   </svg>
   <div class="legend">
     <span><i class="sw" style="background:var(--core-bg);border-color:var(--core)"></i>CPU / APU path</span>
     <span><i class="sw" style="background:var(--mem-bg);border-color:var(--mem)"></i>Memory</span>
-    <span><i class="sw" style="background:var(--stat-bg);border-color:var(--stat)"></i>Static co-processor and management logic</span>
+    <span><i class="sw" style="background:var(--stat-bg);border-color:var(--stat)"></i>Static co-processor, management and sensor logic</span>
     <span><i class="sw" style="background:var(--rp-bg);border-color:var(--rp);border-style:dashed"></i>Reconfigurable (swapped by partial bitstream)</span>
     <span><i class="sw" style="background:var(--bus-bg);border-color:var(--bus)"></i>Interconnect</span>
+    <span><i class="sw" style="background:transparent;border-color:var(--stat);border-style:dashed"></i>Dashed wire: off-chip serial link or control line</span>
   </div>
   </div>
 </section>
