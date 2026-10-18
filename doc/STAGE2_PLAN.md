@@ -202,6 +202,7 @@ per completed step, or per coherent sub-step.
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
+| 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | 18a done |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -575,6 +576,43 @@ the rides of `~/maintenance_prediction`.
   - 17d STM32 firmware `sw/stm32_sensemu/` (owner wires JB);
   - 17e (later) a real sensor, once the part is chosen.
 
+### Step 18 — RMs from one Brevitas model through QONNX: FINN (RM F) and hls4ml (RM Q)
+
+Owner request (2026-10-19): use the model workflow of `~/maintenance_prediction`
+(Brevitas → ONNX) and generate the co-processor's network from it with FINN and
+hls4ml; test the co-processor with every RISC-V core the SoC supports. Owner decisions:
+new RMs in the existing shim and RP (same ops and ports, so the examples, swaps,
+Ethernet and the sensor DMA are reused); both generators; the current (retrained)
+`daeparam_fhi.pt` as the float model; cores CV32E40P (APU and NNCTL), Ibex, PicoRV32
+and MicroBlaze-V (NNCTL). The owner is away during the step: open questions are decided
+here and logged in §6.
+
+- **Model** (`~/maintenance_prediction`, venv `~/tvm-env`: brevitas 0.13.4, qonnx 0.4.0).
+  `lib/qmodel.py` (`QDAEParam`): every scale a power of two, zero point 0, so each
+  tensor is a plain fixed-point number for both tools; activations round with FLOOR,
+  which QONNX, hls4ml (`AP_TRN`) and FINN agree on (ROUND ties would differ).
+  Q2.14 in and out (16 bit, constant scale 2^-14), int8 per-tensor weights, int32
+  biases, uint8 after ReLU, int8 latent. `scripts/export_qonnx.py`: calibration, QAT
+  (as `export_tvm.py`: FHI healthy rides 1-7, 30 epochs, lr 1e-4, seed 0,
+  deterministic), QONNX export and cleanup, checks, golden. `lib/qonnx_int.py`: the
+  integer forward pass of the QONNX file (onnx + numpy), checked against QONNX's own
+  execution in float64; every generator's golden comes from it.
+- **Files here.** `sw/host/models/daeparam_fhi_2026-10-16.pt` (snapshot of the float
+  model, sha256 `d3690fdd…`), `sw/host/models/qonnx/` (`daeparam_fhi_w8a8.qonnx`,
+  `qat_state.pt`, `golden_w8a8.npz`). The generators read these committed files, so a
+  re-run of the QAT cannot shift a golden.
+- **RM Q.** hls4ml 1.3.0 from the QONNX file (`nn_hls_export.py --qonnx`), the same
+  `nn_top.cpp` (score) and `nn_hls/nn_rp.sv` as RM H.
+- **RM F.** FINN v0.10.1 (Docker, Vivado/Vitis HLS 2022.2; `~/finn`), build in
+  `hw/xilinx/finn/`; FINN's thresholds are moved by half a step for FLOOR. The stitched
+  design is plain Verilog in `rm_f/finn/`, wrapped by `nn_finn/nn_rp.sv` (AXI-Stream in
+  and out, score in the wrapper).
+- **Cores.** New Verilator bench `hw/sim/coproc_soc` (CV32E40P, Ibex, PicoRV32 running
+  firmware against NNCTL/NNMEM and an RM); a DFX build per core on the board.
+- **Sub-steps.** 18a model and QONNX; 18b RM Q; 18c FINN flow; 18d RM F; 18e software
+  (RM table, PicoRV32 without Zicsr); 18f multi-core bench; 18g CV32E40P board;
+  18h Ibex, PicoRV32, MicroBlaze-V boards and results.
+
 ### Step 10 — Evaluation and results
 
 Runs last (after 12-14). Questions first; then each question gets one test and one
@@ -704,6 +742,21 @@ make -C hw/sim/sdma                       # the DMA and emulator in simulation
 ---
 
 ## 6. Log
+
+- 2026-10-19 — **Step 18a done: one Brevitas model, exported to QONNX.**
+  `~/maintenance_prediction` commit `13e281f` (`lib/qmodel.py`, `lib/qonnx_int.py`,
+  `scripts/export_qonnx.py`; only these files, the owner's uncommitted retrain stays
+  as it is). Float model: the current `models/daeparam_fhi.pt` (2026-10-16), copied to
+  `sw/host/models/daeparam_fhi_2026-10-16.pt`.
+  - Layers: weight scales 2^-7, 2^-7, 2^-6, 2^-7; activation exponents -14 (in), -7
+    (uint8), -5 (latent int8), -6 (uint8), -14 (out). Largest |weight code| 90.
+  - Integer reference == QONNX float64 on 2,166 dataset and 4,096 random vectors; the
+    Brevitas model (float32) gives the same score on every window.
+  - Per-ride separation (Q2.14 units): float 13,090.3 / 15,974.5 (+2,884.2); PTQ
+    +2,780.0 (4.60 %); QAT +2,792.4, score error 3.18 %. Two runs, identical files.
+  - Decisions: FLOOR rather than ROUND (FINN's thresholds round ties up, QONNX's ROUND
+    to even); per-tensor weights (hls4ml turns per-channel scales into extra
+    layers); the input Quant is Q2.14 itself, so the features go in unchanged.
 
 - 2026-10-15 — **Step 17c done: rides streamed through the sensor DMA, scored on its
   interrupt** (build `build_nexys_sdma`; logs `doc/figures/data/ae_stream_nexys_sdma_hop*`;
