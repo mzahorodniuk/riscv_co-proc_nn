@@ -4,7 +4,9 @@
 # NN co-processor Reconfigurable Module built into the static design:
 # rm_<NN_RM>/nn_rp.sv if the RM has its own RTL (echo); the HLS wrapper
 # nn_hls/nn_rp.sv with the generated rm_<NN_RM>/hls/*.v if the RM has an hls/
-# directory (h, step 15); otherwise the shared network RTL nn_ae/nn_rp.sv.
+# directory (h, q, steps 15 and 18); the same wrapper with the FINN design
+# rm_<NN_RM>/finn/*.sv and its stream adapter nn_finn/nn_top.sv if the RM has a
+# finn/ directory (f, step 18); otherwise the shared network RTL nn_ae/nn_rp.sv.
 # Network RMs also get the feature unit nn_feat.sv and rm_<NN_RM>/nn_weights_pkg.sv.
 if { [info exists ::env(NN_RM)] } { set nn_rm $::env(NN_RM) } else { set nn_rm echo }
 set nn_rm_dir $::env(XILINX_ROOT)/rtl/coproc/rm_${nn_rm}
@@ -12,6 +14,11 @@ if { [file exists ${nn_rm_dir}/nn_rp.sv] } {
     set nn_rm_files [list ${nn_rm_dir}/nn_rp.sv]
 } elseif { [file isdirectory ${nn_rm_dir}/hls] } {
     set nn_rm_files [list ${nn_rm_dir}/nn_weights_pkg.sv {*}[lsort [glob ${nn_rm_dir}/hls/*.v]] \
+                         $::env(XILINX_ROOT)/rtl/coproc/nn_ae/nn_feat.sv \
+                         $::env(XILINX_ROOT)/rtl/coproc/nn_hls/nn_rp.sv]
+} elseif { [file isdirectory ${nn_rm_dir}/finn] } {
+    set nn_rm_files [list ${nn_rm_dir}/nn_weights_pkg.sv {*}[lsort [glob ${nn_rm_dir}/finn/*.sv]] \
+                         $::env(XILINX_ROOT)/rtl/coproc/nn_finn/nn_top.sv \
                          $::env(XILINX_ROOT)/rtl/coproc/nn_ae/nn_feat.sv \
                          $::env(XILINX_ROOT)/rtl/coproc/nn_hls/nn_rp.sv]
 } else {

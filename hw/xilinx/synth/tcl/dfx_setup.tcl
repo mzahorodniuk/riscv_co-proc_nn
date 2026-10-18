@@ -37,6 +37,12 @@ proc nn_rm_files { coproc rm } {
                      {*}[lsort [glob $coproc/rm_${rm}/hls/*.v]] \
                      $coproc/nn_ae/nn_feat.sv $coproc/nn_hls/nn_rp.sv]
     }
+    # FINN network RM (step 18): the FINN design, its stream adapter nn_top, the nn_hls wrapper
+    if { [file isdirectory $coproc/rm_${rm}/finn] } {
+        return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
+                     {*}[lsort [glob $coproc/rm_${rm}/finn/*.sv]] $coproc/nn_finn/nn_top.sv \
+                     $coproc/nn_ae/nn_feat.sv $coproc/nn_hls/nn_rp.sv]
+    }
     return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                  $coproc/nn_ae/nn_feat.sv $coproc/nn_ae/nn_rp.sv]
 }
