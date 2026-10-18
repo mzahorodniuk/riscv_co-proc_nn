@@ -1,0 +1,14 @@
+{
+  "Defaults": {
+    "mem_mode": ["internal_embedded", ["MVAU_hls"]],
+    "impl_style": ["rtl", ["StreamingFIFO_rtl"]],
+    "depth": [2, ["StreamingFIFO_rtl"]]
+  },
+  "MVAU_hls_0":         {"SIMD": 7, "PE": 4},
+  "Thresholding_rtl_0": {"PE": 4},
+  "MVAU_hls_1":         {"SIMD": 8, "PE": 1},
+  "Thresholding_rtl_1": {"PE": 1},
+  "MVAU_hls_2":         {"SIMD": 2, "PE": 4},
+  "Thresholding_rtl_2": {"PE": 4},
+  "MVAU_hls_3":         {"SIMD": 8, "PE": 3}
+}
