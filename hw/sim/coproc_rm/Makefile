@@ -5,6 +5,7 @@
 #   make NN_RM=b
 #   make NN_RM=c     RM C: another network shape (21-24-12-3-12-24-21)
 #   make NN_RM=h     RM H: the hls4ml network (nn_hls/nn_rp.sv + rm_h/hls/*.v)
+#   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml (step 18)
 #   make vectors     re-export all RMs (needs the Python reference's venv)
 #
 # vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
@@ -63,6 +64,7 @@ vectors:
 	$(REF_PY) $(ROOT)/sw/host/nn_rm_export.py --rm c --model sw/host/models/daearch_c.pt \
 		--dims 21-24-12-3-12-24-21
 	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm h
+	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm q --qonnx $(ROOT)/sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx
 
 clean:
 	rm -rf $(BUILD)

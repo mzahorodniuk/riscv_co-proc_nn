@@ -14,6 +14,16 @@ Vitis HLS turns both into Verilog. Types:
   layers ap_fixed<W,I>, I from the largest activation on the dataset (x2 headroom)
   output ap_fixed<16,2,AP_RND,AP_SAT> = Q2.14 recon, same units as RMs A/B/C
 
+With --qonnx (step 18, RM Q) the network is not quantised by hls4ml either: it is
+the Brevitas QAT model exported to QONNX by ~/maintenance_prediction's
+scripts/export_qonnx.py (power-of-two scales, FLOOR), converted by hls4ml's ONNX
+front-end. Its types come from the Quant nodes (the input pinned to
+ap_fixed<16,2>, the Q2.14 codes), and the C model must equal the integer
+reference lib/qonnx_int.py exactly, on the dataset, random and edge vectors.
+
+    ~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --rm q \
+        --qonnx sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx [--synth]
+
 The reference is the C model of nn_top() (nn_top_tb.cpp built with g++), not the
 float network: its recon and score are what the RTL must give exactly. The
 float model and the hand-quantised int12 network (RM A's rules) are only printed
@@ -196,6 +206,153 @@ def inline_roms(path):
     return re.sub(r'\$readmemh\("\./([^"]+\.dat)",\s*(\w+)\);', rom, src)
 
 
+def qonnx_config(hls4ml, path, reuse):
+    """The QONNX model prepared for hls4ml's ONNX front-end, and its configuration"""
+    from qonnx.core.modelwrapper import ModelWrapper
+    from qonnx.transformation.channels_last import ConvertToChannelsLastAndClean
+    from qonnx.transformation.gemm_to_matmul import GemmToMatMul
+    from qonnx.util.cleanup import cleanup_model
+
+    m = cleanup_model(ModelWrapper(path))
+    m = cleanup_model(m.transform(ConvertToChannelsLastAndClean()).transform(GemmToMatMul()))
+    cfg = hls4ml.utils.config.config_from_onnx_model(m, granularity="name", backend="Vitis")
+    cfg["Model"]["Strategy"] = "Resource"
+    # hls4ml's default input type (fixed<16,6>) would drop four of the 14 fraction bits
+    cfg["LayerName"][m.graph.input[0].name]["Precision"]["result"] = "fixed<16,2>"
+    matmul = [n.name for n in m.graph.node if n.op_type == "MatMul"]
+    if len(matmul) != len(reuse):
+        raise SystemExit("QONNX model has %d MatMul layers, --reuse gives %d" % (len(matmul), len(reuse)))
+    for name, r in zip(matmul, reuse):
+        cfg["LayerName"][name]["ReuseFactor"] = r
+    return m, cfg
+
+
+def qonnx_accum(cfg, model, qref):
+    """Accumulators exactly as wide as no input can overflow: hls4ml's defaults
+    (33 bits) widen the multiply-add logic. Fraction bits = input + weight
+    fraction bits, so nothing is rounded before the Quant node."""
+    matmul = [n.name for n in model.graph.node if n.op_type == "MatMul"]
+    x_max, x_exp = 2 ** 15, -14          # Q2.14 input
+    acts = list(qref.quant.values())[1:]  # (exp, lo, hi, mode) after each layer
+    out = []
+    for name, (w, ew, b), act in zip(matmul, qref.layers(), acts):
+        bound = int((np.abs(w).sum(1) * x_max + np.abs(b)).max())
+        bits = bound.bit_length() + 1
+        frac = -(x_exp + ew)
+        t = "fixed<%d,%d>" % (bits, bits - frac)
+        cfg["LayerName"][name]["Precision"]["accum"] = t
+        cfg["LayerName"][name]["Precision"]["result"] = t
+        cfg["LayerName"][name.replace("MatMul", "Add")]["Precision"]["result"] = t
+        out.append(t)
+        x_exp, x_max = act[0], max(abs(act[1]), abs(act[2]))
+    return out
+
+
+def dense_types(hm):
+    """(name, weight, accum, result, reuse) of each dense layer hls4ml built"""
+    out = []
+    for l in hm.get_layers():
+        if l.class_name != "Dense":
+            continue
+        out.append((l.name, str(l.get_attr("weight_t").precision), str(l.get_attr("accum_t").precision),
+                    str(l.get_output_variable().type.precision), int(l.get_attr("reuse_factor"))))
+    return out
+
+
+def qonnx_main(args, rm, rm_id, build, rtl_dir, dims, reuse):
+    """--qonnx: the Brevitas QAT network (RM Q of step 18)"""
+    import nn_rm_export as rmx
+    from nn_arch import latent_layer, relu_after
+    qonnx_path = os.path.abspath(args.qonnx)
+
+    os.chdir(args.ref)
+    sys.path.insert(0, args.ref)
+    import hls4ml  # noqa: E402
+    import scripts.export_weights_c as ref  # noqa: E402
+    from lib.fixed_features import fixed_features, to_fixed  # noqa: E402
+    from lib.qonnx_int import QonnxInt, score as int_score  # noqa: E402
+
+    # Dataset features, checked against the golden written with the QONNX file
+    windows, tags = ref._all_windows()
+    feats = np.stack([fixed_features(to_fixed(w)) for w in windows]).astype(np.int64)
+    golden = np.load(args.golden) if args.golden else None
+    if golden is not None and not (np.array_equal(golden["feats"], feats) and np.array_equal(golden["tags"], tags)):
+        raise SystemExit("dataset features differ from %s" % args.golden)
+    qref = QonnxInt(qonnx_path)
+
+    # hls4ml: convert, write the project, build its C model
+    m, cfg = qonnx_config(hls4ml, qonnx_path, reuse)
+    qonnx_accum(cfg, m, qref)
+    prj = os.path.join(build, "hls4ml")
+    if os.path.isdir(prj):
+        shutil.rmtree(prj)
+    hm = hls4ml.converters.convert_from_onnx_model(
+        m, hls_config=cfg, backend="Vitis", io_type="io_parallel", part="xc7a100tcsg324-1",
+        clock_period=20, project_name="nnh", output_dir=prj)
+    hm.compile()
+    fw = os.path.join(prj, "firmware")
+    if not args.dataflow:
+        p = os.path.join(fw, "nnh.cpp")
+        src = open(p).read()
+        if "#pragma HLS DATAFLOW" not in src:
+            raise SystemExit("nnh.cpp: no DATAFLOW pragma to remove")
+        open(p, "w").write(src.replace("    #pragma HLS DATAFLOW\n", ""))
+    types = dense_types(hm)
+
+    # Dataset (D), random (R) and edge-window (E) features through the C model and the reference
+    rng = np.random.default_rng(1)
+    rfeat = rng.integers(-32768, 32768, size=(args.random, 21), dtype=np.int64)
+    rfeat[: args.random // 4] //= 16
+    raw_e = rmx.edge_windows(np.random.default_rng(2), 64)
+    feat_e = np.stack([rmx.trunc16(fixed_features(w)) for w in raw_e])
+    allf = np.concatenate([feats, rfeat, feat_e])
+    recon, score, fin, fout = run_c_model(build, fw, allf)
+    nd, nr = len(feats), len(rfeat)
+    want = qref.forward(allf)
+    bad = (recon != want).any(1) | (score != int_score(want, allf))
+    if bad.any():
+        raise SystemExit("nn_top() C model differs from lib/qonnx_int.py on %d of %d vectors"
+                         % (int(bad.sum()), len(allf)))
+    if golden is not None and not (np.array_equal(golden["recon"], recon[:nd])
+                                   and np.array_equal(golden["rfeats"][: args.random], rfeat)
+                                   and np.array_equal(golden["rrecon"][: args.random], recon[nd:nd + nr])):
+        raise SystemExit("C model differs from %s" % args.golden)
+    pred = np.asarray(hm.predict(np.ascontiguousarray(feats / 16384.0))).reshape(nd, 21)
+    if not np.array_equal(np.round(pred * 16384).astype(np.int64), recon[:nd]):
+        raise SystemExit("nn_top() C model differs from hls4ml's predict()")
+
+    hmax, fmin = ride_separation(tags, score[:nd])
+    print("RM %s: %s through hls4ml %s (QONNX front-end), dims %s"
+          % (rm.upper(), os.path.relpath(qonnx_path, ROOT), hls4ml.__version__, dims))
+    for t in types:
+        print("  %-16s weight %-30s accum %-22s result %-28s reuse %d" % t)
+    print("  C model == lib/qonnx_int.py on %d dataset, %d random and %d edge vectors%s"
+          % (nd, nr, len(feat_e), " (and == the golden npz)" if golden is not None else ""))
+    print("  per-ride mean score (Q2.14 units): healthy max %.1f, faulty min %.1f, margin %+.1f"
+          % (hmax, fmin, fmin - hmax))
+    if not fmin > hmax:
+        raise SystemExit("accuracy gate: the network does not separate healthy from faulty rides")
+
+    crc = model_crc(fw)
+    pkg = os.path.join(ROOT, "hw", "xilinx", "rtl", "coproc", "rm_%s" % rm, "nn_weights_pkg.sv")
+    model_name = os.path.relpath(qonnx_path, ROOT)
+    write_pkg(pkg, rm, rm_id, crc, model_name, dims, latent_layer(dims), relu_after(dims), types)
+    vec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "vectors_%s.txt" % rm)
+    rmx.write_vectors(vec, 0, [("D", feats, recon[:nd], score[:nd], None),
+                              ("R", rfeat, recon[nd:nd + nr], score[nd:nd + nr], None)])
+    idx = rmx.golden_index(len(windows))
+    raw_d = rmx.check_golden(windows, feats, idx)
+    fvec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "fvectors_%s.txt" % rm)
+    rmx.write_fvectors(fvec, [("D", raw_d, feats, score[:nd]), ("E", raw_e, feat_e, score[nd + nr:])])
+    gh = os.path.join(AE_COMMON, "golden_rm_%s.h" % rm)
+    rmx.write_golden_h(gh, "sw/host/nn_hls_export.py", rm, rm_id, crc, model_name,
+                       [recon[i] for i in idx], [score[i] for i in idx])
+    print("  RM_ID 0x%08X, CRC 0x%08X" % (rm_id, crc))
+    print("  golden scores %s" % [int(score[i]) for i in idx])
+    print("  wrote %s\n        %s\n        %s\n        %s" % (pkg, vec, fvec, gh))
+    return fw, fin, fout
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rm", default="h", help="RM name (default h)")
@@ -210,6 +367,8 @@ def main():
     ap.add_argument("--ref", default=os.path.expanduser("~/maintenance_prediction"))
     ap.add_argument("--dataflow", action="store_true",
                     help="keep hls4ml's DATAFLOW pragma (layers overlap; more area)")
+    ap.add_argument("--qonnx", help="Brevitas QONNX model (step 18) instead of the float --model")
+    ap.add_argument("--golden", help="golden npz written with the QONNX model (default: next to it)")
     ap.add_argument("--synth", action="store_true", help="run Vitis HLS and copy the RTL into rm_<rm>/hls")
     ap.add_argument("--vitis-hls", default=VITIS_HLS)
     args = ap.parse_args()
@@ -227,6 +386,23 @@ def main():
     reuse = [int(v) for v in args.reuse.split(",")]
     if dims[0] != 21 or dims[-1] != 21 or len(reuse) != len(dims) - 1:
         raise SystemExit("21 features in and out, and one --reuse value per layer")
+    if args.qonnx:
+        if args.golden is not None:
+            args.golden = os.path.abspath(args.golden)
+        else:
+            g = os.path.join(os.path.dirname(os.path.abspath(args.qonnx)),
+                             os.path.basename(args.qonnx).replace("daeparam_fhi_", "golden_").replace(".qonnx", ".npz"))
+            args.golden = g if os.path.exists(g) else None
+        fw, fin, fout = qonnx_main(args, rm, rm_id, build, rtl_dir, dims, reuse)
+        if args.synth:
+            rpt, files = synth(build, fw, fin, fout, rtl_dir, args.vitis_hls)
+            print("  Vitis HLS: C simulation matches; %d RTL files in %s" % (len(files), rtl_dir))
+            lat = re.search(r"\+ Latency:.*?\|\s*(\d+)\|\s*(\d+)\|", rpt, re.S)
+            tot = re.search(r"\|Total\s*\|\s*(\S+)\|\s*(\S+)\|\s*(\S+)\|\s*(\S+)\|", rpt)
+            print("  HLS estimate: latency %s-%s cycles; BRAM18 %s, DSP %s, FF %s, LUT %s"
+                  % (lat.groups() + tot.groups()))
+        return
+
     model = args.model if os.path.isabs(args.model) or not os.path.exists(os.path.join(ROOT, args.model)) \
         else os.path.join(ROOT, args.model)
 
