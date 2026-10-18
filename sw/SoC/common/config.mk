@@ -19,6 +19,17 @@ OBJDUMP     = $(RV_PREFIX)objdump
 OBJCOPY     = $(RV_PREFIX)objcopy
 AR          = $(RV_PREFIX)ar
 
+# Core-specific software (step 18). CORE=picorv32: the PicoRV32 IP has no
+# compressed instructions and traps on every CSR but the cycle counter
+# (config/README.md), so build without C and with NO_ZICSR: startup.s skips its
+# CSR writes, and ae_kernel.h / coproc_loop read the cycle counter with rdcycle.
+# Rebuild the libraries (make -C sw/SoC lib CORE=...) when switching.
+CORE ?=
+ifeq ($(CORE), picorv32)
+C_EXTENSION := N
+NO_ZICSR    := Y
+endif
+
 # RISC-V Extensions
 C_EXTENSION ?= Y
 F_EXTENSION	?= N
@@ -77,6 +88,10 @@ LDFLAGS ?= $(LIB_OBJ_LIST) -nostdlib \
            -T$(SW_SOC_ROOT)/common/ld/variables.ld \
            -T$(SW_SOC_ROOT)/common/ld/memory.ld \
            -T$(SW_SOC_ROOT)/common/ld/sections.ld
+
+ifeq ($(NO_ZICSR), Y)
+CFLAGS  += -DNO_ZICSR -Wa,--defsym,NO_ZICSR=1
+endif
 
 # Define IS_EMBEDDED macro
 MACRO_LIST =

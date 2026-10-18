@@ -33,7 +33,7 @@ examples: lib
 lib:
 	@echo "[Make] Compile all the libraries"
 #	Build TinyIO
-	${MAKE} -C lib/tinyio XLEN=${XLEN} C_EXTENSION=Y
+	${MAKE} -C lib/tinyio XLEN=${XLEN} C_EXTENSION=$(if $(filter picorv32,$(CORE)),N,Y)
 #	Build light-weight HAL
 	${MAKE} -C lib/simplyv
 

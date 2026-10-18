@@ -123,6 +123,8 @@ _reset_handler:
   # Enable Interrupts #
   #####################
 
+  # Not on cores without CSRs (CORE=picorv32 builds with NO_ZICSR, config.mk)
+.ifndef NO_ZICSR
   # Set mtvec to vectored mode
   la a0, _vector_table_start  # Load vector table base address
   li a1, 1                    # Set vectored mode bit
@@ -134,6 +136,7 @@ _reset_handler:
 
   # Disable all interrupt lines in mie register
   csrs mie, zero
+.endif
 
   ########
   # Tail #

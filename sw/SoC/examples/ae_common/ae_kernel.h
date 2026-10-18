@@ -22,16 +22,23 @@
 #define RECIP_SHIFT  22
 #define RECIP_N      20165
 
+// NO_ZICSR (CORE=picorv32): rdcycle is the only counter, and always counts
 static inline uint32_t rd_mcycle(void)
 {
     uint32_t v;
+#ifdef NO_ZICSR
+    __asm__ volatile ("rdcycle %0" : "=r"(v) :: "memory");
+#else
     __asm__ volatile ("csrr %0, mcycle" : "=r"(v) :: "memory");
+#endif
     return v;
 }
 
 static inline void enable_perf_counters(void)
 {
+#ifndef NO_ZICSR
     __asm__ volatile ("csrw 0x320, zero" ::: "memory");
+#endif
 }
 
 #define BARRIER() __asm__ volatile ("" ::: "memory")

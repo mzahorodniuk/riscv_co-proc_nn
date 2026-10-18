@@ -28,13 +28,19 @@
 
 static inline uint32_t rd_mcycle(void) {
   uint32_t c;
+#ifdef NO_ZICSR
+  __asm__ volatile("rdcycle %0" : "=r"(c));  // CORE=picorv32
+#else
   __asm__ volatile("csrr %0, mcycle" : "=r"(c));
+#endif
   return c;
 }
 
 int main(void) {
   simplyv_init();
+#ifndef NO_ZICSR
   __asm__ volatile("csrw 0x320, zero");  // mcountinhibit: enable mcycle
+#endif
 
 #ifdef NN_LOOP_FEAT
   // Raw windows into NNMEM; NNMEM is static, so they survive every swap
