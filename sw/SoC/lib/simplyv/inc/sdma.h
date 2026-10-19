@@ -4,17 +4,15 @@
 //  every `hop` samples an interrupt (PLIC line 7) names the latest window.
 //  The CPU only has the co-processor score that window where it lies.
 //
-//  Ring layout: sample i of the stream sits at ring index i mod len, byte
-//  6 * index of the even ring; with the mirror on, also at index (i - 1) mod
-//  len of the odd ring, so that a window starting at an odd index is 4-byte
-//  aligned there (FWIN reads words). len must be even; without the mirror,
-//  hop must be even too.
+//  Ring layout and windows: nn_ring.h (shared with the core's own sensor
+//  reads, sens.h). len must be even; without the mirror, hop must be even too.
 
 #ifndef SDMA_H
 #define SDMA_H
 
 #include <stdint.h>
 #include "simplyv_conf.h"
+#include "nn_ring.h"
 
 #ifdef _peripheral_SDMA_0_start
 
@@ -73,7 +71,7 @@
 #define SDMA_SENS_WHO_AM_I     0x6Cu
 #define SDMA_SENS_READ_XYZ     0xA8u  // read, from OUTX_L_A (0x28), auto-increment
 
-#define SDMA_SAMPLE_BYTES 6u
+#define SDMA_SAMPLE_BYTES NN_RING_SAMPLE_BYTES
 
 typedef struct {
     uint32_t ring_base;   // even ring (NNMEM address)
@@ -112,53 +110,36 @@ uint8_t sdma_sens_read(uint8_t reg, uint32_t div, uint32_t samp);
 // Push one sample into the emulator's FIFO; 0, or -1 if it was full
 int sdma_emu_push(int16_t x, int16_t y, int16_t z);
 
-// The latest window, as FWIN pieces: one, or two if it wraps around the ring.
-// idx is WIN_IDX. Each piece starts 4-byte aligned and has an even count.
-typedef struct {
-    uint32_t addr[2];
-    uint32_t n[2];
-    uint32_t pieces;
-} sdma_win_t;
+// The DMA's ring (nn_ring.h)
+static inline nn_ring_t sdma_ring(const sdma_cfg_t *c)
+{
+    nn_ring_t r = { c->ring_base, c->ring_odd, c->ring_len, c->win };
+    return r;
+}
+
+// The latest window, as FWIN pieces (nn_ring_pieces()); idx is WIN_IDX
+typedef nn_ring_win_t sdma_win_t;
 
 static inline void sdma_window_pieces(const sdma_cfg_t *c, uint32_t idx, sdma_win_t *w)
 {
-    uint32_t base = c->ring_base, p = idx;
-    if (idx & 1u) {                       // odd start: the mirror ring, one earlier
-        base = c->ring_odd;
-        p = idx - 1u;
-    }
-    uint32_t first = c->ring_len - p;
-    w->addr[0] = base + SDMA_SAMPLE_BYTES * p;
-    if (first >= c->win) {
-        w->n[0] = c->win;
-        w->pieces = 1;
-    } else {
-        w->n[0] = first;
-        w->addr[1] = base;
-        w->n[1] = c->win - first;
-        w->pieces = 2;
-    }
+    nn_ring_t r = sdma_ring(c);
+    nn_ring_pieces(&r, idx, w);
 }
 
 #endif // _peripheral_SDMA_0_start
 
 #endif // SDMA_H
 
-// Score the window at ring index idx on the NN co-processor:
-// FCLR; FWIN (one or two pieces); FFIN 1; WAIT. Returns the score, or an
+// Score the window at ring index idx on the NN co-processor (nn_ring_window():
+// FCLR; FWIN, one or two pieces; FFIN 1; WAIT). Returns the score, or an
 // NN_ERR_* answer. Defined when this file is included after nn_coproc.h (APU
 // or NNCTL backend), hence outside the include guard.
 #if defined(_peripheral_SDMA_0_start) && defined(NN_OP_FWIN) && !defined(SDMA_WINDOW_DEFINED)
 #define SDMA_WINDOW_DEFINED
+#include "nn_ring.h"
 static inline uint32_t sdma_window(const sdma_cfg_t *c, uint32_t idx)
 {
-    sdma_win_t w;
-    sdma_window_pieces(c, idx, &w);
-    uint32_t r = NN_OP(NN_OP_FCLR, 0, 0);
-    for (uint32_t k = 0; k < w.pieces && !NN_IS_ERR(r); k++)
-        r = NN_OP(NN_OP_FWIN, w.addr[k], w.n[k]);
-    if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_FFIN, 1, 0);
-    if (!NN_IS_ERR(r)) r = NN_OP(NN_OP_WAIT, 0, 0);
-    return r;
+    nn_ring_t r = sdma_ring(c);
+    return nn_ring_window(&r, idx);
 }
 #endif
