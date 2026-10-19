@@ -202,7 +202,7 @@ per completed step, or per coherent sub-step.
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
-| 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | 18a-18g done; 18h (Ibex, PicoRV32, MicroBlaze-V boards) running |
+| 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | done (results in `STAGE2_RESULTS.md` Q12) |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -710,6 +710,15 @@ make -C sw/SoC/examples/ae_stream
     --model $PWD/sw/host/models/daeparam_fhi_rm_a.pt --out sw/SoC/examples/ae_stream/run_hop104
 python3 sw/host/sdma_feed.py --run sw/SoC/examples/ae_stream/run_hop104 [--sets FHI --rides 1 --rate 2000]
 make -C hw/sim/sdma                       # the DMA and emulator in simulation
+
+# Step 18: RMs F (FINN) and Q (hls4ml) from the Brevitas QONNX model
+~/tvm-env/bin/python -m scripts.export_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
+~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --rm q \
+    --qonnx sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx --synth          # RM Q
+hw/xilinx/finn/run.sh && ~/maintenance_prediction/.venv/bin/python sw/host/nn_finn_export.py --rm f
+make -C hw/sim/coproc_rm NN_RM=f; make -C hw/sim/coproc_soc all-cores  # sim, 3 cores
+CORE_SELECTOR=CORE_IBEX DFX=1 NN_RMS="f q" NN_PBLOCK=wide make xilinx  # other cores
+make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 ```
 
 - **New firmware without a new implementation:** `make -C sw/mgmt`, then
@@ -742,6 +751,40 @@ make -C hw/sim/sdma                       # the DMA and emulator in simulation
 ---
 
 ## 6. Log
+
+- 2026-10-19 — **Step 18h done: RMs F and Q with Ibex, PicoRV32 and MicroBlaze-V on
+  the board** (kept in `hw/xilinx/build_nexys_qonnx_{ibex,pico,mbv}/`; logs
+  `doc/figures/data/*_nexys_qonnx_{ibex,pico,mbv}*`). Each build:
+  `CORE_SELECTOR=<core>` in the environment (it overrides `hw/xilinx/make/config.mk`,
+  so no tracked config changes), `DFX=1 NN_RMS="f q" NN_PBLOCK=wide`.
+
+  | core (NNCTL) | WNS / WHS ns | whole design LUT (F) | window F / Q | CPU alone | swap test, bad = 0 over |
+  |---|---|---|---|---|---|
+  | Ibex | +6.228 / +0.012 | 25,183 | 939 / 890 | 176,045 | 1,735,048 |
+  | PicoRV32 | +7.050 / +0.026 | 21,949 | 1,084 / 1,035 | 300,341 | 1,092,518 |
+  | MicroBlaze-V | +6.157 / +0.029 | 22,844 | 994 / 945 | 228,508 | 1,417,067 |
+
+  `pr_verify` passes for every build; `hello_world`, `ae_feat_axi` and
+  `ae_coproc_axi` PASS bit-exact with F and Q on every core; swap tests F ↔ Q ↔
+  greybox through the ICAP over Ethernet, 30 s apart, `coproc_loop_feat_axi`.
+  - **Ibex: hold.** The first build failed hold by 0.100 ns (MBUS register slice →
+    load-store unit, 1.676 ns of clock skew from Ibex's latch-based core clock gate).
+    `fetch_sources.sh` now swaps in a pass-through, as step 0 did for the CV32E40P.
+    The `custom_ibex` IP only rebuilds when `hw/xilinx/ips/custom_ibex.xci` is removed
+    (it depends on the wrapper and `config.tcl`, not on the RTL).
+  - **Ibex: first hold after programming** wedged MBUS (every management access an
+    error); one `netboard.py socreset` recovered it, and every later run worked. Not
+    traced; PicoRV32 got a `socreset` before its first run as a precaution.
+  - **PicoRV32**: `VIO_RESETN_DEFAULT` stays 1 (the config parser asks for 0 only when
+    the CSV names PicoRV32; the management controller holds the core during every
+    load). Software with `CORE=picorv32`, libraries rebuilt.
+  - **MicroBlaze-V**: loaded with `xsdb scripts/load_binary/xsdb_run_elf.tcl <elf>`
+    (hw_server started by hand), UART over Ethernet; the default RV32IMC software runs
+    unchanged (`mcountinhibit` included).
+  - **Host RM_ID after a swap** read as ARG while an NNCTL loop ran: the host's
+    INFO and the core's ops share NNCTL's argument registers (op-by-op sharing, Q7).
+    The loop always reported the right RM.
+  - The board is left with `build_nexys_qonnx` (CV32E40P, RM A).
 
 - 2026-10-19 — **Step 18g done: RMs F and Q on the board with the CV32E40P** (kept in
   `hw/xilinx/build_nexys_qonnx/`; logs `doc/figures/data/*_nexys_qonnx*`).
