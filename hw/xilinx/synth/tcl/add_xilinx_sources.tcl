@@ -114,3 +114,9 @@ if { "$::env(SIMPLYV_PROFILE)" == "embedded" } {
 
 # Add files to project
 add_files -norecurse -fileset [current_fileset] $src_file_list
+
+# Headers from rtl/headers first: the packaged custom IPs (custom_cv32e40p,
+# custom_clint, ...) bring their own copies of simplyv_axi.svh from when they
+# were built, and Vivado would otherwise take one of those, without macros added
+# since (CONCAT_AXILITE_SLAVES_ARRAY6 for the 6-slave PBUS of step 19)
+set_property include_dirs [list $::env(XILINX_ROOT)/rtl/headers] [current_fileset]
