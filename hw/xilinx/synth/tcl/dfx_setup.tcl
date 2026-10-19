@@ -26,7 +26,13 @@ set_property PR_FLOW 1 [current_project]
 create_partition_def -name nn_pd -module nn_rp
 create_reconfig_module -name rm_${rm_first} -partition_def [get_partition_defs nn_pd] -define_from nn_rp
 
-# The other RMs
+# The other RMs; their feature unit as the first one's (FEAT=rtl|hls, add_xilinx_sources.tcl)
+proc nn_feat_files { coproc } {
+    if { [info exists ::env(FEAT)] && $::env(FEAT) == "hls" } {
+        return [list {*}[lsort [glob $coproc/feat_hls/*.v]] $coproc/feat_hls/nn_feat_hls.sv]
+    }
+    return [list $coproc/nn_ae/nn_feat.sv]
+}
 proc nn_rm_files { coproc rm } {
     if { [file exists $coproc/rm_${rm}/nn_rp.sv] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_rp.sv]
@@ -35,16 +41,16 @@ proc nn_rm_files { coproc rm } {
     if { [file isdirectory $coproc/rm_${rm}/hls] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                      {*}[lsort [glob $coproc/rm_${rm}/hls/*.v]] \
-                     $coproc/nn_ae/nn_feat.sv $coproc/nn_hls/nn_rp.sv]
+                     {*}[nn_feat_files $coproc] $coproc/nn_hls/nn_rp.sv]
     }
     # FINN network RM (step 18): the FINN design, its stream adapter nn_top, the nn_hls wrapper
     if { [file isdirectory $coproc/rm_${rm}/finn] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                      {*}[lsort [glob $coproc/rm_${rm}/finn/*.sv]] $coproc/nn_finn/nn_top.sv \
-                     $coproc/nn_ae/nn_feat.sv $coproc/nn_hls/nn_rp.sv]
+                     {*}[nn_feat_files $coproc] $coproc/nn_hls/nn_rp.sv]
     }
     return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
-                 $coproc/nn_ae/nn_feat.sv $coproc/nn_ae/nn_rp.sv]
+                 {*}[nn_feat_files $coproc] $coproc/nn_ae/nn_rp.sv]
 }
 foreach rm [lrange $rm_list 1 end] {
     create_reconfig_module -name rm_${rm} -partition_def [get_partition_defs nn_pd] -top nn_rp

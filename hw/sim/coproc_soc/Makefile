@@ -77,7 +77,7 @@ endif
 TAG     := $(CORE)_$(PATH_SEL)
 SRC     := $(COPROC)/nn_coproc_pkg.sv $(RM_SRC) $(COPROC)/nn_coproc_top.sv \
            $(COPROC)/nn_coproc_axi.sv $(COPROC)/nn_coproc_arb.sv tb_soc.sv
-SIM     := $(BUILD)/obj_$(CORE)_$(NN_RM)/Vtb_soc
+SIM     := $(BUILD)/obj_$(CORE)_$(NN_RM)$(FEAT_TAG)/Vtb_soc
 FW_ELF  := $(BUILD)/fw_$(TAG).elf
 FW_HEX  := $(BUILD)/fw_$(TAG).hex
 RUN_DIR := $(BUILD)/run_$(CORE)_$(NN_RM)
@@ -99,7 +99,7 @@ $(ROOT)/hw/sim/coproc_core/build/core.flist:
 
 $(SIM): $(CORE_DEP) $(SRC)
 	mkdir -p $(BUILD)
-	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(CORE)_$(NN_RM) $(CORE_SRC) $(SRC) \
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(CORE)_$(NN_RM)$(FEAT_TAG) $(CORE_SRC) $(SRC) \
 		> $(BUILD)/verilator_$(CORE)_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(CORE)_$(NN_RM).log; false)
 
 $(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard $(AE_COMMON)/*.h)

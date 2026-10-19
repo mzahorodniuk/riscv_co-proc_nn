@@ -35,6 +35,14 @@ Writes:
   hw/xilinx/rtl/coproc/rm_<rm>/hls/*.v            generated RTL (--synth)
   hw/sim/coproc_rm/vectors_<rm>.txt, fvectors_<rm>.txt
   sw/SoC/examples/ae_common/golden_rm_<rm>.h
+
+With --feat (step 15 stage 2) only the feature-extraction kernel
+hw/xilinx/hls/feat/feat_top.cpp: Vitis HLS C simulation against the features of
+hw/sim/coproc_rm/fvectors_a.txt (every RM's file has the same windows and
+features), synthesis (the WIN loop must reach II = 1), and its Verilog into
+hw/xilinx/rtl/coproc/feat_hls/ next to the wrapper nn_feat_hls.sv:
+
+    python3 sw/host/nn_hls_export.py --feat
 """
 import argparse
 import glob
@@ -171,25 +179,48 @@ def write_pkg(path, rm, rm_id, crc, model, dims, lat_layer, relu, types):
     open(path, "w").write("\n".join(lines))
 
 
-def synth(build, fw, fin, fout, rtl_dir, vitis_hls):
-    """Vitis HLS: C simulation against the g++ results, then synthesis; copy the RTL."""
+def synth(build, fw, fin, fout, rtl_dir, vitis_hls, tcl="nn_top.tcl", top="nn_top", env=None):
+    """Vitis HLS: C simulation (0 errors), then synthesis; copy the RTL of <top>.
+
+    rtl_dir's old <top>_*.v / <top>.v files are replaced; any other file in it
+    (the feature kernel's wrapper) is kept."""
     log = os.path.join(build, "vitis_hls.log")
+    if env is None:
+        env = dict(NNH_FW=fw, NNH_FEATS=fin, NNH_EXPECTED=fout)
     with open(log, "w") as f:
-        env = dict(os.environ, NNH_FW=fw, NNH_FEATS=fin, NNH_EXPECTED=fout)
-        r = subprocess.run([vitis_hls, "-f", os.path.join(HLS_DIR, "nn_top.tcl")],
-                           cwd=build, env=env, stdout=f, stderr=subprocess.STDOUT)
+        r = subprocess.run([vitis_hls, "-f", os.path.join(HLS_DIR, tcl)],
+                           cwd=build, env=dict(os.environ, **env), stdout=f, stderr=subprocess.STDOUT)
     text = open(log).read()
     if r.returncode != 0 or "CSim done with 0 errors" not in text:
         raise SystemExit("Vitis HLS failed (C simulation or synthesis), see %s" % log)
-    sol = os.path.join(build, "nn_top_prj", "solution1")
-    rpt = open(os.path.join(sol, "syn", "report", "nn_top_csynth.rpt")).read()
-    if os.path.isdir(rtl_dir):
-        shutil.rmtree(rtl_dir)
-    os.makedirs(rtl_dir)
+    sol = os.path.join(build, "%s_prj" % top, "solution1")
+    rpt = open(os.path.join(sol, "syn", "report", "%s_csynth.rpt" % top)).read()
+    os.makedirs(rtl_dir, exist_ok=True)
+    for p in glob.glob(os.path.join(rtl_dir, "%s*.v" % top)):
+        os.remove(p)
     files = sorted(glob.glob(os.path.join(sol, "syn", "verilog", "*.v")))
     for p in files:
         open(os.path.join(rtl_dir, os.path.basename(p)), "w").write(inline_roms(p))
     return rpt, files
+
+
+def feat_main(args):
+    """--feat: the HLS feature-extraction kernel (step 15 stage 2), checked in C
+    simulation against the features of fvectors_a.txt, into coproc/feat_hls/"""
+    build = os.path.join(HLS_DIR, "build", "feat")
+    rtl_dir = os.path.join(ROOT, "hw", "xilinx", "rtl", "coproc", "feat_hls")
+    fvec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "fvectors_a.txt")
+    os.makedirs(build, exist_ok=True)
+    rpt, files = synth(build, None, None, None, rtl_dir, args.vitis_hls, tcl=os.path.join("feat", "feat_top.tcl"),
+                       top="feat_top", env=dict(FEAT_FVECTORS=fvec))
+    print("feat_top: C simulation matches %s; %d RTL files in %s" % (os.path.basename(fvec), len(files), rtl_dir))
+    ii = re.findall(r"Final II = (\d+), Depth = \d+, loop 'WIN'", open(os.path.join(build, "vitis_hls.log")).read())
+    if ii != ["1"]:
+        raise SystemExit("feat_top: WIN loop not at II = 1 (%s)" % ii)
+    lat = re.search(r"\+ Latency:.*?\|\s*(\d+)\|\s*(\d+)\|", rpt, re.S)
+    tot = re.search(r"\|Total\s*\|\s*(\S+)\|\s*(\S+)\|\s*(\S+)\|\s*(\S+)\|", rpt)
+    print("  WIN II = 1; HLS estimate: latency %s-%s cycles; BRAM18 %s, DSP %s, FF %s, LUT %s"
+          % (lat.groups() + tot.groups()))
 
 
 def inline_roms(path):
@@ -371,7 +402,11 @@ def main():
     ap.add_argument("--golden", help="golden npz written with the QONNX model (default: next to it)")
     ap.add_argument("--synth", action="store_true", help="run Vitis HLS and copy the RTL into rm_<rm>/hls")
     ap.add_argument("--vitis-hls", default=VITIS_HLS)
+    ap.add_argument("--feat", action="store_true",
+                    help="only the HLS feature kernel (hls/feat/feat_top.cpp) into coproc/feat_hls")
     args = ap.parse_args()
+    if args.feat:
+        return feat_main(args)
 
     rm = args.rm.lower()
     rm_id = args.rm_id if args.rm_id is not None else 0x4E4E0000 | (ord(rm[0]) & 0xFF)

@@ -7,6 +7,7 @@
 #   make NN_RM=h     RM H: the hls4ml network (nn_hls/nn_rp.sv + rm_h/hls/*.v)
 #   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml (step 18)
 #   make NN_RM=f     RM F: the same network through FINN (nn_finn/nn_top.sv + rm_f/finn/*.v)
+#   make NN_RM=a FEAT=hls   any RM with the HLS feature kernel (feat_hls/, step 15 stage 2)
 #   make vectors     re-export all RMs (needs the Python reference's venv)
 #
 # vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
@@ -28,7 +29,7 @@ HLS_PY    ?= $(HOME)/.venvs/hls4ml/bin/python
 # holding them.
 include $(ROOT)/hw/sim/rm_files.mk
 SRC := $(COPROC)/nn_coproc_pkg.sv $(RM_SRC) $(COPROC)/nn_coproc_top.sv tb_rm.sv
-SIM := $(BUILD)/obj_$(NN_RM)/Vtb_rm
+SIM := $(BUILD)/obj_$(NN_RM)$(FEAT_TAG)/Vtb_rm
 RUN_DIR := $(BUILD)/run_$(NN_RM)
 
 VFLAGS := --binary --timing -j 0 -Wno-fatal -Wno-WIDTH --top-module tb_rm
@@ -38,7 +39,7 @@ all: run
 
 $(SIM): $(SRC)
 	mkdir -p $(BUILD)
-	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(NN_RM) $(SRC) \
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(NN_RM)$(FEAT_TAG) $(SRC) \
 		> $(BUILD)/verilator_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(NN_RM).log; false)
 
 run: $(SIM) vectors_$(NN_RM).txt fvectors_$(NN_RM).txt
