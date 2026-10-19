@@ -48,6 +48,11 @@ while IFS= read -r filename; do
     fi
 done < "$FLIST"
 
+# Swap the latch-based core clock gate for an FPGA pass-through (hold timing,
+# see the asset's header)
+printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Swap in the FPGA clock gate${NC}\n"
+cp assets/prim_generic_clock_gating.sv rtl/
+
 # Info
 printf "${GREEN}[FETCH_SOURCES $IP_NAME] Completed${NC}\n"
 
