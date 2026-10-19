@@ -19,6 +19,10 @@ into <dir>: chunks/cNNNN.bin (int16 Q2.14 samples), feed.gdb (restores each
 chunk into NNMEM at the device's ride_wait_chunk() and fills ride_ctl),
 reference.txt (both reports in main.py's format), reference.npz.
 
+With --qonnx <file> (step 18, RMs F and Q), the integer scores are those of that
+Brevitas QONNX model (lib/qonnx_int.py, checked against golden_rm_q.h) instead of
+RM A's int12 network; --model then only gives the float column.
+
 If --model is not the network RM A carries (main.py retrains and overwrites
 models/daeparam_fhi.pt on every run), the export warns and the device only
 reports its scores; the comparison then shows how far the two networks differ.
@@ -80,15 +84,30 @@ def export(args):
     # The integer network, as on the device
     # main.py retrains (no seed) and overwrites the model; RM A keeps the network
     # it was built with. Only when they agree can the device be checked.
-    _, _, _, L, scales, _, _, _ = ref.build(args.model)
-    try:
-        check_against_header(L, ref.in_scale_recip(scales), os.path.join(AE_COMMON, "weights_i12.h"))
+    if args.qonnx:
+        from lib.qonnx_int import QonnxInt
+        qref = QonnxInt(os.path.abspath(os.path.join(ROOT, args.qonnx)) if not os.path.isabs(args.qonnx)
+                        else args.qonnx)
+        int_forward = lambda f: qref.forward(f)
+        golden = open(os.path.join(AE_COMMON, "golden.h")).read()
+        graw = c_array_nd(golden, "ae_golden_raw").reshape(-1, WINDOW, 3)
+        gf = np.stack([fixed_features(w) for w in graw]).astype(np.int64)
+        want = c_array(open(os.path.join(AE_COMMON, "golden_rm_q.h")).read(), "rm_q_golden_score")
+        if not np.array_equal(np.abs(trunc16(qref.forward(gf)) - gf).sum(1), want):
+            raise SystemExit("QONNX reference does not reproduce golden_rm_q.h")
+        print("QONNX integer network reproduces the golden windows of RMs F and Q")
         check = 1
-    except SystemExit as e:
-        check = 0
-        print("WARNING: %s is not RM A's network (%s): the device's scores will not be checked"
-              % (args.model, e))
-    if check:
+    else:
+        _, _, _, L, scales, _, _, _ = ref.build(args.model)
+        int_forward = lambda f: ref.int_forward(f, L, scales)[0]
+        try:
+            check_against_header(L, ref.in_scale_recip(scales), os.path.join(AE_COMMON, "weights_i12.h"))
+            check = 1
+        except SystemExit as e:
+            check = 0
+            print("WARNING: %s is not RM A's network (%s): the device's scores will not be checked"
+                  % (args.model, e))
+    if check and not args.qonnx:
         golden = open(os.path.join(AE_COMMON, "golden.h")).read()
         graw = c_array_nd(golden, "ae_golden_raw").reshape(-1, WINDOW, 3)
         gf = np.stack([fixed_features(w) for w in graw]).astype(np.int64)
@@ -100,7 +119,7 @@ def export(args):
     model = load_model(DAEParam(21), args.model)
 
     st = os.stat(args.model)
-    model_id = "%s %d %d" % (os.path.abspath(args.model), st.st_size, st.st_mtime_ns)
+    model_id = "%s %d %d %s" % (os.path.abspath(args.model), st.st_size, st.st_mtime_ns, args.qonnx or "")
     cache = os.path.join(out, "reference.npz")
     if os.path.exists(cache) and int(np.load(cache)["hop"]) == args.hop \
             and str(np.load(cache)["model"]) == model_id:
@@ -114,7 +133,7 @@ def export(args):
                 raw = get_indexed_sample_from_data(npz, n)
                 wins = get_window_slices_from_sample(raw, WINDOW, args.hop)
                 fi = np.stack([fixed_features(to_fixed(w)) for w in wins]).astype(np.int64)
-                rec, _ = ref.int_forward(fi, L, scales)
+                rec = int_forward(fi)
                 if np.abs(rec).max() > 32767:
                     print("  note: %s %d: last layer wraps in int16 (as in C)" % (name, n))
                 iscores.append(np.abs(trunc16(rec) - fi).sum(1))
@@ -164,7 +183,8 @@ def export(args):
 
     # Both reports, in main.py's format
     lines = ["# float, as main.py (reference)"]
-    ilines = ["# integer, %s" % ("as the device must print it (RM A)" if check else
+    ilines = ["# integer, %s" % (("as the device must print it (RMs F, Q: %s)" % args.qonnx) if args.qonnx else
+                                  "as the device must print it (RM A)" if check else
                                   "of this model (not RM A's: the device will differ)")]
     i = 0
     for s, name, npz in SETS:
@@ -233,6 +253,8 @@ def main():
     e.add_argument("--out", required=True)
     e.add_argument("--model", default="models/daeparam_fhi.pt",
                    help="float state dict, relative to --ref (or absolute)")
+    e.add_argument("--qonnx", help="Brevitas QONNX model of RMs F and Q (step 18), relative to "
+                   "the repository (or absolute): the integer reference instead of RM A's")
     c = sub.add_parser("compare")
     c.add_argument("--out", required=True)
     c.add_argument("--log", required=True)
