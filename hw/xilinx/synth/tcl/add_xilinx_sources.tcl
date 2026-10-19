@@ -8,11 +8,11 @@
 # rm_<NN_RM>/finn/*.sv and its stream adapter nn_finn/nn_top.sv if the RM has a
 # finn/ directory (f, step 18); otherwise the shared network RTL nn_ae/nn_rp.sv.
 # Network RMs also get the feature unit and rm_<NN_RM>/nn_weights_pkg.sv. The
-# feature unit (module nn_feat) is the hand-written nn_ae/nn_feat.sv, or with
-# FEAT=hls the Vitis HLS kernel feat_hls/feat_top*.v in its wrapper
-# feat_hls/nn_feat_hls.sv (step 15 stage 2).
+# feature unit (module nn_feat) is the Vitis HLS kernel feat_hls/feat_top*.v in
+# its wrapper feat_hls/nn_feat_hls.sv (step 15 stage 2), or with FEAT=rtl the
+# hand-written nn_ae/nn_feat.sv.
 if { [info exists ::env(NN_RM)] } { set nn_rm $::env(NN_RM) } else { set nn_rm echo }
-if { [info exists ::env(FEAT)] } { set nn_feat_sel $::env(FEAT) } else { set nn_feat_sel rtl }
+if { [info exists ::env(FEAT)] } { set nn_feat_sel $::env(FEAT) } else { set nn_feat_sel hls }
 if { $nn_feat_sel == "hls" } {
     set nn_feat_files [list {*}[lsort [glob $::env(XILINX_ROOT)/rtl/coproc/feat_hls/*.v]] \
                            $::env(XILINX_ROOT)/rtl/coproc/feat_hls/nn_feat_hls.sv]

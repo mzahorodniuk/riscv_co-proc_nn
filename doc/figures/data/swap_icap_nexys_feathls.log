@@ -1,0 +1,32 @@
+[SWAP] 1792448816861 start ICAP over Ethernet, dwell 25 s
+[SWAP] 1792448816861 decouple nn_coproc_u_nn_rp_u_rm_h_partial.bit
+[SWAP] 1792448818707 programmed nn_coproc_u_nn_rp_u_rm_h_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0068
+[SWAP] 1792448818707 recoupled nn_coproc_u_nn_rp_u_rm_h_partial.bit decoupled for 1846 ms
+[SWAP] 1792448843732 decouple nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1792448845573 programmed nn_coproc_u_nn_rp_u_rm_c_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0063
+[SWAP] 1792448845573 recoupled nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 1841 ms
+[SWAP] 1792448870600 decouple nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1792448872447 programmed nn_coproc_u_nn_rp_u_rm_b_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0062
+[SWAP] 1792448872447 recoupled nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 1847 ms
+[SWAP] 1792448897473 decouple nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1792448899323 programmed nn_coproc_u_nn_rp_u_greybox_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 80000003
+[SWAP] 1792448899323 recoupled nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 1850 ms
+[SWAP] 1792448924348 decouple nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1792448926192 programmed nn_coproc_u_nn_rp_u_rm_a_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0061
+[SWAP] 1792448926192 recoupled nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 1844 ms
+[SWAP] 1792448951217 decouple nn_coproc_u_nn_rp_u_rm_h_partial.bit
+[SWAP] 1792448953064 programmed nn_coproc_u_nn_rp_u_rm_h_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0068
+[SWAP] 1792448953064 recoupled nn_coproc_u_nn_rp_u_rm_h_partial.bit decoupled for 1847 ms
+[SWAP] 1792448978089 decouple nn_coproc_u_nn_rp_u_rm_c_partial.bit
+[SWAP] 1792448979934 programmed nn_coproc_u_nn_rp_u_rm_c_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0063
+[SWAP] 1792448979934 recoupled nn_coproc_u_nn_rp_u_rm_c_partial.bit decoupled for 1845 ms
+[SWAP] 1792449004959 decouple nn_coproc_u_nn_rp_u_rm_b_partial.bit
+[SWAP] 1792449006802 programmed nn_coproc_u_nn_rp_u_rm_b_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0062
+[SWAP] 1792449006802 recoupled nn_coproc_u_nn_rp_u_rm_b_partial.bit decoupled for 1843 ms
+[SWAP] 1792449031826 decouple nn_coproc_u_nn_rp_u_greybox_partial.bit
+[SWAP] 1792449033670 programmed nn_coproc_u_nn_rp_u_greybox_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 80000003
+[SWAP] 1792449033670 recoupled nn_coproc_u_nn_rp_u_greybox_partial.bit decoupled for 1844 ms
+[SWAP] 1792449058695 decouple nn_coproc_u_nn_rp_u_rm_a_partial.bit
+[SWAP] 1792449060543 programmed nn_coproc_u_nn_rp_u_rm_a_partial.bit 2756796 bytes icap 1836 ms STAT 56107dfc RM_ID 4e4e0061
+[SWAP] 1792449060543 recoupled nn_coproc_u_nn_rp_u_rm_a_partial.bit decoupled for 1848 ms
+[SWAP] 1792449085568 end

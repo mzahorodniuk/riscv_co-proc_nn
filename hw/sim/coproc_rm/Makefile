@@ -7,7 +7,8 @@
 #   make NN_RM=h     RM H: the hls4ml network (nn_hls/nn_rp.sv + rm_h/hls/*.v)
 #   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml (step 18)
 #   make NN_RM=f     RM F: the same network through FINN (nn_finn/nn_top.sv + rm_f/finn/*.v)
-#   make NN_RM=a FEAT=hls   any RM with the HLS feature kernel (feat_hls/, step 15 stage 2)
+#   make NN_RM=a FEAT=rtl   any RM with the hand-written feature unit (default FEAT=hls:
+#                    the HLS kernel feat_hls/, step 15 stage 2)
 #   make vectors     re-export all RMs (needs the Python reference's venv)
 #
 # vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the

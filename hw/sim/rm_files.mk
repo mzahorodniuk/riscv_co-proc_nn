@@ -2,7 +2,7 @@
 #              (coproc_rm, coproc_soc), the same choice as the Vivado scripts
 #              (hw/xilinx/synth/tcl/add_xilinx_sources.tcl, dfx_setup.tcl).
 #
-#   in:  COPROC (hw/xilinx/rtl/coproc), NN_RM, FEAT (rtl | hls, default rtl)
+#   in:  COPROC (hw/xilinx/rtl/coproc), NN_RM, FEAT (hls | rtl, default hls)
 #   out: FEAT_TAG  "_feathls" with FEAT=hls, for the benches' build directories
 #        RM_SRC  sources from the weight package to the RP (no nn_coproc_pkg.sv)
 #        RM_DAT  files the generated RTL reads at elaboration ($readmemh), to be
@@ -14,11 +14,11 @@
 #                          adapter nn_finn/nn_top.sv and finn_design
 # otherwise                the hand-written network nn_ae/nn_rp.sv (a, b, c)
 #
-# The feature unit of the network RMs (module nn_feat): FEAT=rtl the hand-written
-# nn_ae/nn_feat.sv; FEAT=hls the Vitis HLS kernel feat_hls/feat_top*.v in its
-# wrapper feat_hls/nn_feat_hls.sv (step 15 stage 2).
+# The feature unit of the network RMs (module nn_feat): FEAT=hls (default) the
+# Vitis HLS kernel feat_hls/feat_top*.v in its wrapper feat_hls/nn_feat_hls.sv
+# (step 15 stage 2); FEAT=rtl the hand-written nn_ae/nn_feat.sv.
 
-FEAT ?= rtl
+FEAT ?= hls
 ifeq ($(FEAT),hls)
 FEAT_SRC := $(sort $(wildcard $(COPROC)/feat_hls/*.v)) $(COPROC)/feat_hls/nn_feat_hls.sv
 FEAT_TAG := _feathls

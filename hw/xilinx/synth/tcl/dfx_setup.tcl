@@ -26,12 +26,12 @@ set_property PR_FLOW 1 [current_project]
 create_partition_def -name nn_pd -module nn_rp
 create_reconfig_module -name rm_${rm_first} -partition_def [get_partition_defs nn_pd] -define_from nn_rp
 
-# The other RMs; their feature unit as the first one's (FEAT=rtl|hls, add_xilinx_sources.tcl)
+# The other RMs; their feature unit as the first one's (FEAT=hls|rtl, add_xilinx_sources.tcl)
 proc nn_feat_files { coproc } {
-    if { [info exists ::env(FEAT)] && $::env(FEAT) == "hls" } {
-        return [list {*}[lsort [glob $coproc/feat_hls/*.v]] $coproc/feat_hls/nn_feat_hls.sv]
+    if { [info exists ::env(FEAT)] && $::env(FEAT) == "rtl" } {
+        return [list $coproc/nn_ae/nn_feat.sv]
     }
-    return [list $coproc/nn_ae/nn_feat.sv]
+    return [list {*}[lsort [glob $coproc/feat_hls/*.v]] $coproc/feat_hls/nn_feat_hls.sv]
 }
 proc nn_rm_files { coproc rm } {
     if { [file exists $coproc/rm_${rm}/nn_rp.sv] } {
