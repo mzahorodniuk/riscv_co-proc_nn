@@ -95,9 +95,9 @@ module simplyv (
         output logic                        ja_cs_n_o,
         output logic                        ja_sclk_o
         `endif
-        `ifdef SDMA_JB
+        `ifdef SENS_JB
         ,
-        // Sensor on Pmod JB (sensor DMA, step 17)
+        // Sensor on Pmod JB (the core's Quad SPI, step 19; or the sensor DMA, step 17)
         output logic                        jb_cs_n_o,
         output logic                        jb_mosi_o,
         input  logic                        jb_miso_i,
@@ -1009,12 +1009,19 @@ module simplyv (
 `endif
 
     ///////////////////////////////////////////////////////////////////////
-    // Sensor DMA (step 17): one sample per sensor DRDY (or timer) from  //
-    // SPI into a ring in NNMEM through its own MBUS master; an IRQ on   //
-    // PLIC line 7 names the latest window. The sensor is on Pmod JB, or //
-    // the built-in emulator (SENS_EMU) that the CPU or the host feeds.  //
+    // The sensor (embedded). Default (step 19): the core reads it        //
+    // through the AXI Quad SPI on PBUS on a DRDY interrupt (PLIC line 7, //
+    // level: DRDY stays high until the sample is read); the emulator     //
+    // (SENS_EMU) is a test-only slave on SDMA_0 and takes the Quad SPI   //
+    // and DRDY from the JB pins while its CTRL.EMU is set.               //
+    // SDMA (step 17): the sensor DMA instead, one sample per DRDY (or    //
+    // timer) from SPI into a ring in NNMEM through its own MBUS master;  //
+    // an IRQ on line 7 names the latest window. The Quad SPI is idle.    //
     ///////////////////////////////////////////////////////////////////////
 `ifdef EMBEDDED
+    logic spi_sclk, spi_mosi, spi_cs_n, spi_miso;   // the core's Quad SPI (PBUS)
+
+  `ifdef SDMA
     logic sdma_cs_n, sdma_sclk, sdma_mosi, sdma_miso, sdma_drdy;
 
     sdma_top #(
@@ -1101,15 +1108,115 @@ module simplyv (
         .irq_o          ( irq_sdma                         )
     );
 
-  `ifdef SDMA_JB
+    `ifdef SENS_JB
     assign jb_cs_n_o = sdma_cs_n;
     assign jb_sclk_o = sdma_sclk;
     assign jb_mosi_o = sdma_mosi;
     assign sdma_miso = jb_miso_i;
     assign sdma_drdy = jb_drdy_i;
-  `else
+    `else
     assign sdma_miso = 1'b0;
     assign sdma_drdy = 1'b0;
+    `endif
+    assign spi_miso = 1'b0;
+
+  `else
+    logic emu_sel, emu_miso, emu_drdy, sens_drdy;
+
+    sens_emu_regs #(
+        .ID_W   ( MBUS_ID_WIDTH ),
+        .ADDR_W ( 12            ),
+    `ifdef SENS_EMU
+        .EMU    ( 1'b1          )
+    `else
+        .EMU    ( 1'b0          )
+    `endif
+    ) sens_emu_u (
+        .clk_i          ( SDMA_0_clk                       ),
+        .rst_ni         ( SDMA_0_rstn                      ),
+        .s_axi_awid     ( MBUS_to_SDMA_0_axi_awid          ),
+        .s_axi_awaddr   ( MBUS_to_SDMA_0_axi_awaddr[11:0]  ),
+        .s_axi_awlen    ( MBUS_to_SDMA_0_axi_awlen         ),
+        .s_axi_awburst  ( MBUS_to_SDMA_0_axi_awburst       ),
+        .s_axi_awvalid  ( MBUS_to_SDMA_0_axi_awvalid       ),
+        .s_axi_awready  ( MBUS_to_SDMA_0_axi_awready       ),
+        .s_axi_wdata    ( MBUS_to_SDMA_0_axi_wdata         ),
+        .s_axi_wstrb    ( MBUS_to_SDMA_0_axi_wstrb         ),
+        .s_axi_wvalid   ( MBUS_to_SDMA_0_axi_wvalid        ),
+        .s_axi_wready   ( MBUS_to_SDMA_0_axi_wready        ),
+        .s_axi_bid      ( MBUS_to_SDMA_0_axi_bid           ),
+        .s_axi_bresp    ( MBUS_to_SDMA_0_axi_bresp         ),
+        .s_axi_bvalid   ( MBUS_to_SDMA_0_axi_bvalid        ),
+        .s_axi_bready   ( MBUS_to_SDMA_0_axi_bready        ),
+        .s_axi_arid     ( MBUS_to_SDMA_0_axi_arid          ),
+        .s_axi_araddr   ( MBUS_to_SDMA_0_axi_araddr[11:0]  ),
+        .s_axi_arlen    ( MBUS_to_SDMA_0_axi_arlen         ),
+        .s_axi_arburst  ( MBUS_to_SDMA_0_axi_arburst       ),
+        .s_axi_arvalid  ( MBUS_to_SDMA_0_axi_arvalid       ),
+        .s_axi_arready  ( MBUS_to_SDMA_0_axi_arready       ),
+        .s_axi_rid      ( MBUS_to_SDMA_0_axi_rid           ),
+        .s_axi_rdata    ( MBUS_to_SDMA_0_axi_rdata         ),
+        .s_axi_rresp    ( MBUS_to_SDMA_0_axi_rresp         ),
+        .s_axi_rlast    ( MBUS_to_SDMA_0_axi_rlast         ),
+        .s_axi_rvalid   ( MBUS_to_SDMA_0_axi_rvalid        ),
+        .s_axi_rready   ( MBUS_to_SDMA_0_axi_rready        ),
+        .emu_sel_o      ( emu_sel                          ),
+        .sclk_i         ( spi_sclk                         ),
+        .mosi_i         ( spi_mosi                         ),
+        .cs_n_i         ( spi_cs_n                         ),
+        .miso_o         ( emu_miso                         ),
+        .drdy_o         ( emu_drdy                         )
+    );
+
+    // Quad SPI and DRDY: the emulator or the JB pins
+    `ifdef SENS_JB
+    assign jb_cs_n_o = emu_sel ? 1'b1 : spi_cs_n;
+    assign jb_sclk_o = emu_sel ? 1'b0 : spi_sclk;
+    assign jb_mosi_o = emu_sel ? 1'b0 : spi_mosi;
+    assign spi_miso  = emu_sel ? emu_miso : jb_miso_i;
+    assign sens_drdy = emu_sel ? emu_drdy : jb_drdy_i;
+    `else
+    assign spi_miso  = emu_miso;
+    assign sens_drdy = emu_sel && emu_drdy;
+    `endif
+
+    // DRDY into the PLIC's clock: the interrupt
+    (* ASYNC_REG = "TRUE" *) logic [1:0] sens_drdy_q;
+    always_ff @(posedge PLIC_clk or negedge PLIC_rstn) begin
+        if (!PLIC_rstn) sens_drdy_q <= '0;
+        else            sens_drdy_q <= {sens_drdy_q[0], sens_drdy};
+    end
+    assign irq_sdma = sens_drdy_q[1];
+
+    // MBUS has the SDMA_MASTER slot either way: an idle master
+    assign SDMA_MASTER_to_MBUS_axi_awid      = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awaddr    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awlen     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awsize    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awburst   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awlock    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awcache   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awprot    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awqos     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awregion  = '0;
+    assign SDMA_MASTER_to_MBUS_axi_awvalid   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_wdata     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_wstrb     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_wlast     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_wvalid    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_bready    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arid      = '0;
+    assign SDMA_MASTER_to_MBUS_axi_araddr    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arlen     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arsize    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arburst   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arlock    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arcache   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arprot    = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arqos     = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arregion  = '0;
+    assign SDMA_MASTER_to_MBUS_axi_arvalid   = '0;
+    assign SDMA_MASTER_to_MBUS_axi_rready    = '0;
   `endif
 `else
     assign irq_sdma = 1'b0;
@@ -1416,6 +1523,17 @@ module simplyv (
         .uart_tx_o      ( uart_tx_o      ),
         .gpio_out_o     ( gpio_out_o     ),
         .gpio_in_i      ( gpio_in_i      ),
+    `ifdef EMBEDDED
+        .spi_sclk_o     ( spi_sclk       ),
+        .spi_mosi_o     ( spi_mosi       ),
+        .spi_cs_n_o     ( spi_cs_n       ),
+        .spi_miso_i     ( spi_miso       ),
+    `else
+        .spi_sclk_o     (                ),
+        .spi_mosi_o     (                ),
+        .spi_cs_n_o     (                ),
+        .spi_miso_i     ( 1'b0           ),
+    `endif
         // Interrupts
         .int_o          ( pbus_int_line  ),
         // AXI slave

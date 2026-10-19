@@ -20,6 +20,8 @@
 #define _peripheral_TIM_0_end    (0x0000000000020620u)
 #define _peripheral_TIM_1_start  (0x0000000000020620u)
 #define _peripheral_TIM_1_end    (0x0000000000020640u)
+#define _peripheral_SPI_start  (0x0000000000020800u)
+#define _peripheral_SPI_end    (0x0000000000020880u)
 #define _peripheral_CLINT_start  (0x0000000000030000u)
 #define _peripheral_CLINT_end    (0x0000000000040000u)
 #define _peripheral_NNMEM_0_start  (0x0000000000050000u)
@@ -41,6 +43,7 @@
 #define GPIOIN_FREQ_MHz (10u)
 #define TIM_0_FREQ_MHz (10u)
 #define TIM_1_FREQ_MHz (10u)
+#define SPI_FREQ_MHz (10u)
 #define CLINT_FREQ_MHz (20u)
 #define NNMEM_0_FREQ_MHz (20u)
 #define NNCTL_0_FREQ_MHz (20u)
@@ -52,6 +55,7 @@
 #define GPIOIN_IS_ENABLED 1
 #define GPIOOUT_IS_ENABLED 1
 #define PLIC_IS_ENABLED 1
+#define SPI_IS_ENABLED 1
 #define TIM_IS_ENABLED 1
 #define UART_IS_ENABLED 1
 

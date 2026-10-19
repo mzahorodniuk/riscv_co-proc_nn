@@ -666,7 +666,9 @@ module sdma_top #(
             .mosi_i      ( emu_sel ? m_mosi : 1'b0 ),
             .cs_n_i      ( emu_sel ? m_cs_n : 1'b1 ),
             .miso_o      ( emu_miso     ),
-            .drdy_o      ( emu_drdy     )
+            .drdy_o      ( emu_drdy     ),
+            .sample_o    (              ),
+            .ovr_o       (              )
         );
     end else begin : gen_no_emu
         assign emu_level   = '0;

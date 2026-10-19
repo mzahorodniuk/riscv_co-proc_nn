@@ -61,6 +61,12 @@ module peripheral_bus #(
     input  logic [GPIO_IN_WIDTH  -1 : 0]  gpio_in_i,
     output logic [GPIO_OUT_WIDTH -1 : 0]  gpio_out_o,
 
+    // SPI master: the core reads the sensor through it (step 19, EMBEDDED)
+    output logic                        spi_sclk_o,
+    output logic                        spi_mosi_o,
+    output logic                        spi_cs_n_o,
+    input  logic                        spi_miso_i,
+
     // Interrupts
     output logic [NUM_IRQ - 1 : 0]      int_o
 
@@ -594,6 +600,52 @@ module peripheral_bus #(
         .gpio_io_i      ( gpio_in_i                     ),
         .ip2intc_irpt   ( gpio_in_int                   )  // output wire [0:0] (interrupt)
     );
+
+    // AXI Quad SPI (step 19): standard SPI master with one slave select, the
+    // core's link to the sensor. SCLK = PBUS clock / 8 (ext_spi_clk is the
+    // PBUS clock). The pins are outputs only, so the tristate enables are
+    // left open; the interrupt is not used (the core polls).
+    xlnx_axi_quad_spi spi_u (
+        .ext_spi_clk    ( PBUS_clock_i                      ), // input wire ext_spi_clk
+        .s_axi_aclk     ( PBUS_clock_i                      ), // input wire s_axi_aclk
+        .s_axi_aresetn  ( PBUS_reset_ni                     ), // input wire s_axi_aresetn
+        .s_axi_awaddr   ( PBUS_to_SPI_axilite_awaddr [6:0]  ), // input wire [6 : 0] s_axi_awaddr
+        .s_axi_awvalid  ( PBUS_to_SPI_axilite_awvalid       ), // input wire s_axi_awvalid
+        .s_axi_awready  ( PBUS_to_SPI_axilite_awready       ), // output wire s_axi_awready
+        .s_axi_wdata    ( PBUS_to_SPI_axilite_wdata         ), // input wire [31 : 0] s_axi_wdata
+        .s_axi_wstrb    ( PBUS_to_SPI_axilite_wstrb         ), // input wire [3 : 0] s_axi_wstrb
+        .s_axi_wvalid   ( PBUS_to_SPI_axilite_wvalid        ), // input wire s_axi_wvalid
+        .s_axi_wready   ( PBUS_to_SPI_axilite_wready        ), // output wire s_axi_wready
+        .s_axi_bresp    ( PBUS_to_SPI_axilite_bresp         ), // output wire [1 : 0] s_axi_bresp
+        .s_axi_bvalid   ( PBUS_to_SPI_axilite_bvalid        ), // output wire s_axi_bvalid
+        .s_axi_bready   ( PBUS_to_SPI_axilite_bready        ), // input wire s_axi_bready
+        .s_axi_araddr   ( PBUS_to_SPI_axilite_araddr [6:0]  ), // input wire [6 : 0] s_axi_araddr
+        .s_axi_arvalid  ( PBUS_to_SPI_axilite_arvalid       ), // input wire s_axi_arvalid
+        .s_axi_arready  ( PBUS_to_SPI_axilite_arready       ), // output wire s_axi_arready
+        .s_axi_rdata    ( PBUS_to_SPI_axilite_rdata         ), // output wire [31 : 0] s_axi_rdata
+        .s_axi_rresp    ( PBUS_to_SPI_axilite_rresp         ), // output wire [1 : 0] s_axi_rresp
+        .s_axi_rvalid   ( PBUS_to_SPI_axilite_rvalid        ), // output wire s_axi_rvalid
+        .s_axi_rready   ( PBUS_to_SPI_axilite_rready        ), // input wire s_axi_rready
+        .io0_i          ( 1'b0                              ), // MOSI in (slave mode only)
+        .io0_o          ( spi_mosi_o                        ),
+        .io0_t          (                                   ),
+        .io1_i          ( spi_miso_i                        ),
+        .io1_o          (                                   ),
+        .io1_t          (                                   ),
+        .sck_i          ( 1'b0                              ),
+        .sck_o          ( spi_sclk_o                        ),
+        .sck_t          (                                   ),
+        .ss_i           ( 1'b1                              ),
+        .ss_o           ( spi_cs_n_o                        ),
+        .ss_t           (                                   ),
+        .ip2intc_irpt   (                                   )
+    );
+
+`else
+
+    assign spi_sclk_o = 1'b0;
+    assign spi_mosi_o = 1'b0;
+    assign spi_cs_n_o = 1'b1;
 
 `endif
 

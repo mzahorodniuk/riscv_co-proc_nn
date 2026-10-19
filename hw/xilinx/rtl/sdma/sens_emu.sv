@@ -1,7 +1,8 @@
-// Description: Sensor emulator for the sensor DMA (step 17): an SPI slave
-//              that answers like the "sensor contract" (LSM6DSO register
-//              layout), fed with samples by the CPU or the host instead of
-//              an accelerometer.
+// Description: Sensor emulator (steps 17 and 19): an SPI slave that answers
+//              like the "sensor contract" (LSM6DSO register layout), fed with
+//              samples by the CPU or the host instead of an accelerometer.
+//              Read by the sensor DMA (sdma_top) or by the core through the
+//              AXI Quad SPI (sens_emu_regs).
 //
 //              SPI mode 0, MSB first; SCLK, MOSI and CS_n are oversampled
 //              (2-FF synchronisers), so SCLK must stay well below clk / 4
@@ -16,8 +17,15 @@
 //
 //              Samples wait in a 512-entry FIFO (one BRAM). While active_i
 //              is set and the FIFO is not empty, every period_i cycles the
-//              next sample becomes current and DRDY pulses, so an empty
-//              FIFO pauses the stream instead of repeating samples.
+//              next sample becomes current, so an empty FIFO pauses the
+//              stream instead of repeating samples.
+//
+//              DRDY is latched, as the LSM6DSO's default: high from the
+//              cycle after a sample becomes current until a read of the
+//              output registers (a read command for 0x28..0x2D, which
+//              latches the sample) starts; a new sample in the same cycle
+//              wins. It is low while active_i is not set. ovr_o pulses when
+//              a sample becomes current over one that was never read.
 
 module sens_emu #(
     parameter int DEPTH = 512
@@ -40,7 +48,9 @@ module sens_emu #(
     input  logic        mosi_i,
     input  logic        cs_n_i,
     output logic        miso_o,
-    output logic        drdy_o
+    output logic        drdy_o,
+    output logic        sample_o,     // a sample became current
+    output logic        ovr_o         // ... over one that was never read
 );
 
     localparam int AW = $clog2(DEPTH);
@@ -72,7 +82,8 @@ module sens_emu #(
     assign pop  = tick && cnt_q != '0;
 
     logic [47:0] cur_q;     // {z, y, x}
-    logic [2:0]  drdy_q;    // pulse stretcher
+    logic        drdy_q;    // latched data-ready
+    logic        rd_out;    // a read of the output registers starts (SPI slave)
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -84,12 +95,16 @@ module sens_emu #(
             tmr_q     <= '0;
             pop_q     <= 1'b0;
             cur_q     <= '0;
-            drdy_q    <= '0;
+            drdy_q    <= 1'b0;
+            ovr_o     <= 1'b0;
         end else begin
             tmr_q <= (!active_i || tick) ? '0 : tmr_q + 32'd1;
             pop_q <= pop;
             if (pop_q) cur_q <= rd_q;
-            drdy_q <= pop_q ? 3'b111 : {drdy_q[1:0], 1'b0};
+            ovr_o  <= pop_q && drdy_q && !rd_out;
+            if (!active_i)   drdy_q <= 1'b0;
+            else if (pop_q)  drdy_q <= 1'b1;
+            else if (rd_out) drdy_q <= 1'b0;
 
             if (push_xy_i) xy_q <= push_data_i;
             if (flush_i) begin
@@ -106,7 +121,8 @@ module sens_emu #(
         end
     end
 
-    assign drdy_o = drdy_q[2];
+    assign drdy_o   = drdy_q;
+    assign sample_o = pop_q;
 
     ///////////////
     // SPI slave //
@@ -129,6 +145,10 @@ module sens_emu #(
 
     logic [7:0] rx_byte;
     assign rx_byte = {rx_q[6:0], mosi_s[1]};
+
+    // The command byte is in: a read starting in 0x28..0x2D clears DRDY
+    assign rd_out = rise && bits_q == 4'd7 && first_q && rx_byte[7] &&
+                    rx_byte[6:0] >= 7'h28 && rx_byte[6:0] <= 7'h2D;
 
     function automatic logic [7:0] reg_val(input logic [6:0] a, input logic [47:0] s);
         unique case (a)

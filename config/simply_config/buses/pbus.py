@@ -8,7 +8,7 @@ from general.addr_range import Addr_Ranges
 from general.error import Unsupported_Value_Error
 
 class PBus(LeafBus):
-	LEGAL_PERIPHERALS = Bus.LEGAL_PERIPHERALS + ("UART", "GPIOOUT", "GPIOIN", "TIM")
+	LEGAL_PERIPHERALS = Bus.LEGAL_PERIPHERALS + ("UART", "GPIOOUT", "GPIOIN", "TIM", "SPI")
 	LEGAL_PROTOCOLS = Bus.LEGAL_PROTOCOLS + ("AXI4LITE",)
 
 	def __init__(self, base_name: str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, clock_domain: str,

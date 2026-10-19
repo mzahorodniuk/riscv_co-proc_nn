@@ -92,17 +92,24 @@ if { [info exists mgmt_eth] && $mgmt_eth } {
     puts "\[MGMT\] management controller with firmware $mgmt_fw"
 }
 
-# Sensor DMA (step 17, embedded): it reuses the controller's SPI and AXI
-# masters, added here when the controller is left out
+# The sensor (embedded): with SDMA=1 the sensor DMA (step 17), which reuses the
+# controller's SPI and AXI masters, added here when the controller is left out;
+# else the emulator's own slave for the core's Quad SPI (step 19)
 if { "$::env(SIMPLYV_PROFILE)" == "embedded" } {
-    if { !([info exists mgmt_eth] && $mgmt_eth) } {
+    if { [info exists ::env(SDMA)] && $::env(SDMA) } {
+        if { !([info exists mgmt_eth] && $mgmt_eth) } {
+            lappend src_file_list \
+                $::env(XILINX_ROOT)/rtl/mgmt/mgmt_spi.sv \
+                $::env(XILINX_ROOT)/rtl/mgmt/mgmt_axi.sv
+        }
         lappend src_file_list \
-            $::env(XILINX_ROOT)/rtl/mgmt/mgmt_spi.sv \
-            $::env(XILINX_ROOT)/rtl/mgmt/mgmt_axi.sv
+            $::env(XILINX_ROOT)/rtl/sdma/sens_emu.sv \
+            $::env(XILINX_ROOT)/rtl/sdma/sdma_top.sv
+    } else {
+        lappend src_file_list \
+            $::env(XILINX_ROOT)/rtl/sdma/sens_emu.sv \
+            $::env(XILINX_ROOT)/rtl/sdma/sens_emu_regs.sv
     }
-    lappend src_file_list \
-        $::env(XILINX_ROOT)/rtl/sdma/sens_emu.sv \
-        $::env(XILINX_ROOT)/rtl/sdma/sdma_top.sv
 }
 
 # Add files to project

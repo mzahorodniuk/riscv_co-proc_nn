@@ -16,6 +16,7 @@ from peripherals.bram import Bram
 from peripherals.nnmem import NNMem
 from peripherals.nnctl import NNCtl
 from peripherals.sdma import SDma
+from peripherals.spi import Spi
 from peripherals.debug_module import Debug_Module
 from peripherals.hls import HLS
 from peripherals.plic import PLIC
@@ -45,6 +46,7 @@ class Peripherals_Factory(Factory):
 			"NNMEM":      NNMem,
 			"NNCTL":      NNCtl,
 			"SDMA":       SDma,
+			"SPI":        Spi,
 			"DMMEM":      Debug_Module,
 			"PLIC":       PLIC,
 			"HLSCONTROL": HLS,
