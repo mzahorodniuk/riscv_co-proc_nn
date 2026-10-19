@@ -96,7 +96,7 @@ def export(args):
         if not np.array_equal(np.abs(trunc16(qref.forward(gf)) - gf).sum(1), want):
             raise SystemExit("QONNX reference does not reproduce golden_rm_q.h")
         print("QONNX integer network reproduces the golden windows of RMs F and Q")
-        check = 1
+        check = 2       # nn_rm_reference() of RMs F and Q (nn_rm_table.h)
     else:
         _, _, _, L, scales, _, _, _ = ref.build(args.model)
         int_forward = lambda f: ref.int_forward(f, L, scales)[0]

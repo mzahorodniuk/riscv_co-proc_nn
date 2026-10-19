@@ -69,7 +69,7 @@ module nn_top
   // input beat in_q: features in_q*SIMD .. in_q*SIMD+SIMD-1, element 0 in the LSBs
   always_comb begin
     s_data = '0;
-    for (int e = 0; e < FINN_IN_SIMD; e++) s_data[16*e+:16] = feat_q[in_q*FINN_IN_SIMD+e];
+    for (int unsigned e = 0; e < FINN_IN_SIMD; e++) s_data[16*e+:16] = feat_q[in_q*FINN_IN_SIMD+e];
   end
   assign s_valid = (state_q == S_RUN) && (in_q < 5'(IN_BEATS));
 
@@ -111,7 +111,7 @@ module nn_top
         S_RUN: begin
           if (s_valid && s_ready) in_q <= in_q + 1'b1;
           if (m_valid) begin
-            for (int e = 0; e < FINN_OUT_PE; e++)
+            for (int unsigned e = 0; e < FINN_OUT_PE; e++)
               acc_q[out_q*FINN_OUT_PE+e] <= ACC_W'(signed'(m_data[FINN_OUT_EW*e+:FINN_OUT_EW]));
             out_q <= out_q + 1'b1;
             if (out_q == 5'(OUT_BEATS - 1)) state_q <= S_SCORE;

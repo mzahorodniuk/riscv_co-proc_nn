@@ -55,7 +55,7 @@ typedef struct {
     uint32_t n_windows;  // windows in the chunk, at 0, hop, 2*hop, ...
     uint32_t exp_sum;    // expected sum of the chunk's scores
     uint32_t exp_wsum;   // expected sum of score * (window index + 1), mod 2^32
-    uint32_t check;      // 1: exp_* are for this RM's network, compare them
+    uint32_t check;      // exp_* are for this network (nn_rm_reference(); 0: none)
 } ride_ctl_t;
 
 volatile ride_ctl_t ride_ctl;
@@ -128,8 +128,8 @@ int main(void)
         printf("RM without feature ops\n\r\n\rRESULT: FAIL\n\r");
         return SIMPLYV_ERROR;
     }
-    // The integer reference is RM A's network (weights_i12.h); others are not checked
-    int checked = rm && rm->name == 'A';
+    // The host's integer reference must be this RM's network (nn_rm_reference())
+    int checked = nn_rm_reference(rm) != 0;
     uint32_t unchecked_chunks = 0;
 
     uint32_t chunks = 0, windows = 0, bad_chunks = 0, errs = 0;
@@ -168,7 +168,7 @@ int main(void)
         BARRIER(); uint32_t t1 = rd_mcycle(); BARRIER();
         cyc += t1 - t0;
 
-        if (!ride_ctl.check) unchecked_chunks++;
+        if (ride_ctl.check != nn_rm_reference(rm)) unchecked_chunks++;
         else if (checked && (sum != ride_ctl.exp_sum || wsum != ride_ctl.exp_wsum)) {
             bad_chunks++;
             printf("chunk %u (set %u ride %u): sum %u (exp %u) wsum %u (exp %u)\n\r", chunks, set,
@@ -197,7 +197,7 @@ int main(void)
            chunks, windows ? (uint32_t)(cyc / windows) : 0);
     if (!checked || unchecked_chunks) {
         printf("%s: scores not checked\n\r\n\rRESULT: DONE\n\r",
-               checked ? "host model is not RM A's network" : "no integer reference for this RM");
+               checked ? "host reference is not this RM's network" : "no integer reference for this RM");
         return errs ? SIMPLYV_ERROR : SIMPLYV_OK;
     }
     int ok = windows > 0 && bad_chunks == 0 && errs == 0;

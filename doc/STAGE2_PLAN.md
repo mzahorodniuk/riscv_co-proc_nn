@@ -202,7 +202,7 @@ per completed step, or per coherent sub-step.
 | 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
-| 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | 18a done |
+| 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | 18a-18g done; 18h (Ibex, PicoRV32, MicroBlaze-V boards) running |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -742,6 +742,83 @@ make -C hw/sim/sdma                       # the DMA and emulator in simulation
 ---
 
 ## 6. Log
+
+- 2026-10-19 — **Step 18g done: RMs F and Q on the board with the CV32E40P** (kept in
+  `hw/xilinx/build_nexys_qonnx/`; logs `doc/figures/data/*_nexys_qonnx*`).
+  - **Build** (`DFX=1 NN_RMS="a h q f" NN_PBLOCK=wide`, about 2 h): all five runs WNS
+    +6.555 ns, WHS +0.021 ns, 0 failing endpoints; `pr_verify` passes (F, Q, H, greybox
+    against impl_1). RP in the wide Pblock (LUT / FF / DSP / BRAM tiles / slices):
+    A 3,947 / 2,857 / 20 / 0 / 33 %; **F 8,363 / 11,753 / 72 / 28.5 / 77 %**;
+    **Q 11,063 / 8,800 / 40 / 6.5 / 81 %**; H 12,718 / 9,857 / 65 / 12.5 / 83 %. Whole
+    design 23,429 LUT with A, 27,845 with F. Partials 2,756,915 B.
+  - **Examples over Ethernet** (each RM swapped in through the ICAP): `hello_world`
+    exit 0; `ae_feat`, `ae_feat_axi`, `ae_coproc`, `ae_coproc_axi` PASS bit-exact with
+    A, F, Q and H. Window (FWIN + FFIN 1, APU / AXI): **F 878 / 932, Q 829 / 883**,
+    H 831 / 885, A 1,089 / 1,143 cycles; inference alone (RUN to WAIT) F 344 (RM busy
+    180), Q 295 (131), A 555 (391).
+  - **Swap tests**, A → F → Q → H → greybox → A, 30 s apart, every result checked
+    against the table of the RM that answered:
+    - ICAP over Ethernet, `coproc_loop_feat` (APU): **bad = 0** over 1,923,100
+      windows; 1,836 ms per partial. Two error answers, each in the second of a
+      recouple, most likely a window cut by the decouple whose FFIN then finds an
+      incomplete count (not traced); never a wrong result.
+    - JTAG at 30 MHz, `coproc_loop_feat_axi` (NNCTL): **bad = 0** over 1,731,859
+      windows; load 935-971 ms, decoupled 1,307-1,411 ms.
+    - Loop rate (windows/s, APU / AXI): F 7,432 / 6,632, Q 7,672 / 6,816, H 7,768 /
+      6,888, A 7,792 / 6,976.
+  - **Sensor DMA, all 20 rides at hop 104, 416 Hz** (`ae_stream`, `sdma_feed.py`):
+    F and Q **PASS bit-exact**, 20 of 20 report lines equal to the QONNX reference,
+    MISSED 0, no error answer; interrupt handler 1,408 (F) / 1,359 (Q) cycles per
+    window, of which 907 / 858 the co-processor's ops (A in step 17c: 1,646 / 1,125).
+    `ae_ride_coproc.py export --qonnx` writes the QONNX model's sums, and
+    `check = 2` (`nn_rm_reference()`, `nn_rm_table.h`) tells the device they belong to
+    RMs F and Q (1: RM A's int12 network), so `ae_stream` and `ae_ride_coproc` check them.
+  - **Lint.** The next build (Ibex, F first) stopped at the lint gate on two
+    mixed-signedness index expressions in `nn_finn/nn_top.sv` (A was first here, so its
+    lint did not see F). The loop indices are unsigned now; same logic, so this build
+    stands.
+
+- 2026-10-19 — **Steps 18b-18f done: RMs Q and F, the software, the multi-core bench.**
+  - **18b, RM Q** (`nn_hls_export.py --rm q --qonnx`, hls4ml 1.3.0's ONNX front-end;
+    qonnx 1.0.0, onnx and onnxruntime added to `~/.venvs/hls4ml` after a dry run showed no
+    installed package would change). Two settings: the graph input pinned to
+    `fixed<16,2>` (the default `fixed<16,6>` dropped four fraction bits: 235 of 2,166
+    windows differed), and accumulators sized from a no-overflow bound (26/19/15/19 bits
+    instead of 33). C model == `lib/qonnx_int.py` on 2,166 + 4,096 + 157 vectors; Vitis
+    HLS 2024.2 latency 126-130 cycles; out of context 9,397 LUT, 7,265 FF, 32 DSP,
+    6.5 BRAM tiles (H: 10,580 LUT, 57 DSP). `coproc_rm NN_RM=q` PASS, RUN to WAIT 138.
+  - **18c, FINN** (v0.10.1 in Docker, `~/finn`, image built with `SKIP_XRT`;
+    `hw/xilinx/finn/`). Decisions forced by the tools:
+    - Vivado/Vitis HLS **2024.2**, not FINN's 2022.2: the 2022.2 install has no 7-series
+      parts. The entrypoint insists on XRT when it finds Vitis, so `VITIS_PATH` is hidden.
+    - The 16-bit input and output Quant nodes are removed (the output one would be a
+      MultiThreshold with 65,535 steps per channel); the partition ends at the last
+      MVAU's accumulator, and `Mul(2^-13)` + the bias go to the RTL adapter.
+    - FINN computes thresholds for round-half-up whatever `rounding_mode` says: every
+      threshold is moved up half a step for FLOOR (exact with power-of-two steps).
+    - v0.10.1's `RoundAndClipThresholds` types only thresholds it changes; ours are
+      integers already, so they get the input's integer type explicitly.
+    - Standalone RTL thresholding (binary search over thresholds in memory) instead of
+      255 comparators per PE in the MVAUs; MVAUs forced to HLS (`MVAU_rtl` instantiates
+      DSP48 primitives: no Verilator, not plain RTL).
+    - Folding SIMD/PE 7/4, 8/1, 2/4, 8/3; FIFOs depth 2.
+    FINN's rtlsim of the stitched design == `lib/qonnx_int.py` on all 6,262 golden vectors.
+  - **18d, RM F** (`nn_finn_export.py`): FINN's single source file with each module
+    once, the HLS ROMs and RTL thresholds inlined (no `$readmemh`, no build paths),
+    SystemVerilog (`rm_f/finn/finn_design.sv`). `nn_finn/nn_top.sv` streams the
+    features into it and does bias, shift, saturation and score with the HLS core's
+    ports, so F reuses `nn_hls/nn_rp.sv`. `coproc_rm NN_RM=f` PASS (RUN to WAIT 187);
+    a, b, c, h, q still PASS; F's golden results equal Q's. Out of context 6,141 LUT,
+    10,211 FF, 64 DSP, 28.5 BRAM tiles. One source rule for both benches,
+    `hw/sim/rm_files.mk`, and in both Vivado scripts.
+  - **18e, software.** `nn_rm_table.h` knows F and Q; `CORE=picorv32` builds without C and
+    with `NO_ZICSR` (startup skips its CSR writes, `rdcycle` for the counter); example
+    `coproc_loop_feat_axi`.
+  - **18f, `hw/sim/coproc_soc`**: CV32E40P (APU and NNCTL), Ibex and PicoRV32 run
+    firmware against NNCTL, NNMEM and a network RM. `make all-cores`: 32 of 32 PASS
+    (RMs a, h, q, f; no stalls and 30 % grant stalls). PicoRV32's wrapper ignores the
+    grant and holds the request until the response, and Vivado's Ibex file list is
+    unordered: both handled in the bench. `coproc_core` and `sdma` still PASS.
 
 - 2026-10-19 — **Step 18a done: one Brevitas model, exported to QONNX.**
   `~/maintenance_prediction` commit `13e281f` (`lib/qmodel.py`, `lib/qonnx_int.py`,

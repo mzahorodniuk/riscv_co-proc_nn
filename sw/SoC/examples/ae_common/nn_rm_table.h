@@ -31,6 +31,18 @@ static const nn_rm_t nn_rms[] = {
     {RM_F_ID, RM_F_CRC, 'F', rm_f_golden_recon, rm_f_golden_score},  // Brevitas QONNX, FINN (step 18)
 };
 
+// Integer reference the host's ride exports (sw/host/ae_ride_coproc.py) carry for
+// an RM, as their ride_ctl/stream_ctl.check: 1 RM A's int12 network
+// (weights_i12.h), 2 the step-18 Brevitas QONNX model (RMs F and Q, --qonnx); 0 none
+#define NN_REF_RM_A  1u
+#define NN_REF_QONNX 2u
+static inline uint32_t nn_rm_reference(const nn_rm_t *rm) {
+  if (!rm) return 0;
+  if (rm->name == 'A') return NN_REF_RM_A;
+  if (rm->name == 'F' || rm->name == 'Q') return NN_REF_QONNX;
+  return 0;
+}
+
 static inline const nn_rm_t *nn_rm_lookup(uint32_t id, uint32_t crc) {
   for (unsigned i = 0; i < sizeof(nn_rms) / sizeof(nn_rms[0]); i++)
     if (nn_rms[i].id == id && nn_rms[i].crc == crc) return &nn_rms[i];

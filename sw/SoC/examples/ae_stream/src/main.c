@@ -46,7 +46,7 @@ typedef struct {
     uint32_t hop;
     uint32_t exp_sum;    // expected sum of the ride's scores
     uint32_t exp_wsum;   // expected sum of score * (window index + 1), mod 2^32
-    uint32_t check;      // 1: exp_* are for this RM's network, compare them
+    uint32_t check;      // exp_* are for this network (nn_rm_reference(); 0: none)
     uint32_t emu_period; // emulator sample period, cycles (0: 416 Hz)
     uint32_t armed;      // device
     uint32_t done;       // device
@@ -140,7 +140,7 @@ int main(void)
         printf("RM without feature ops\n\r\n\rRESULT: FAIL\n\r");
         return SIMPLYV_ERROR;
     }
-    int checked = rm && rm->name == 'A';
+    int checked = nn_rm_reference(rm) != 0;  // the host's reference must be its network
 
     // The DMA and its sensor: WHO_AM_I through the pass-through
     if (!sdma_probe()) {
@@ -219,7 +219,7 @@ int main(void)
         if (st & (SDMA_ST_ERR | SDMA_ST_OVR) || m || isr_served != nw || sc != ns)
             printf("  ride %u: STATUS %08x, %u of %u windows, MISSED %u, %u of %u samples\n\r",
                    ride, st, isr_served, nw, m, sc, ns);
-        if (!stream_ctl.check || !checked) unchecked++;
+        if (stream_ctl.check != nn_rm_reference(rm) || !checked) unchecked++;
         else if (isr_sum != stream_ctl.exp_sum || isr_wsum != stream_ctl.exp_wsum) {
             bad++;
             printf("  ride %u: sum %u (exp %u) wsum %u (exp %u)\n\r", ride, isr_sum,
@@ -244,7 +244,7 @@ int main(void)
     int ok = rides > 0 && served == windows && missed == 0 && errs == 0;
     if (!checked || unchecked) {
         printf("%s: scores not checked\n\r\n\rRESULT: %s\n\r",
-               checked ? "host model is not RM A's network" : "no integer reference for this RM",
+               checked ? "host reference is not this RM's network" : "no integer reference for this RM",
                ok ? "DONE" : "FAIL");
         return ok ? SIMPLYV_OK : SIMPLYV_ERROR;
     }
