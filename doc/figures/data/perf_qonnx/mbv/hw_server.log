@@ -1,0 +1,11 @@
+
+****** Xilinx hw_server v2024.2.2
+  **** Build date : Jan 17 2025 at 17:04:14
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+
+INFO: hw_server application started
+INFO: Use Ctrl-C to exit hw_server application
+
+INFO: To connect to this hw_server instance use url: TCP:misha-hti:3121
+

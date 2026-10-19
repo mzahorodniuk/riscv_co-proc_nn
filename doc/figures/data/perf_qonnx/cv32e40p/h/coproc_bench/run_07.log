@@ -1,0 +1,26 @@
+1792405993233 
+1792405993272 === NN co-processor access cost ===
+1792405993300 NNCTL status 0x4e430000
+1792405993340 RM_ID 0x4e4e0068 CRC 0x4565609a -> RM H
+1792405993342 
+1792405993410 empty loop (reference)                           1.73 cycles/op
+1792405993477 BRAM load                                       13.51 cycles/op
+1792405993545 BRAM store                                       8.60 cycles/op
+1792405993613 NNCTL register load (ARG_A)                     14.25 cycles/op
+1792405993680 NNCTL register store (ARG_A)                     6.93 cycles/op
+1792405993682 
+1792405993750 APU  INFO 0 (answered by the shim)              10.23 cycles/op
+1792405993818 APU  INFO 1 (round trip through the RP)         15.42 cycles/op
+1792405993885 APU  WRF2                                        6.87 cycles/op
+1792405993953 AXI  INFO 0 (2 stores + load)                   30.65 cycles/op
+1792405994020 AXI  INFO 1 (2 stores + load)                   33.65 cycles/op
+1792405994088 AXI  INFO 1, read-issue only (load)             19.09 cycles/op
+1792405994156 AXI  WRF2 (2 stores + load)                     33.65 cycles/op
+1792405994223 AXI  WRF2, write-issued (2 stores)              18.00 cycles/op
+1792405994225 
+1792405994293 APU  inference (11 WRF2 + RUN + WAIT)          667.50 cycles/op
+1792405994360 AXI  inference, read-issued ops                865.50 cycles/op
+1792405994428 AXI  inference, write-issued WRF2/RUN          771.87 cycles/op
+1792405994465 RM busy per run (STAT): 133 cycles
+1792405994467 
+1792405994482 RESULT: PASS

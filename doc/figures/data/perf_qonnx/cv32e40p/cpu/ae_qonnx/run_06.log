@@ -1,0 +1,18 @@
+1792405707268 
+1792405707312 === AE QONNX w8a8 (step 18), CPU only ===
+1792405707390 win 0: score=6113 (exp 6113) mismatch=0  feat=102670 inf=57810 cyc
+1792405707470 win 1: score=10963 (exp 10963) mismatch=0  feat=103286 inf=57810 cyc
+1792405707548 win 2: score=4812 (exp 4812) mismatch=0  feat=103737 inf=57780 cyc
+1792405707628 win 3: score=11686 (exp 11686) mismatch=0  feat=102927 inf=57810 cyc
+1792405707706 win 4: score=4512 (exp 4512) mismatch=0  feat=102618 inf=57805 cyc
+1792405707786 win 5: score=11096 (exp 11096) mismatch=0  feat=103907 inf=57815 cyc
+1792405707866 win 6: score=15441 (exp 15441) mismatch=0  feat=104107 inf=57805 cyc
+1792405707946 win 7: score=20078 (exp 20078) mismatch=0  feat=104128 inf=57790 cyc
+1792405707948 
+1792405707982 --- averages over 8 windows ---
+1792405708020 feature extraction : 103422 cycles
+1792405708056 inference          : 57803 cycles
+1792405708096 total per window   : 161225 cycles
+1792405708125 at 20 MHz          : 8061 us
+1792405708127 
+1792405708154 RESULT: PASS (bit-exact)

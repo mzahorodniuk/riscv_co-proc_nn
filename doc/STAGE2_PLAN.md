@@ -752,6 +752,21 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 
 ## 6. Log
 
+- 2026-10-19 — **Step 18 performance campaign** (`doc/figures/data/perf_qonnx/`,
+  `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/nn_qonnx_c.py` writes the
+  QONNX network as C (`ae_common/qonnx_w8a8.h`; its arithmetic checked against
+  `lib/qonnx_int.py` on 6,262 vectors) and example `ae_qonnx` runs it with
+  `extract_features()` on the core alone, bit-exact against RM Q's table (CV32E40P: 57,803
+  inference / 161,225 window cycles). `sw/host/campaign_perf.sh` programs a core's build
+  and runs `ae_qonnx`, then per RM `ae_coproc[_axi]`, `ae_feat[_axi]`, `coproc_bench[_axi]`,
+  N = 10 each, over Ethernet (XSDB for MicroBlaze-V); `perf_report.py` makes the table and
+  `doc/figures/perf_qonnx_speedup.png`. 460 of 460 runs PASS. Window speed-up F / Q:
+  CV32E40P 184x / 194x (APU), Ibex 180x / 190x, PicoRV32 268x / 281x, MicroBlaze-V 221x /
+  232x; every core keeps hop 1 at 416 Hz (CPU alone: hop 4-7).
+  - The first MicroBlaze-V pass failed every co-processor run (RP decoupled): `socreset`
+    leaves the core held, which `netboard.py run` releases but XSDB does not. The
+    campaign now releases it for MicroBlaze-V; re-run, all PASS.
+
 - 2026-10-19 — **Step 18h done: RMs F and Q with Ibex, PicoRV32 and MicroBlaze-V on
   the board** (kept in `hw/xilinx/build_nexys_qonnx_{ibex,pico,mbv}/`; logs
   `doc/figures/data/*_nexys_qonnx_{ibex,pico,mbv}*`). Each build:

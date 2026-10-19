@@ -1,0 +1,36 @@
+1792406772931 
+1792406773003 === AE, features + inference on the NN co-processor, AXI (NNCTL) ===
+1792406773029 NNCTL status 0x4e430000
+1792406773100 shim 0x4e4e0102  RM_ID 0x4e4e0066  CRC 0x8bb1f44d  caps 0x00000003
+1792406773106 RM F
+1792406773109 
+1792406773174 feat win 0: mismatch=0  coproc=849 cpu=183471 cyc
+1792406773236 feat win 1: mismatch=0  coproc=849 cpu=185475 cyc
+1792406773297 feat win 2: mismatch=0  coproc=849 cpu=186067 cyc
+1792406773359 feat win 3: mismatch=0  coproc=849 cpu=183901 cyc
+1792406773420 feat win 4: mismatch=0  coproc=849 cpu=183575 cyc
+1792406773482 feat win 5: mismatch=0  coproc=849 cpu=185856 cyc
+1792406773543 feat win 6: mismatch=0  coproc=849 cpu=186597 cyc
+1792406773605 feat win 7: mismatch=0  coproc=849 cpu=186335 cyc
+1792406773691 win 0: score=6113 (exp 6113) mismatch=0  coproc=1084 cpu=298318 cyc
+1792406773779 win 1: score=10963 (exp 10963) mismatch=0  coproc=1085 cpu=300959 cyc
+1792406773865 win 2: score=4812 (exp 4812) mismatch=0  coproc=1085 cpu=300901 cyc
+1792406773957 win 3: score=11686 (exp 11686) mismatch=0  coproc=1085 cpu=299142 cyc
+1792406774039 win 4: score=4512 (exp 4512) mismatch=0  coproc=1085 cpu=298799 cyc
+1792406774128 win 5: score=11096 (exp 11096) mismatch=0  coproc=1085 cpu=300954 cyc
+1792406774216 win 6: score=15441 (exp 15441) mismatch=0  coproc=1085 cpu=301953 cyc
+1792406774304 win 7: score=20078 (exp 20078) mismatch=0  coproc=1085 cpu=301695 cyc
+1792406774306 
+1792406774340 --- averages over 8 windows ---
+1792406774392 raw window into NNMEM (CPU copy)  : 10573 cycles
+1792406774458 features, co-processor            : 849 cycles (FFIN job 268)
+1792406774511 features, CPU extract_features()  : 185159 cycles
+1792406774580 window, co-processor              : 1084 cycles (FFIN 1 job 460)
+1792406774633 window, CPU (extract + infer)     : 300340 cycles
+1792406774679 feature speed-up                  : 218.09x
+1792406774726 window speed-up (same run)        : 277.06x
+1792406774773 window speed-up vs ae_opt 167,232 : 154.27x
+1792406774819 window speed-up vs step 4 104,409 : 96.31x
+1792406774865 same, with the NNMEM copy         : 14.34x
+1792406774867 
+1792406774894 RESULT: PASS (bit-exact)

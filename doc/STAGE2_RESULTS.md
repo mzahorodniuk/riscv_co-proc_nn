@@ -740,6 +740,35 @@ itself runs 180 cycles (F) or 131 (Q) from RUN to done; the rest is the bus and 
 With the sensor DMA the interrupt handler takes 1,408 (F) / 1,359 (Q) cycles per window,
 against 1,646 with A.
 
+**Speed-up over the core alone** (performance campaign, `sw/host/campaign_perf.sh` +
+`perf_report.py`, N = 10 runs of every program on every core and RM, **460 of 460 PASS**;
+data and full table in `doc/figures/data/perf_qonnx/`). The baseline is `ae_qonnx`: the
+same QONNX network and the same feature extraction run by the core alone, bit-exact with
+F and Q, so the speed-up compares equal work. Run-to-run spread is under one cycle.
+
+| core | CPU alone: inference / window | path | inference F / Q | window F / Q | windows/s (F / Q) | smallest hop at 416 Hz: CPU → co-processor |
+|---|---|---|---|---|---|---|
+| CV32E40P | 57,803 / 161,225 | APU | **168x / 196x** | **184x / 194x** | 22,779 / 24,125 | 4 → 1 |
+| CV32E40P | | NNCTL | 78x / 83x | 173x / 183x | 21,459 / 22,650 | 4 → 1 |
+| Ibex | 63,728 / 169,068 | NNCTL | 88x / 94x | 180x / 190x | 21,299 / 22,472 | 4 → 1 |
+| PicoRV32 | 105,486 / 290,660 | NNCTL | 76x / 79x | **268x / 281x** | 18,450 / 19,324 | 7 → 1 |
+| MicroBlaze-V | 78,053 / 219,187 | NNCTL | 85x / 90x | 221x / 232x | 20,121 / 21,164 | 5 → 1 |
+
+![Speed-up per core](figures/perf_qonnx_speedup.png)
+
+- **The window gains more than the inference** because the co-processor also does the
+  feature extraction, two thirds of the CPU's work. The slower the core, the larger the
+  gain: on PicoRV32 the window is 281x faster with Q.
+- **Inference over NNCTL** costs 11 WRF2 + RUN + WAIT as bus accesses (33.4 cycles per INFO
+  op on the CV32E40P and Ibex, 50.8 on MicroBlaze-V, 67.3 on PicoRV32, against 15.4 for the
+  APU instruction), so it gains less than the window, which needs only 4 ops.
+- **The RM's own time** is 180 cycles (F) and 131 (Q) per run; A takes 391 and H 133 (same
+  table: A 104x / 148x, H 195x / 194x on the CV32E40P APU). F is slower than Q because its
+  dataflow pipeline streams the 21 features in 3 beats and the 21 results out in 7, through
+  FIFOs, for one window at a time.
+- **Real time.** Alone, no core can score every sample's window at 416 Hz (it would need
+  335-605 % of the core). With the co-processor every core keeps hop 1 at 1.7-2.3 %.
+
 **Cost** (RP in the wide Pblock, CV32E40P build; out of context for the network alone):
 
 | | A (hand-written) | H (hls4ml, float) | **Q (hls4ml, QONNX)** | **F (FINN, QONNX)** |
