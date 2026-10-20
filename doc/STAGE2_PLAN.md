@@ -199,10 +199,11 @@ per completed step, or per coherent sub-step.
 | 14 | Port to the Nexys A7-100T (no DDR3 needed) | DFX build with timing met; swap test on the Nexys; area vs Arty | done |
 | 10 | Evaluation: questions, tests, `doc/STAGE2_RESULTS.md` with plots and diagrams | every question answered by a measurement; reproducible | done |
 | 11 | Feature extraction in the RM (FCLR/FWIN/FFIN), Nexys first | features and scores bit-exact in sim (dataset + edge windows); `ae_feat` PASS on the Nexys for A/B/C, APU and AXI; swap test with features, bad = 0 | done on the Nexys and on the Arty (smaller feature unit, Pblock 1,300 slices) |
-| 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0 | stage 1 done on the Nexys; stage 2 (features in HLS) open |
+| 15 | RM H: the network from hls4ml + Vitis HLS instead of hand-written RTL (Nexys) | healthy/faulty separation holds; RM H exact against the HLS C model in sim; DFX build (wide Pblock) with timing met and `pr_verify`; `ae_feat` PASS with H; swap test A → H → C → grey → A, bad = 0. Stage 2: HLS features bit-exact in csim (2,323 windows), WIN at II = 1; `coproc_rm FEAT=hls` PASS for a b c h q f; `coproc_soc` PASS; DFX build `FEAT=hls` with timing met and `pr_verify`; `ae_feat[_axi]` PASS per RM; swap test bad = 0 | done on the Nexys: stage 1 (2026-10-11), stage 2, the features in HLS (2026-10-20, `build_nexys_feathls`) |
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
 | 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | done (results in `STAGE2_RESULTS.md` Q12) |
+| 19 | The core reads the sensor: AXI Quad SPI on PBUS, DRDY on PLIC 7; sensor DMA behind `SDMA=1` (Nexys) | 19a: `make config` clean, `hw/sim/sens_emu` PASS (latched DRDY, OVR, registers), `hw/sim/sdma` still PASS; 19b: software builds, `ae_stream` unchanged; 19c: `SDMA=0` DFX build with timing met and `pr_verify`, `ae_feat` PASS, WHO_AM_I 0x6C over the Quad SPI, all 20 rides at hop 104 and hop 1 (416 Hz) bit-exact with OVR = 0; `SDMA=1` still builds and `ae_stream` PASS | done (2026-10-20, `build_nexys_senscpu`; results in `STAGE2_RESULTS.md` Q13) |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -504,6 +505,23 @@ A larger Pblock is acceptable (owner).
 - **Floorplan.** `nn_rp_pblock_xc7a100t_wide.xdc` (clock regions X1Y0-X1Y2) with
   `NN_PBLOCK=wide`; without it the floorplan is unchanged.
 - **Build.** `DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide make xilinx`.
+- **Stage 2: the features in HLS** (2026-10-19, owner: less hand-written RTL, new
+  features by editing C++). `hw/xilinx/hls/feat/feat_top.cpp` ports
+  `extract_features()` (`ae_kernel.h`): one `ap_ctrl_hs` kernel with static sums and an
+  `op` (CLR, WIN, CLR | WIN, FIN). WIN reads `(3n+1)/2` words from an `ap_fifo` at
+  II = 1 (a window may come in pieces); FIN computes the 21 features (24-step square
+  roots, a 15-step restoring division for the correlations) and writes each one as soon
+  as it has it, `{index, value}` on a second `ap_fifo`. `feat_top_tb.cpp` checks every
+  window of `fvectors_a.txt` as one WIN of 208 and as two of 104.
+  `nn_hls_export.py --feat` runs Vitis HLS and copies the Verilog to
+  `coproc/feat_hls/`, next to the thin wrapper `nn_feat_hls.sv`: module `nn_feat` with
+  `nn_feat.sv`'s ports (so neither `nn_rp.sv` changes), an 8-deep skid FIFO in front of
+  the stream, a pending FCLR folded into the next WIN, the feature stream registered onto
+  the feature port. `FEAT=rtl|hls` picks the unit in `rm_files.mk`,
+  `add_xilinx_sources.tcl` and `dfx_setup.tcl` (default `hls` since its board gate passed; `FEAT=rtl` keeps `nn_feat.sv`).
+  Planned as one 336-bit `ap_vld` feature output; the stream replaced it because the
+  output register, a local copy and the wrapper's latch cost about 1,000 FF and kept the
+  21 write-back cycles after FIN.
 
 ### Step 16 — Ethernet management (Nexys)
 
@@ -542,9 +560,12 @@ the rides of `~/maintenance_prediction`.
 
 - **Sensor contract** (the in-FPGA emulator, the STM32 and a later real part all obey
   it; LSM6DSO/ISM330 layout, ±2 g = 0.061 mg/LSB ≈ Q2.14, 416 Hz):
-  - pins: JB1 CS_n, JB2 MOSI, JB3 MISO, JB4 SCLK, JB7 DRDY (active high, one pulse per
-    sample); GND/3V3 on pins 5/6;
-  - SPI mode 0, MSB first, SCLK ≤ 2.5 MHz (div 3 at 20 MHz);
+  - pins: JB1 CS_n, JB2 MOSI, JB3 MISO, JB4 SCLK, JB7 DRDY (active high, **latched**
+    as the LSM6DSO's default: high from a new sample until a read of the output
+    registers 0x28..0x2D starts; step 19, it was one pulse per sample in step 17);
+    GND/3V3 on pins 5/6;
+  - SPI mode 0, MSB first, SCLK ≤ 2.5 MHz (div 3 at 20 MHz; the core's Quad SPI of
+    step 19 runs at 1.25 MHz);
   - sample read: CS low, `0xA8` (read, auto-increment from 0x28), 6 bytes
     `X_L X_H Y_L Y_H Z_L Z_H` (int16 Q2.14), CS high;
   - identity: `0x8F` → WHO_AM_I `0x6C`.
@@ -612,6 +633,41 @@ here and logged in §6.
 - **Sub-steps.** 18a model and QONNX; 18b RM Q; 18c FINN flow; 18d RM F; 18e software
   (RM table, PicoRV32 without Zicsr); 18f multi-core bench; 18g CV32E40P board;
   18h Ibex, PicoRV32, MicroBlaze-V boards and results.
+
+### Step 19 — The core reads the sensor (Nexys)
+
+Owner request (2026-10-19): less custom hardware in the sensor path. The sensor DMA
+(`sdma_top.sv`, step 17) leaves the default build; the RISC-V core reads each sample
+through a Xilinx AXI Quad SPI on PBUS when the sensor's DRDY interrupts it, and writes it
+into the same NNMEM ring (same layout and mirror). Every HOP samples it issues
+`FCLR; FWIN; FFIN 1; WAIT` as before. Expected cost at 416 Hz: a few % of the core,
+against step 17's 3.4 % (Q11). Owner decisions: the Quad SPI on PBUS; the emulator
+stays, as a test-only MBUS slave at 0x70000; the DMA is kept behind a define, off by
+default. Done together with step 15 stage 2 (`FEAT=hls`).
+
+- **Quad SPI** (`hw/xilinx/ips/embedded/xlnx_axi_quad_spi`, axi_quad_spi 3.2): standard
+  mode, AXI-Lite, master, one SS, 16-byte FIFOs, no STARTUP; `ext_spi_clk` = the PBUS
+  clock (10 MHz), `C_SCK_RATIO` 8 → 1.25 MHz (the emulator oversamples SCLK in the
+  20 MHz clock of another domain; 7 bytes take 45 µs of the 2.4 ms between samples).
+  PBUS range `SPI` 0x20800 (7 address bits), peripheral class `spi.py`, PBUS 6 masters.
+  Its interrupt is not used.
+- **Sensor pins and DRDY** (`simplyv.sv`, without `SDMA`): the Quad SPI goes to Pmod JB
+  or to the emulator (its CTRL.EMU); DRDY (JB7 or the emulator's), synchronised into the
+  PLIC clock, is PLIC line 7, level: the sample read clears it. The MBUS config is
+  unchanged (6 × 8): without `SDMA` the `SDMA_MASTER` slot is tied idle.
+- **Emulator slave** `hw/xilinx/rtl/sdma/sens_emu_regs.sv` (`SENS_EMU`): `sens_emu` at
+  `SDMA_0` with `sdma_top`'s offsets (CTRL EN/EMU, STATUS magic 0x5345, SAMPLE_CNT, the
+  push registers and window), plus EMU_OVR (0x90): samples it released over one the core
+  had not read. `sdma_feed.py` feeds it unchanged.
+- **Defines** (`verilog_defines.tcl`): `SDMA=1` builds the DMA (step 17) instead;
+  `SDMA_JB` is now `SENS_JB` (env `SDMA_JB=0` still works); `SENS_EMU` as before.
+- **Software.** `nn_ring.h` (ring arithmetic and the window issue, shared with `sdma.h`);
+  `sens.h`/`sens.c` (Quad SPI setup, WHO_AM_I, `sens_read_xyz()`, `sens_ring_put()`,
+  the emulator's registers); example `ae_stream_cpu` (as `ae_stream`, but the DRDY
+  handler reads and stores every sample and scores a window every HOP), run with
+  `sdma_feed.py --elf`.
+- **Sub-steps.** 19a RTL + config + simulation (`hw/sim/sens_emu`); 19b software; 19c
+  the `SDMA=0` build on the board (`build_nexys_senscpu`) and the `SDMA=1` build.
 
 ### Step 10 — Evaluation and results
 
@@ -711,6 +767,18 @@ make -C sw/SoC/examples/ae_stream
 python3 sw/host/sdma_feed.py --run sw/SoC/examples/ae_stream/run_hop104 [--sets FHI --rides 1 --rate 2000]
 make -C hw/sim/sdma                       # the DMA and emulator in simulation
 
+# Step 15 stage 2: the feature unit from Vitis HLS (FEAT=hls; FEAT=rtl: nn_feat.sv)
+python3 sw/host/nn_hls_export.py --feat           # csim against fvectors_a.txt, Verilog to coproc/feat_hls
+make -C hw/sim/coproc_rm NN_RM=a FEAT=hls          # any RM; coproc_soc takes FEAT too
+FEAT=hls DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide make xilinx
+
+# Step 19: the core reads the sensor through the Quad SPI (default); SDMA=1: step 17's DMA
+make -C sw/SoC/examples/ae_stream_cpu
+python3 sw/host/sdma_feed.py --run sw/SoC/examples/ae_stream/run_hop104 \
+    --elf sw/SoC/examples/ae_stream_cpu/bin/ae_stream_cpu.elf
+make -C hw/sim/sens_emu                   # the emulator's slave and its latched DRDY
+SDMA=1 NN_RM=a make xilinx               # the sensor DMA (static, RM A); ae_stream as in step 17
+
 # Step 18: RMs F (FINN) and Q (hls4ml) from the Brevitas QONNX model
 ~/tvm-env/bin/python -m scripts.export_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
 ~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --rm q \
@@ -751,6 +819,81 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 ---
 
 ## 6. Log
+
+- 2026-10-20 — **Step 19 done: the core reads the sensor through an AXI Quad SPI**
+  (kept in `hw/xilinx/build_nexys_senscpu/`; logs `doc/figures/data/*_nexys_senscpu*`;
+  results in `STAGE2_RESULTS.md` Q13). Branch work in a second worktree
+  (`step19-senscpu`), cherry-picked onto `nexys`.
+  - **19a, RTL and simulation.** Quad SPI on PBUS (`SPI` 0x20800, 1.25 MHz SCLK),
+    latched DRDY in `sens_emu` (also clears while stopped, so the DMA's rising-edge
+    trigger never stalls on a stale level), `sens_emu_regs` at SDMA_0 with EMU_OVR,
+    `SDMA` / `SENS_JB` defines. `hw/sim/sens_emu` PASS (a pulsed DRDY and an OVR that
+    counts every sample both fail it); `hw/sim/sdma` PASS in all five cases.
+  - **19b, software.** `nn_ring.h` (shared with `sdma.h`), `sens.h`/`sens.c`, example
+    `ae_stream_cpu`.
+  - **19c, build** (`DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`, `FEAT=hls`, no `SDMA`): all
+    five runs WNS +6.303 ns, WHS ≥ +0.018 ns, 0 failing endpoints; `pr_verify` passes.
+    Whole design 23,293 LUT (24,315 with the DMA): `sdma_top` 1,500 LUT / 1,205 FF out;
+    Quad SPI 364 / 551 and emulator slave 406 / 406 + 1 RAMB36 in; the MBUS crossbar
+    289 LUT smaller with the idle `SDMA_MASTER`.
+  - **The first build stopped at elaboration**: `CONCAT_AXILITE_SLAVES_ARRAY6` (new, for
+    the 6-slave PBUS) undefined. Every packaged custom IP carries its own copy of
+    `simplyv_axi.svh` from when it was built (19 copies, none with the macro), the
+    include resolved to one of them, and the include guard hid the real header.
+    `add_xilinx_sources.tcl` now sets `rtl/headers` as the include directory.
+  - **Board, over Ethernet** (the full bitstream over USB once; a `socreset` before the
+    first load): `hello_world` exit 0; `ae_feat` / `ae_feat_axi` PASS with A; WHO_AM_I
+    0x6C through the Quad SPI. `ae_stream_cpu`, all 20 rides at 416 Hz through the
+    emulator: **hop 104** 2,166 / 2,166 windows, **hop 1** 224,375 / 224,375, 20 of 20
+    rides bit-exact in both, OVR 0, no sample lost, no error answer.
+  - **CPU cost.** Handler 2,932 cycles per sample, 4,141 / 4,203 per window (hop 104 /
+    hop 1, of which 1,023 / 1,035 the co-processor's ops); core load **6.1 % / 8.7 %**
+    against the DMA's 0.03 % / 3.4 %. Each Quad SPI register access costs about 120 core
+    cycles through PBUS's clock and protocol converters, so the sample read is bound by
+    its ~16 accesses, not by the 45 µs on the wire. The first version (inhibit around
+    each transfer, SR polled per byte) took 3,628 cycles per sample; checked on the board
+    with `peek`/`poke` that a DTR write starts the transfer uninhibited and that RXOCC is
+    count − 1, then cut to 2,932.
+  - `sdma_feed.py` waited only 300 polls for `_exit_code`; `ae_stream_cpu`'s longer report
+    at 9600 baud outlasted it. It now waits up to 15 s.
+  - **`SDMA=1`** (`SDMA=1 NN_RM=a`, static, kept in `hw/xilinx/build_nexys_sdma1/`):
+    WNS +5.608 ns, WHS +0.026 ns, 0 failing endpoints; the idle Quad SPI stays (362 LUT).
+    `ae_feat` PASS with A (986 cycles); `ae_stream` (on the refactored `sdma.h`), all 20
+    rides at hop 104: 20 of 20 bit-exact, MISSED 0, handler 1,522 cycles per window
+    (1,011 the ops; Q11: 1,646 / 1,125 with the RTL feature unit). Q11 stays reproducible.
+  - The board is left with `build_nexys_senscpu` (the default build, RM A).
+
+- 2026-10-20 — **Step 15 stage 2 done: the feature unit from Vitis HLS** (kept in
+  `hw/xilinx/build_nexys_feathls/`; logs `doc/figures/data/*_nexys_feathls*`; results
+  in `STAGE2_RESULTS.md` Q10).
+  - **Kernel** `hw/xilinx/hls/feat/feat_top.cpp` (Vitis HLS 2024.2): C simulation
+    bit-exact on all 2,323 windows of `fvectors_a.txt` as one WIN and as two; WIN loop
+    II = 1; FIN about 160 cycles.
+  - **Area, out of context** (`ooc_area.tcl feat` / `feat_rtl`): 2,153 LUT, 1,829 FF,
+    13 DSP against `nn_feat.sv`'s 1,169 / 654 / 8 (the plan quoted 2,314 LUT for
+    `nn_feat`; the same flow gives 1,169). The first version had 2,439 LUT / 3,149 FF:
+    the CLR → WIN → FIN chain in one call gave every static two copies, and the 336-bit
+    `ap_vld` output cost a local array, the port register and the wrapper's latch. One op
+    per call (a CLR done on the WIN's first word) and the `{index, value}` stream fixed
+    both, and the write-back now overlaps FIN.
+  - **Simulation:** `coproc_rm FEAT=hls` PASS for a b c h q f; FWIN 208 328 cycles (325),
+    FFIN 0 to WAIT 120-168 (226-274); the skid FIFO never held more than 1 word.
+    `coproc_soc FEAT=hls` PASS on the CV32E40P, APU (A) and NNCTL (Q).
+  - **Build** (`FEAT=hls DFX=1 NN_RMS="a b c h" NN_PBLOCK=wide`): all five runs WNS
+    +5.945 ns, WHS +0.026 ns, 0 failing endpoints; `pr_verify` passes. RP with A 4,832
+    LUT / 4,032 FF / 25 DSP (RTL unit: 3,947 / 2,857 / 20); that is 64 % of the default
+    one-region Pblock's 7,600 LUT (25 of its 40 DSP), placed here in 2,096 slices of the
+    wide Pblock against the default one's 1,900, so the fit is by count, not proven by a
+    build.
+  - **Board, over Ethernet:** `ae_feat` and `ae_feat_axi` PASS bit-exact with A, B, C, H.
+    FFIN job 162 cycles (268); window APU / AXI A 986 / 1,040 (1,089 / 1,143), C 1,022 /
+    1,076, H 728 / 782. Swap test H → C → B → grey → A twice, 25 s apart, ICAP over
+    Ethernet, `coproc_loop_feat`: **bad = 0** over 1,757,811 windows; 5 error answers, each
+    in the second of a recouple (as in 18g). The first load after programming hit an MBUS
+    error; one `socreset` fixed it (as with Ibex in 18h).
+  - The `netboard.py run` of the loop held the controller's command port, so the first
+    swap sequence was refused; the loop now goes `load` + `uart` (port 5001).
+  - `FEAT` defaults to `hls` since; `FEAT=rtl` keeps `nn_feat.sv`.
 
 - 2026-10-19 — **Step 18 performance campaign** (`doc/figures/data/perf_qonnx/`,
   `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/nn_qonnx_c.py` writes the
