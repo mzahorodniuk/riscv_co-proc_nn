@@ -15,7 +15,6 @@ from peripherals.ddr4 import DDR4
 from peripherals.bram import Bram
 from peripherals.nnmem import NNMem
 from peripherals.nnctl import NNCtl
-from peripherals.sensemu import SensEmu
 from peripherals.spi import Spi
 from peripherals.debug_module import Debug_Module
 from peripherals.hls import HLS
@@ -45,7 +44,6 @@ class Peripherals_Factory(Factory):
 			"BRAM":       Bram,
 			"NNMEM":      NNMem,
 			"NNCTL":      NNCtl,
-			"SENSEMU":    SensEmu,
 			"SPI":        Spi,
 			"DMMEM":      Debug_Module,
 			"PLIC":       PLIC,

@@ -3,7 +3,7 @@
 
 # NN co-processor Reconfigurable Module built into the static design (NN_RM,
 # default q): the wrapper nn_hls/nn_rp.sv with the generated rm_<NN_RM>/hls/*.v
-# if the RM has an hls/ directory (hls4ml: h, q), or with the FINN design
+# if the RM has an hls/ directory (hls4ml: q), or with the FINN design
 # rm_<NN_RM>/finn/*.sv and its stream adapter nn_finn/nn_top.sv if it has a
 # finn/ directory (f). Every RM also gets rm_<NN_RM>/nn_weights_pkg.sv and the
 # feature unit (module nn_feat): the Vitis HLS kernel feat_hls/feat_top*.v in
@@ -77,14 +77,6 @@ if { [info exists mgmt_eth] && $mgmt_eth } {
         $::env(XILINX_ROOT)/rtl/mgmt/mgmt_top.sv \
         $mgmt_fw
     puts "\[MGMT\] management controller with firmware $mgmt_fw"
-}
-
-# The sensor (embedded): the core reads it through the AXI Quad SPI on PBUS;
-# the sensor emulator is its own MBUS slave (SENSEMU_0, test only)
-if { "$::env(SIMPLYV_PROFILE)" == "embedded" } {
-    lappend src_file_list \
-        $::env(XILINX_ROOT)/rtl/sens/sens_emu.sv \
-        $::env(XILINX_ROOT)/rtl/sens/sens_emu_regs.sv
 }
 
 # Add files to project

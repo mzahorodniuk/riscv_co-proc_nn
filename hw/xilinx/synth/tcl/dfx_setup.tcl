@@ -4,13 +4,13 @@
 #              after lint and RTL elaboration, with the first RM of NN_RMS in
 #              sources_1 (add_xilinx_sources.tcl added it as NN_RM).
 #
-#              Reconfigurable Modules: every RM in NN_RMS (default "q f h"), plus a
+#              Reconfigurable Modules: every RM in NN_RMS (default "q f"), plus a
 #              greybox. The first RM is implemented with the static design in
 #              impl_1; the others and the greybox are child runs impl_<rm> and
 #              impl_grey, which reuse impl_1's static routing. Each run writes a
 #              full bitstream and a partial one for the RP.
 # Env:
-#    NN_RMS   RMs to build (hw/xilinx/rtl/coproc/rm_<rm>), default "q f h"
+#    NN_RMS   RMs to build (hw/xilinx/rtl/coproc/rm_<rm>), default "q f"
 #    XILINX_PART_NUMBER   picks the floorplan
 #    NN_PBLOCK            floorplan variant: nn_rp_pblock_<device>_<NN_PBLOCK>.xdc, default
 #                         "wide" (XC7A100T: three clock regions, for the generated RMs)

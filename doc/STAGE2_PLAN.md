@@ -204,7 +204,7 @@ per completed step, or per coherent sub-step.
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
 | 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | done (results in `STAGE2_RESULTS.md` Q12) |
 | 19 | The core reads the sensor: AXI Quad SPI on PBUS, DRDY on PLIC 7; sensor DMA behind `SDMA=1` (Nexys) | 19a: `make config` clean, `hw/sim/sens_emu` PASS (latched DRDY, OVR, registers), `hw/sim/sdma` still PASS; 19b: software builds, `ae_stream` unchanged; 19c: `SDMA=0` DFX build with timing met and `pr_verify`, `ae_feat` PASS, WHO_AM_I 0x6C over the Quad SPI, all 20 rides at hop 104 and hop 1 (416 Hz) bit-exact with OVR = 0; `SDMA=1` still builds and `ae_stream` PASS | done (2026-10-20, `build_nexys_senscpu`; results in `STAGE2_RESULTS.md` Q13) |
-| 20 | Clean-up: only the generated RMs (hls4ml H, Q; FINN F; greybox) and the core's sensor path stay | every remaining simulation PASS (`coproc_rm` h q f, `coproc_soc all-cores`, `sens_emu`, feature csim); Vivado lint of the default design clean; every example builds (CV32E40P, PicoRV32) | done (2026-10-20; no new bitstream yet) |
+| 20 | Clean-up: only the QONNX RMs (hls4ml Q, FINN F), the greybox and the core's sensor path stay | every remaining simulation PASS (`coproc_rm` q f, `coproc_soc all-cores`, feature csim); Vivado lint of the default design clean; every example builds (CV32E40P, PicoRV32) | done (2026-10-20; no new bitstream yet) |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
 step 10, which evaluates the finished system. RM B's model choice (step 3, "owner to
@@ -676,8 +676,11 @@ Owner request (2026-10-20): delete the RTL and software of earlier steps that th
 system no longer uses. Owner decisions: the hand-written RMs A, B, C and the echo RM go
 (the RP keeps hls4ml H and Q, FINN F and the greybox); the sensor DMA goes completely
 (Strategy 2, the core reading the sensor, is the only sensor path); simulations only, no
-new bitstream for now. The kept builds and the logs in `doc/figures/data/` stay as the
-record of the earlier results.
+new bitstream for now. Second round, same day: the sensor emulator goes too (the
+infrastructure for a real sensor stays: Quad SPI, JB pins, DRDY on PLIC 7, the `sens`
+driver, `nn_ring.h`), and RM H (the float model through hls4ml, the old workflow): the
+RP holds RMs Q and F from the one Brevitas QONNX model, and the greybox. The kept builds
+and the logs in `doc/figures/data/` stay as the record of the earlier results.
 
 ### Step 10 — Evaluation and results
 
@@ -770,24 +773,19 @@ $N socreset                               # reset everything but the controller 
                                           # bus, without the USB cable); core held after
 $N speed 4                                # TCP into the controller, MB/s
 
-# The default build since step 20: RMs Q, F, H + greybox (wide Pblock is the default)
-DFX=1 make xilinx                                    # = NN_RMS="q f h" NN_PBLOCK=wide
+# The default build since step 20: RMs Q, F + greybox (wide Pblock is the default)
+DFX=1 make xilinx                                    # = NN_RMS="q f" NN_PBLOCK=wide
 
 # The feature unit (Vitis HLS kernel, step 15 stage 2)
 python3 sw/host/nn_hls_export.py --feat           # csim against fvectors_q.txt, Verilog to coproc/feat_hls
-make -C hw/sim/coproc_rm NN_RM=q                  # h, q or f
+make -C hw/sim/coproc_rm NN_RM=q                  # q or f
 
-# The sensor (step 19): the core reads it through the Quad SPI; rides through the emulator
-make -C sw/SoC/examples/ae_stream_cpu
-~/maintenance_prediction/.venv/bin/python sw/host/ae_ride_coproc.py export --hop 104 \
-    --out sw/SoC/examples/ae_stream_cpu/run_q_hop104             # QONNX reference (RMs F, Q)
-python3 sw/host/sens_feed.py --run sw/SoC/examples/ae_stream_cpu/run_q_hop104 [--sets FHI --rides 1]
-make -C hw/sim/sens_emu                   # the emulator's slave and its latched DRDY
+# The sensor (step 19): the core reads it on Pmod JB through the Quad SPI
+make -C sw/SoC/examples/ae_sensor [DFLAG="-O2 -g -DHOP=1 -DDURATION_S=60"]
 
 # Step 18: RMs F (FINN) and Q (hls4ml) from the Brevitas QONNX model
 ~/tvm-env/bin/python -m scripts.export_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
-~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --rm q \
-    --qonnx sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx --synth          # RM Q
+~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --synth             # RM Q (QONNX, default)
 hw/xilinx/finn/run.sh && ~/maintenance_prediction/.venv/bin/python sw/host/nn_finn_export.py --rm f
 make -C hw/sim/coproc_rm NN_RM=f; make -C hw/sim/coproc_soc all-cores  # sim, 3 cores
 CORE_SELECTOR=CORE_IBEX DFX=1 NN_RMS="f q" NN_PBLOCK=wide make xilinx  # other cores
@@ -824,6 +822,24 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 ---
 
 ## 6. Log
+
+- 2026-10-20 — **Step 20, second round: the sensor emulator and RM H removed.**
+  - **Emulator:** `rtl/sens/` (`sens_emu.sv`, `sens_emu_regs.sv`), its MBUS range
+    `SENSEMU_0` (MBUS 5 masters × 7 slaves, config regenerated, crossbar rebuilt), the
+    `SENS_EMU` define, `hw/sim/sens_emu`, `sw/host/sens_feed.py`, the emulator part of
+    `sens.h`. The Quad SPI now drives the JB pins directly; DRDY (JB7), synchronised, is
+    PLIC line 7. `sens.h` gained `sens_write_reg()` for the part's configuration.
+  - **Example:** `ae_stream_cpu` (host-fed rides through the emulator) became
+    `ae_sensor`: WHO_AM_I, then on every DRDY read the sample and store it into the ring,
+    every `HOP` samples score the window, one line per second, `DURATION_S` seconds.
+    Not run: it needs a sensor on Pmod JB.
+  - **RM H:** `rm_h/`, `golden_rm_h.h`, its vectors; `nn_hls_export.py` keeps only the
+    QONNX path (RM Q by default; the float-model path, hls4ml's post-training
+    quantisation, is gone). Defaults now `NN_RMS="q f"`; `coproc_soc all-cores` runs Q
+    and F.
+  - **Checks:** `coproc_rm` q, f PASS; `coproc_soc all-cores` 16 of 16 PASS; feature
+    csim 0 failing; Vivado lint of the default design (5 × 7 MBUS, NN_RM=q) only PicoRV32's waived findings; lib and 15 examples (`ae_sensor` with hop 104
+    and 1) build for the CV32E40P and PicoRV32.
 
 - 2026-10-20 — **Step 20: clean-up** (section 3). Removed:
   - **RTL:** `coproc/nn_ae/` (hand-written network `nn_rp.sv` and feature unit

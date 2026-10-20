@@ -5,12 +5,12 @@
 #   make CORE=cv32e40p NN_RM=q              APU (custom-0) path, CV32E40P only
 #   make CORE=cv32e40p NN_RM=q PATH_SEL=axi NNCTL path
 #   make CORE=ibex     NN_RM=f              NNCTL (the only path of Ibex/PicoRV32)
-#   make CORE=picorv32 NN_RM=h STALL=30     random grant stalls (percent)
-#   make all-cores                          every core and path x RMs h q f,
+#   make CORE=picorv32 NN_RM=q STALL=30     random grant stalls (percent)
+#   make all-cores                          every core and path x RMs q f,
 #                                           with and without stalls
 #
 # CORE   cv32e40p | ibex | picorv32 (default cv32e40p)
-# NN_RM  h q f (hw/sim/rm_files.mk; default q)
+# NN_RM  q f (hw/sim/rm_files.mk; default q)
 # The CV32E40P is an APU-patched copy of the pristine upstream clone that
 # fetch_sources.sh leaves in hw/units/custom_cv32e40p/cv32e40p (build/core/),
 # so this does not depend on whether hw/units/custom_cv32e40p/rtl is patched.
@@ -121,9 +121,9 @@ $(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard $(AE_COMMON)/*.h)
 $(FW_HEX): $(FW_ELF)
 	$(RV_PREFIX)objcopy -O verilog $< $@
 
-# Every core and path with the RMs of each generator: hls4ml float (h), and the
-# step-18 Brevitas model through hls4ml (q) and FINN (f)
-ALL_RMS ?= h q f
+# Every core and path with the RM of each generator: the step-18 Brevitas model
+# through hls4ml (q) and FINN (f)
+ALL_RMS ?= q f
 all-cores:
 	@mkdir -p $(BUILD); set -e; for r in $(ALL_RMS); do for cp in cv32e40p:apu cv32e40p:axi ibex:axi picorv32:axi; do \
 	  for st in 0 30; do \

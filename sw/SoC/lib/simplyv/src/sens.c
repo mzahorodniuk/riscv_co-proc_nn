@@ -41,6 +41,12 @@ uint8_t sens_read_reg(uint8_t reg)
     return rx[1];
 }
 
+void sens_write_reg(uint8_t reg, uint8_t val)
+{
+    uint8_t tx[2] = { (uint8_t)(reg & 0x7Fu), val };
+    sens_xfer(tx, 0, 2);
+}
+
 void sens_read_xyz(int16_t xyz[3])
 {
     SENS_SPI[SENS_SPI_SSR] = ~1u;

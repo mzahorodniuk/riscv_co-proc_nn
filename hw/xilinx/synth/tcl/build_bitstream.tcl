@@ -11,7 +11,7 @@
 
 set dfx [expr { [info exists ::env(DFX)] && $::env(DFX) == 1 }]
 if { $dfx } {
-    if { ![info exists ::env(NN_RMS)] } { set ::env(NN_RMS) "q f h" }
+    if { ![info exists ::env(NN_RMS)] } { set ::env(NN_RMS) "q f" }
     set ::env(NN_RM) [lindex $::env(NN_RMS) 0]
     puts "\[DFX\] enabled, RMs $::env(NN_RMS)"
 }

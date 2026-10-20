@@ -28,8 +28,6 @@
 #define _peripheral_NNMEM_0_end    (0x0000000000058000u)
 #define _peripheral_NNCTL_0_start  (0x0000000000060000u)
 #define _peripheral_NNCTL_0_end    (0x0000000000061000u)
-#define _peripheral_SENSEMU_0_start  (0x0000000000070000u)
-#define _peripheral_SENSEMU_0_end    (0x0000000000071000u)
 #define _peripheral_PLIC_start  (0x0000000004000000u)
 #define _peripheral_PLIC_end    (0x0000000008000000u)
 
@@ -47,7 +45,6 @@
 #define CLINT_FREQ_MHz (20u)
 #define NNMEM_0_FREQ_MHz (20u)
 #define NNCTL_0_FREQ_MHz (20u)
-#define SENSEMU_0_FREQ_MHz (20u)
 #define PLIC_FREQ_MHz (20u)
 
 // Enabled devices, sorted alphabetically

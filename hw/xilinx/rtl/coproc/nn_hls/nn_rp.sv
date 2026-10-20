@@ -1,7 +1,7 @@
 // Description: Reconfigurable Module of the NN co-processor around a generated
 //              network (steps 15, 18). The network and the score are nn_top: the
 //              Vitis HLS core of hw/xilinx/hls/nn_top.cpp with the hls4ml network
-//              nnh() (RTL in rm_<x>/hls/, RMs H and Q), or the FINN design behind
+//              nnh() (RTL in rm_<x>/hls/, RM Q), or the FINN design behind
 //              its stream adapter nn_finn/nn_top.sv (RM F); this file only
 //              connects it to the RP ports. rm_<x>/nn_weights_pkg.sv
 //              (sw/host/nn_hls_export.py, nn_finn_export.py) gives RM_ID, the CRC

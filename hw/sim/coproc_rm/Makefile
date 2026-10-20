@@ -3,8 +3,7 @@
 #
 #   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml (step 18)
 #   make NN_RM=f     RM F: the same network through FINN (nn_finn/nn_top.sv + rm_f/finn/*.v)
-#   make NN_RM=h     RM H: the float model through hls4ml (nn_hls/nn_rp.sv + rm_h/hls/*.v)
-#   make vectors     re-export all RMs (needs the hls4ml venv and the Python reference's)
+#   make vectors     re-export both RMs (needs the hls4ml venv and the Python reference's)
 #
 # vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
 # weight packages come from sw/host/nn_hls_export.py and nn_finn_export.py.
@@ -49,8 +48,7 @@ lint:
 		| grep -E '^%(Error|Warning)' || true
 
 vectors:
-	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm h
-	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm q --qonnx $(ROOT)/sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx
+	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm q
 	@# RM F from the last FINN build (hw/xilinx/finn/run.sh, Docker, about 15 minutes)
 	$(REF_PY) $(ROOT)/sw/host/nn_finn_export.py --rm f
 

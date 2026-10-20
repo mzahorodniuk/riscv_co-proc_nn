@@ -2,7 +2,7 @@
 #              DFX build: Vivado out-of-context synthesis of rm_<rm>/hls/*.v, or
 #              of a FINN RM's rm_<rm>/finn/*.sv with nn_finn/nn_top.sv (step 18).
 #              The HLS estimates (csynth.rpt) were more than twice Vivado's LUT
-#              count for RM H, so size the Pblock from this instead.
+#              count for the hls4ml RMs, so size the Pblock from this instead.
 #
 #              The feature unit too (step 15 stage 2): <rm> = feat is the HLS
 #              kernel feat_hls/feat_top*.v with its wrapper nn_feat_hls.sv, module

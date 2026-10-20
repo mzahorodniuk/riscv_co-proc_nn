@@ -36,14 +36,14 @@ class MBus(NonLeafBus, metaclass=SingletonABCMeta):
 			self.LEGAL_BUSES = self.LEGAL_BUSES + ("HBUS",)
 		else:
 			# NN co-processor: shared memory and bus front-end; sensor DMA (embedded)
-			self.LEGAL_PERIPHERALS = self.LEGAL_PERIPHERALS + ("NNMEM", "NNCTL", "SENSEMU")
+			self.LEGAL_PERIPHERALS = self.LEGAL_PERIPHERALS + ("NNMEM", "NNCTL")
 
 		# Parameters used to assert that the bus/peripheral tree is generated and correctly connected
 		# (in the case of buses activating the loopback functionality) before doing any check and sanitizaion
 		# of the configuration
 		self.tree_generated: bool = False
 		self.loopback_activated: bool = False
-		self.main_clock_domain_peripherals: list[str] = ["PLIC", "BRAM", "DMMEM", "CLINT", "NNMEM", "NNCTL", "SENSEMU"]
+		self.main_clock_domain_peripherals: list[str] = ["PLIC", "BRAM", "DMMEM", "CLINT", "NNMEM", "NNCTL"]
 
 		self._RANGE_CLOCK_DOMAINS = data_dict["RANGE_CLOCK_DOMAINS"].copy()
 

@@ -8,7 +8,6 @@
 
 #include <stdint.h>
 
-#include "golden_rm_h.h"
 #include "golden_rm_q.h"
 #include "golden_rm_f.h"
 
@@ -20,14 +19,13 @@ typedef struct {
 } nn_rm_t;
 
 static const nn_rm_t nn_rms[] = {
-    {RM_H_ID, RM_H_CRC, 'H', rm_h_golden_recon, rm_h_golden_score},  // hls4ml (step 15)
     {RM_Q_ID, RM_Q_CRC, 'Q', rm_q_golden_recon, rm_q_golden_score},  // Brevitas QONNX, hls4ml (step 18)
     {RM_F_ID, RM_F_CRC, 'F', rm_f_golden_recon, rm_f_golden_score},  // Brevitas QONNX, FINN (step 18)
 };
 
 // Integer reference the host's ride exports (sw/host/ae_ride_coproc.py) carry for
 // an RM, as their ride_ctl/stream_ctl.check: 2 the step-18 Brevitas QONNX model
-// (RMs F and Q); 0 none (RM H, the float model through hls4ml)
+// (RMs F and Q); 0 none
 #define NN_REF_QONNX 2u
 static inline uint32_t nn_rm_reference(const nn_rm_t *rm) {
   if (!rm) return 0;

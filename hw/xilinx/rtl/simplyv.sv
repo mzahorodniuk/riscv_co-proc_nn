@@ -97,7 +97,7 @@ module simplyv (
         `endif
         `ifdef SENS_JB
         ,
-        // Sensor on Pmod JB (the core's Quad SPI, step 19; or the sensor DMA, step 17)
+        // Sensor on Pmod JB (the core's Quad SPI)
         output logic                        jb_cs_n_o,
         output logic                        jb_mosi_o,
         input  logic                        jb_miso_i,
@@ -1010,70 +1010,22 @@ module simplyv (
 
     ///////////////////////////////////////////////////////////////////////
     // The sensor (embedded): the core reads it through the AXI Quad SPI  //
-    // on PBUS on a DRDY interrupt (PLIC line 7, level: DRDY stays high   //
-    // until the sample is read). The emulator (SENS_EMU) is a test-only  //
-    // slave on SENSEMU_0 and takes the Quad SPI and DRDY from the JB     //
-    // pins while its CTRL.EMU is set.                                    //
+    // on PBUS (Pmod JB) when its DRDY (JB7) raises PLIC line 7. DRDY is  //
+    // level: it stays high until the sample is read.                     //
     ///////////////////////////////////////////////////////////////////////
 `ifdef EMBEDDED
     logic spi_sclk, spi_mosi, spi_cs_n, spi_miso;   // the core's Quad SPI (PBUS)
-    logic emu_sel, emu_miso, emu_drdy, sens_drdy;
+    logic sens_drdy;
 
-    sens_emu_regs #(
-        .ID_W   ( MBUS_ID_WIDTH ),
-        .ADDR_W ( 12            ),
-  `ifdef SENS_EMU
-        .EMU    ( 1'b1          )
-  `else
-        .EMU    ( 1'b0          )
-  `endif
-    ) sens_emu_u (
-        .clk_i          ( SENSEMU_0_clk                       ),
-        .rst_ni         ( SENSEMU_0_rstn                      ),
-        .s_axi_awid     ( MBUS_to_SENSEMU_0_axi_awid          ),
-        .s_axi_awaddr   ( MBUS_to_SENSEMU_0_axi_awaddr[11:0]  ),
-        .s_axi_awlen    ( MBUS_to_SENSEMU_0_axi_awlen         ),
-        .s_axi_awburst  ( MBUS_to_SENSEMU_0_axi_awburst       ),
-        .s_axi_awvalid  ( MBUS_to_SENSEMU_0_axi_awvalid       ),
-        .s_axi_awready  ( MBUS_to_SENSEMU_0_axi_awready       ),
-        .s_axi_wdata    ( MBUS_to_SENSEMU_0_axi_wdata         ),
-        .s_axi_wstrb    ( MBUS_to_SENSEMU_0_axi_wstrb         ),
-        .s_axi_wvalid   ( MBUS_to_SENSEMU_0_axi_wvalid        ),
-        .s_axi_wready   ( MBUS_to_SENSEMU_0_axi_wready        ),
-        .s_axi_bid      ( MBUS_to_SENSEMU_0_axi_bid           ),
-        .s_axi_bresp    ( MBUS_to_SENSEMU_0_axi_bresp         ),
-        .s_axi_bvalid   ( MBUS_to_SENSEMU_0_axi_bvalid        ),
-        .s_axi_bready   ( MBUS_to_SENSEMU_0_axi_bready        ),
-        .s_axi_arid     ( MBUS_to_SENSEMU_0_axi_arid          ),
-        .s_axi_araddr   ( MBUS_to_SENSEMU_0_axi_araddr[11:0]  ),
-        .s_axi_arlen    ( MBUS_to_SENSEMU_0_axi_arlen         ),
-        .s_axi_arburst  ( MBUS_to_SENSEMU_0_axi_arburst       ),
-        .s_axi_arvalid  ( MBUS_to_SENSEMU_0_axi_arvalid       ),
-        .s_axi_arready  ( MBUS_to_SENSEMU_0_axi_arready       ),
-        .s_axi_rid      ( MBUS_to_SENSEMU_0_axi_rid           ),
-        .s_axi_rdata    ( MBUS_to_SENSEMU_0_axi_rdata         ),
-        .s_axi_rresp    ( MBUS_to_SENSEMU_0_axi_rresp         ),
-        .s_axi_rlast    ( MBUS_to_SENSEMU_0_axi_rlast         ),
-        .s_axi_rvalid   ( MBUS_to_SENSEMU_0_axi_rvalid        ),
-        .s_axi_rready   ( MBUS_to_SENSEMU_0_axi_rready        ),
-        .emu_sel_o      ( emu_sel                          ),
-        .sclk_i         ( spi_sclk                         ),
-        .mosi_i         ( spi_mosi                         ),
-        .cs_n_i         ( spi_cs_n                         ),
-        .miso_o         ( emu_miso                         ),
-        .drdy_o         ( emu_drdy                         )
-    );
-
-    // Quad SPI and DRDY: the emulator or the JB pins
   `ifdef SENS_JB
-    assign jb_cs_n_o = emu_sel ? 1'b1 : spi_cs_n;
-    assign jb_sclk_o = emu_sel ? 1'b0 : spi_sclk;
-    assign jb_mosi_o = emu_sel ? 1'b0 : spi_mosi;
-    assign spi_miso  = emu_sel ? emu_miso : jb_miso_i;
-    assign sens_drdy = emu_sel ? emu_drdy : jb_drdy_i;
+    assign jb_cs_n_o = spi_cs_n;
+    assign jb_sclk_o = spi_sclk;
+    assign jb_mosi_o = spi_mosi;
+    assign spi_miso  = jb_miso_i;
+    assign sens_drdy = jb_drdy_i;
   `else
-    assign spi_miso  = emu_miso;
-    assign sens_drdy = emu_sel && emu_drdy;
+    assign spi_miso  = 1'b0;
+    assign sens_drdy = 1'b0;
   `endif
 
     // DRDY into the PLIC's clock: the interrupt

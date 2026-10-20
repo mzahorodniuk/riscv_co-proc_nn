@@ -1,9 +1,7 @@
 # Description:
-#   Rides streamed from the sensor, which the core reads itself through the
-#   AXI Quad SPI on its DRDY interrupt (step 19), each window scored by the NN
-#   co-processor (see src/main.c). The host side is sw/host/sens_feed.py,
-#   which loads it over Ethernet, feeds the rides into the sensor emulator and
-#   compares the report.
+#   Live sensor stream: the core reads the sensor on Pmod JB through the AXI
+#   Quad SPI on its DRDY interrupt and has the NN co-processor score every HOP
+#   samples' window (see src/main.c). -DHOP=<n> -DDURATION_S=<s> in DFLAG.
 
 ################
 # Program Name #

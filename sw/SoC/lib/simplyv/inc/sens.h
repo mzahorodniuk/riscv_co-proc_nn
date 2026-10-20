@@ -5,10 +5,9 @@
 //  its DRDY is PLIC line 7 (level: high until the sample is read). The core
 //  stores each sample into the NNMEM ring of nn_ring.h itself.
 //
-//  The sensor emulator is a test-only slave at SENSEMU_0
-//  (hw/xilinx/rtl/sens/sens_emu_regs.sv): CTRL.EMU puts the Quad SPI and DRDY
-//  on it instead of Pmod JB, and the host (sw/host/sens_feed.py) or the core
-//  pushes its samples.
+//  The part is not chosen yet: its configuration (output data rate, range,
+//  DRDY on its interrupt pin, latched) goes through sens_write_reg() before
+//  the stream starts.
 //
 //  Reference: https://docs.amd.com/r/en-US/pg153-axi-quad-spi
 
@@ -64,6 +63,9 @@ void sens_xfer(const uint8_t *tx, uint8_t *rx, uint32_t n);
 // A sensor register (1-byte address, the read bit set here)
 uint8_t sens_read_reg(uint8_t reg);
 
+// Write a sensor register (1-byte address, the read bit clear)
+void sens_write_reg(uint8_t reg, uint8_t val);
+
 // The current sample, xyz = {x, y, z}: CS low, 0xA8 and 6 dummies, the 7
 // bytes back, CS high. Reading it clears DRDY.
 void sens_read_xyz(int16_t xyz[3]);
@@ -86,46 +88,5 @@ static inline void sens_ring_put(const nn_ring_t *r, int mirror, uint32_t idx, c
 }
 
 #endif // _peripheral_SPI_start
-
-// The sensor emulator's registers
-#ifdef _peripheral_SENSEMU_0_start
-
-#define SENS_EMU ((volatile uint32_t *)(uintptr_t)_peripheral_SENSEMU_0_start)
-
-#define SENS_EMU_CTRL       (0x00 / 4)
-#define SENS_EMU_STATUS     (0x04 / 4)
-#define SENS_EMU_SAMPLE_CNT (0x28 / 4)  // samples released since EN
-#define SENS_EMU_PUSH_XY    (0x80 / 4)
-#define SENS_EMU_PUSH_Z     (0x84 / 4)
-#define SENS_EMU_LEVEL      (0x88 / 4)  // [9:0] FIFO level, [31] dropped; write 1: flush
-#define SENS_EMU_PERIOD     (0x8C / 4)
-#define SENS_EMU_OVR        (0x90 / 4)  // samples released over an unread one, since EN
-#define SENS_EMU_WINDOW     (0x800 / 4) // push window: {y, x} at even words, z at odd
-
-#define SENS_EMU_CTRL_EN    0x01u       // release samples
-#define SENS_EMU_CTRL_EMU   0x08u       // Quad SPI and DRDY on the emulator, not Pmod JB
-#define SENS_EMU_ST_DRDY    0x02u
-#define SENS_EMU_ST_BUILT   0x100u      // emulator built in
-#define SENS_EMU_MAGIC      0x5345u     // STATUS[31:16] ("SE")
-#define SENS_EMU_FIFO       512u
-
-// The emulator's slave present, with the emulator built in?
-static inline int sens_emu_probe(void)
-{
-    uint32_t st = SENS_EMU[SENS_EMU_STATUS];
-    return (st >> 16) == SENS_EMU_MAGIC && (st & SENS_EMU_ST_BUILT);
-}
-
-// Push one sample into the emulator's FIFO; 0, or -1 if it was full
-static inline int sens_emu_push(int16_t x, int16_t y, int16_t z)
-{
-    if ((SENS_EMU[SENS_EMU_LEVEL] & 0x3FFu) >= SENS_EMU_FIFO)
-        return -1;
-    SENS_EMU[SENS_EMU_PUSH_XY] = ((uint32_t)(uint16_t)y << 16) | (uint16_t)x;
-    SENS_EMU[SENS_EMU_PUSH_Z]  = (uint16_t)z;
-    return 0;
-}
-
-#endif // _peripheral_SENSEMU_0_start
 
 #endif // SENS_H
