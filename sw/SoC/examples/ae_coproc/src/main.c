@@ -7,9 +7,10 @@
 //   which any core can run.
 //
 //   The loaded RM is identified by INFO RM_ID and checked against its own
-//   expected results (golden_rm_<x>.h, from sw/host/nn_rm_export.py). For
-//   RM A the co-processor must also equal the CPU's infer() bit for bit, and
-//   the CPU inference runs in the same loop so both costs come from one run.
+//   expected results (golden_rm_<x>.h, from sw/host/nn_hls_export.py or
+//   nn_finn_export.py). The CPU's int12 inference (infer(), weights_i12.h)
+//   runs in the same loop as the cost baseline, so both costs come from one
+//   run.
 //
 //   Second pass, through NNMEM (the memory the CPU shares with the
 //   co-processor): the golden windows are copied into NNMEM, features are
@@ -93,7 +94,6 @@ int main(void)
     }
     const int16_t (*exp_recon)[21] = rm->recon;
     const int32_t *exp_score = rm->score;
-    int is_a = (rm->name == 'A');   // RM A is weights_i12.h, the CPU's network
 
     // Network shape, as the RM describes it
     uint32_t shape = nn_info(NN_INFO_SHAPE);
@@ -129,7 +129,6 @@ int main(void)
             if (feat[i] != ae_golden_feat[g][i]) mism++;
             int16_t r = (int16_t)NN_OP(NN_OP_RDO, i, 0);
             if (r != exp_recon[g][i]) mism++;
-            if (is_a && r != recon[i]) mism++;   // co-processor == CPU
         }
         if (mism || score != (uint32_t)exp_score[g]) bad++;
 

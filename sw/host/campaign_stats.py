@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Statistics of a repeatability campaign (campaign_dram.sh, campaign_coproc.sh).
+"""Statistics of a repeatability campaign (campaign_dram.sh; the co-processor
+campaign of doc/REPEATABILITY.md was run with the since removed campaign_coproc.sh).
 
     python3 sw/host/campaign_stats.py <campaign dir> [--md out.md] [--csv out.csv]
 

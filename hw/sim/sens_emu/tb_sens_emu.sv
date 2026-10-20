@@ -1,5 +1,5 @@
 // Description: Testbench of the sensor emulator's MBUS slave (step 19,
-//              sens_emu_regs.sv), as the core sees it without the sensor DMA.
+//              sens_emu_regs.sv), as the core sees it.
 //              The bench plays the core and the host: AXI register accesses at
 //              20 MHz, and an SPI master standing in for the AXI Quad SPI on
 //              PBUS (its own 10 MHz clock, SCLK = clk / 8 = 1.25 MHz, mode 0).

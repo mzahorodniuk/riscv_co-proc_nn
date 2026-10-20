@@ -13,11 +13,6 @@
     #include "clint.h"
 #endif
 
-// Sensor DMA (step 17)
-#ifdef _peripheral_SDMA_0_start
-    #include "sdma.h"
-#endif
-
 // The core's sensor reads through the Quad SPI (step 19)
 #ifdef SPI_IS_ENABLED
     #include "sens.h"

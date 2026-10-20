@@ -1,7 +1,7 @@
-# Description: Wide floorplan of the NN co-processor's Reconfigurable Partition
-#              on the XC7A100T, for the hls4ml RM H (step 15). DFX builds with
-#              NN_PBLOCK=wide only (synth/tcl/dfx_setup.tcl); the default stays
-#              nn_rp_pblock_xc7a100t.xdc (one clock region).
+# Description: Floorplan of the NN co-processor's Reconfigurable Partition on
+#              the XC7A100T for the generated RMs (hls4ml H and Q, FINN F; made
+#              for RM H in step 15). The default of DFX builds (NN_PBLOCK=wide,
+#              synth/tcl/dfx_setup.tcl).
 #
 # Clock regions X1Y0, X1Y1 and X1Y2 (rows 0-149, each at full height as
 # RESET_AFTER_RECONFIG needs on 7-series):

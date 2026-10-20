@@ -5,11 +5,10 @@
 //   (PLIC line 7) the core reads the sample through the AXI Quad SPI and
 //   stores it into the NNMEM ring, and every hop samples it has the
 //   co-processor score the latest window where it lies (FCLR; FWIN, two
-//   pieces if it wraps the ring; FFIN 1; WAIT). ae_stream does the same with
-//   the sensor DMA (step 17) writing the ring.
+//   pieces if it wraps the ring; FFIN 1; WAIT).
 //
 //   The sensor is the emulator (CTRL.EMU), fed over Ethernet by
-//   sw/host/sdma_feed.py --elf <this program>, which also describes each ride
+//   sw/host/sens_feed.py (this program by default), which also describes each ride
 //   in stream_ctl before streaming it: set, ride, samples, hop, and the sum of
 //   the ride's window scores (and a position-weighted sum) of the integer
 //   reference. Each ride restarts the stream from sample 0, so its windows
@@ -38,9 +37,9 @@
 #define CMD_RIDE 1u
 #define CMD_END  2u
 
-// Written by the host (sdma_feed.py) through MBUS; the device clears cmd once
+// Written by the host (sens_feed.py) through MBUS; the device clears cmd once
 // it has taken a ride, sets armed = seq once the stream runs for it and done =
-// seq once the ride is reported (as ae_stream)
+// seq once the ride is reported
 typedef struct {
     uint32_t state;      // device: ST_READY
     uint32_t cmd;        // host: CMD_RIDE / CMD_END
@@ -76,7 +75,7 @@ void _ext_handler(void)
 {
     uint32_t t0 = rd_mcycle();
     uint32_t id = plic_claim();
-    if (id == PLIC_SDMA_INTERRUPT) {
+    if (id == PLIC_SENS_INTERRUPT) {
         // The sample: reading it clears DRDY
         int16_t xyz[3];
         sens_read_xyz(xyz);
@@ -135,8 +134,8 @@ static void print_ride(uint32_t ride, uint64_t sum, uint32_t n)
 static void irq_enable(void)
 {
     plic_init();
-    plic_configure_set_one(1, PLIC_SDMA_INTERRUPT);
-    iowrite32(PLIC_INT_ENABLE_CTX0, 1u << PLIC_SDMA_INTERRUPT);
+    plic_configure_set_one(1, PLIC_SENS_INTERRUPT);
+    iowrite32(PLIC_INT_ENABLE_CTX0, 1u << PLIC_SENS_INTERRUPT);
     uint32_t meie = MIE_MEIE_MASK;
     __asm__ volatile("csrs mie, %0" :: "r"(meie));
     __asm__ volatile("csrs mstatus, %0" :: "r"(0x8u));
@@ -166,7 +165,7 @@ int main(void)
 
     // The emulator's slave, and the sensor through the Quad SPI
     if (!sens_emu_probe()) {
-        printf("no sensor emulator slave (STATUS %08x; a sensor DMA build?)\n\r\n\rRESULT: FAIL\n\r",
+        printf("no sensor emulator (STATUS %08x; SENS_EMU=0 build?)\n\r\n\rRESULT: FAIL\n\r",
                SENS_EMU[SENS_EMU_STATUS]);
         return SIMPLYV_ERROR;
     }

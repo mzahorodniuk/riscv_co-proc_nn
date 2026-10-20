@@ -114,11 +114,11 @@ set_false_path -from [get_cells -hier -filter {NAME =~ *mgmt_u/uart_u/tx_sh_q_re
 
 ##Pmod Header JB
 
-# Sensor of the sensor DMA (step 17): the "sensor contract" pins, SPI mode 0
-# at <= 2.5 MHz plus a data-ready pulse. MISO and DRDY are pulled down, so an
-# empty header reads 0 and never triggers. Timing against the sensor is set
-# at run time (SCLK divider, MISO sample point), as on JA; the DMA's SPI
-# master sits behind the emulator/pin mux, so its registers are not in the IOBs
+# The sensor, read by the core through the AXI Quad SPI: the "sensor contract"
+# pins, SPI mode 0 at 1.25 MHz plus a latched data-ready (PLIC line 7). MISO and
+# DRDY are pulled down, so an empty header reads 0 and never triggers. The Quad
+# SPI sits behind the emulator/pin mux, so its registers are not in the IOBs;
+# at 1.25 MHz that does not matter
 set_property -dict { PACKAGE_PIN D14   IOSTANDARD LVCMOS33 } [get_ports { jb_cs_n_o }]; #IO_L1P_T0_AD0P_15 Sch=jb[1]
 set_property -dict { PACKAGE_PIN F16   IOSTANDARD LVCMOS33 } [get_ports { jb_mosi_o }]; #IO_L14N_T2_SRCC_15 Sch=jb[2]
 set_property -dict { PACKAGE_PIN G16   IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports { jb_miso_i }]; #IO_L13N_T2_MRCC_15 Sch=jb[3]

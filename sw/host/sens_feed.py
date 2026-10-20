@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Stream whole rides into the sensor DMA's emulator over Ethernet (step 17)
-and have sw/SoC/examples/ae_stream score them on the board.
+"""Stream whole rides into the sensor emulator over Ethernet and have
+sw/SoC/examples/ae_stream_cpu score them on the board: the core reads every
+sample through the AXI Quad SPI on its DRDY interrupt and has the co-processor
+score each window.
 
-    python3 sw/host/sdma_feed.py --run <export dir> [--elf ae_stream.elf]
+    python3 sw/host/sens_feed.py --run <export dir> [--elf ae_stream_cpu.elf]
         [--sets FHI,FHI-BREAK] [--rides 1-10] [--rate 416] [--out uart.log]
 
 The rides are those of an `ae_ride_coproc.py export` (int16 Q2.14 samples of
@@ -13,19 +15,18 @@ board checks its sum (and a position-weighted sum) bit for bit, as
 ae_ride_coproc does per chunk.
 
 Per ride: the ride is described in the program's stream_ctl (symbol from the
-ELF), the board restarts the DMA, and the samples go into the emulator's FIFO
-through its push window, kept between the low and high marks; the emulator
-then hands them to the DMA at --rate samples per second, as a sensor would.
+ELF), the board restarts the stream, and the samples go into the emulator's
+FIFO through its push window, kept between the low and high marks; the
+emulator then releases them at --rate samples per second, as a sensor would.
 The UART goes to --out; at the end the report is compared with the references
 (ae_ride_coproc.py compare) when every ride was streamed.
 
-Needs the bitstream with the sensor DMA (SENS_EMU) and the management
+Needs the bitstream with the sensor emulator (SENS_EMU) and the management
 controller; nothing over USB.
 """
 import argparse
 import os
 import re
-import struct
 import subprocess
 import sys
 import time
@@ -37,13 +38,11 @@ sys.path.insert(0, HERE)
 import netboard  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-ELF = os.path.join(ROOT, "sw", "SoC", "examples", "ae_stream", "bin", "ae_stream.elf")
+ELF = os.path.join(ROOT, "sw", "SoC", "examples", "ae_stream_cpu", "bin", "ae_stream_cpu.elf")
 
-SDMA = 0x70000
-EMU_LEVEL = SDMA + 0x88
-EMU_WINDOW = SDMA + 0x800
-STATUS = SDMA + 0x04
-SAMPLE_CNT = SDMA + 0x28
+EMU = 0x70000                     # SENSEMU_0 (hw/xilinx/rtl/sens/sens_emu_regs.sv)
+EMU_LEVEL = EMU + 0x88
+EMU_WINDOW = EMU + 0x800
 FIFO = 512
 LOW, PUSH_MAX = 256, 256          # top up below LOW, at most PUSH_MAX samples (2 KiB) at once
 CLK_HZ = 20_000_000

@@ -37,8 +37,8 @@ logic NNCTL_0_clk;
 assign NNCTL_0_clk = clk_MBUS_20MHz;
 logic NNCTL_0_rstn;
 assign NNCTL_0_rstn = rstn_MBUS_20MHz;
-logic SDMA_0_clk;
-assign SDMA_0_clk = clk_MBUS_20MHz;
-logic SDMA_0_rstn;
-assign SDMA_0_rstn = rstn_MBUS_20MHz;
+logic SENSEMU_0_clk;
+assign SENSEMU_0_clk = clk_MBUS_20MHz;
+logic SENSEMU_0_rstn;
+assign SENSEMU_0_rstn = rstn_MBUS_20MHz;
 

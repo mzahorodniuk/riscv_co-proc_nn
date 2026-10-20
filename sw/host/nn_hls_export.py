@@ -38,7 +38,7 @@ Writes:
 
 With --feat (step 15 stage 2) only the feature-extraction kernel
 hw/xilinx/hls/feat/feat_top.cpp: Vitis HLS C simulation against the features of
-hw/sim/coproc_rm/fvectors_a.txt (every RM's file has the same windows and
+hw/sim/coproc_rm/fvectors_q.txt (every RM's file has the same windows and
 features), synthesis (the WIN loop must reach II = 1), and its Verilog into
 hw/xilinx/rtl/coproc/feat_hls/ next to the wrapper nn_feat_hls.sv:
 
@@ -206,10 +206,10 @@ def synth(build, fw, fin, fout, rtl_dir, vitis_hls, tcl="nn_top.tcl", top="nn_to
 
 def feat_main(args):
     """--feat: the HLS feature-extraction kernel (step 15 stage 2), checked in C
-    simulation against the features of fvectors_a.txt, into coproc/feat_hls/"""
+    simulation against the features of fvectors_q.txt, into coproc/feat_hls/"""
     build = os.path.join(HLS_DIR, "build", "feat")
     rtl_dir = os.path.join(ROOT, "hw", "xilinx", "rtl", "coproc", "feat_hls")
-    fvec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "fvectors_a.txt")
+    fvec = os.path.join(ROOT, "hw", "sim", "coproc_rm", "fvectors_q.txt")
     os.makedirs(build, exist_ok=True)
     rpt, files = synth(build, None, None, None, rtl_dir, args.vitis_hls, tcl=os.path.join("feat", "feat_top.tcl"),
                        top="feat_top", env=dict(FEAT_FVECTORS=fvec))

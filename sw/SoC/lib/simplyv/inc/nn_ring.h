@@ -1,8 +1,6 @@
 // Description:
 //  A ring of sensor samples in NNMEM, and the co-processor's windows in it.
-//  Shared by the sensor DMA (sdma.h, step 17), which writes the ring itself,
-//  and the core's own sensor reads (sens.h, step 19), which write it in
-//  software.
+//  The core writes it as it reads the sensor (sens.h, sens_ring_put()).
 //
 //  Ring layout: sample i of the stream (int16 x, y, z, Q2.14) sits at ring
 //  index i mod len, byte 6 * index of the even ring; with the mirror on, also

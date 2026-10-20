@@ -5,13 +5,15 @@
 #   make CORE=cv32e40p NN_RM=q              APU (custom-0) path, CV32E40P only
 #   make CORE=cv32e40p NN_RM=q PATH_SEL=axi NNCTL path
 #   make CORE=ibex     NN_RM=f              NNCTL (the only path of Ibex/PicoRV32)
-#   make CORE=picorv32 NN_RM=a STALL=30     random grant stalls (percent)
-#   make all-cores                          every core and path x RMs a h q f,
+#   make CORE=picorv32 NN_RM=h STALL=30     random grant stalls (percent)
+#   make all-cores                          every core and path x RMs h q f,
 #                                           with and without stalls
 #
 # CORE   cv32e40p | ibex | picorv32 (default cv32e40p)
-# NN_RM  a b c h q f (hw/sim/rm_files.mk; default q)
-# The CV32E40P is the APU-patched copy built by hw/sim/coproc_core.
+# NN_RM  h q f (hw/sim/rm_files.mk; default q)
+# The CV32E40P is an APU-patched copy of the pristine upstream clone that
+# fetch_sources.sh leaves in hw/units/custom_cv32e40p/cv32e40p (build/core/),
+# so this does not depend on whether hw/units/custom_cv32e40p/rtl is patched.
 
 SHELL := /bin/bash
 
@@ -37,11 +39,11 @@ include $(ROOT)/hw/sim/rm_files.mk
 
 # Core sources, defines and firmware ISA
 ifeq ($(CORE),cv32e40p)
-CORE_FLIST := $(ROOT)/hw/sim/coproc_core/build/core.flist
+CORE_FLIST := $(BUILD)/core/core.flist
 CORE_SRC   := -f $(CORE_FLIST)
 CORE_DEP   := $(CORE_FLIST)
 CORE_INC   := +incdir+$(UNITS)/custom_cv32e40p/cv32e40p/rtl/vendor/pulp_platform_common_cells/include \
-              +incdir+$(ROOT)/hw/sim/coproc_core/build/rtl
+              +incdir+$(abspath $(BUILD))/core/rtl
 CORE_DEF   := +define+CORE_CV32E40P
 MARCH      := rv32imc_zicsr
 else ifeq ($(CORE),ibex)
@@ -77,7 +79,7 @@ endif
 TAG     := $(CORE)_$(PATH_SEL)
 SRC     := $(COPROC)/nn_coproc_pkg.sv $(RM_SRC) $(COPROC)/nn_coproc_top.sv \
            $(COPROC)/nn_coproc_axi.sv $(COPROC)/nn_coproc_arb.sv tb_soc.sv
-SIM     := $(BUILD)/obj_$(CORE)_$(NN_RM)$(FEAT_TAG)/Vtb_soc
+SIM     := $(BUILD)/obj_$(CORE)_$(NN_RM)/Vtb_soc
 FW_ELF  := $(BUILD)/fw_$(TAG).elf
 FW_HEX  := $(BUILD)/fw_$(TAG).hex
 RUN_DIR := $(BUILD)/run_$(CORE)_$(NN_RM)
@@ -94,12 +96,20 @@ run: $(SIM) $(FW_HEX)
 	cd $(RUN_DIR) && $(abspath $(SIM)) +firmware=$(abspath $(FW_HEX)) +stall=$(STALL) | tee run_$(PATH_SEL)_$(STALL).log
 	grep -q "RESULT: PASS" $(RUN_DIR)/run_$(PATH_SEL)_$(STALL).log
 
-$(ROOT)/hw/sim/coproc_core/build/core.flist:
-	$(MAKE) -C $(ROOT)/hw/sim/coproc_core build/core.flist
+# Patched CV32E40P sources, in rtl.flist order (the simulation-only files are
+# dropped, except the clock-gate model)
+CV_UNIT  := $(UNITS)/custom_cv32e40p
+CV_PATCH := $(CV_UNIT)/assets/simplyv_coproc_apu.patch
+$(BUILD)/core/core.flist: $(CV_UNIT)/rtl.flist $(CV_PATCH)
+	rm -rf $(BUILD)/core && mkdir -p $(BUILD)/core/rtl
+	for f in $$(grep '^/' $(CV_UNIT)/rtl.flist | grep -v 'tb_wrapper\|tracer'); do cp $$f $(BUILD)/core/rtl/; done
+	patch -p1 --batch --forward -d $(BUILD)/core/rtl < $(CV_PATCH)
+	for f in $$(grep '^/' $(CV_UNIT)/rtl.flist | grep -v 'tb_wrapper\|tracer'); do \
+		echo $(abspath $(BUILD))/core/rtl/$$(basename $$f); done > $@
 
 $(SIM): $(CORE_DEP) $(SRC)
 	mkdir -p $(BUILD)
-	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(CORE)_$(NN_RM)$(FEAT_TAG) $(CORE_SRC) $(SRC) \
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(CORE)_$(NN_RM) $(CORE_SRC) $(SRC) \
 		> $(BUILD)/verilator_$(CORE)_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(CORE)_$(NN_RM).log; false)
 
 $(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard $(AE_COMMON)/*.h)
@@ -111,9 +121,9 @@ $(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard $(AE_COMMON)/*.h)
 $(FW_HEX): $(FW_ELF)
 	$(RV_PREFIX)objcopy -O verilog $< $@
 
-# Every core and path with the RMs of each generator: hand-written (a),
-# hls4ml float (h), and the step-18 Brevitas model through hls4ml (q) and FINN (f)
-ALL_RMS ?= a h q f
+# Every core and path with the RMs of each generator: hls4ml float (h), and the
+# step-18 Brevitas model through hls4ml (q) and FINN (f)
+ALL_RMS ?= h q f
 all-cores:
 	@mkdir -p $(BUILD); set -e; for r in $(ALL_RMS); do for cp in cv32e40p:apu cv32e40p:axi ibex:axi picorv32:axi; do \
 	  for st in 0 30; do \

@@ -5,7 +5,7 @@
 #                [FEAT_FVECTORS=<fvectors file>] vitis_hls -f feat_top.tcl
 #
 #              C simulation checks every raw window of the file (default
-#              hw/sim/coproc_rm/fvectors_a.txt) against the Python reference's
+#              hw/sim/coproc_rm/fvectors_q.txt) against the Python reference's
 #              features first; the RTL lands in feat_top_prj/solution1/syn/verilog.
 #
 #              Settings as nn_top.tcl: Nexys A7-100T part, 50 MHz, active-low reset
@@ -15,7 +15,7 @@ set hls_dir [file dirname [file normalize [info script]]]
 if { [info exists ::env(FEAT_FVECTORS)] } {
     set fvec [file normalize $::env(FEAT_FVECTORS)]
 } else {
-    set fvec [file normalize $hls_dir/../../../sim/coproc_rm/fvectors_a.txt]
+    set fvec [file normalize $hls_dir/../../../sim/coproc_rm/fvectors_q.txt]
 }
 set cflags "-std=c++14 -I$hls_dir"
 

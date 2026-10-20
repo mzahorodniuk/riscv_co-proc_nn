@@ -7,11 +7,11 @@
 SHELL := /bin/bash
 
 ROOT      := $(abspath ../../..)
-SDMA      := $(ROOT)/hw/xilinx/rtl/sdma
+SENS      := $(ROOT)/hw/xilinx/rtl/sens
 BUILD     := build
 VERILATOR ?= verilator
 
-SRC := $(SDMA)/sens_emu.sv $(SDMA)/sens_emu_regs.sv tb_sens_emu.sv
+SRC := $(SENS)/sens_emu.sv $(SENS)/sens_emu_regs.sv tb_sens_emu.sv
 SIM := $(BUILD)/obj/Vtb_sens_emu
 
 VFLAGS := --binary --timing -j 0 -Wno-fatal -Wno-WIDTH --top-module tb_sens_emu
@@ -30,7 +30,7 @@ run: $(SIM)
 
 lint:
 	$(VERILATOR) --lint-only -Wall -Wno-fatal --top-module sens_emu_regs -Wno-DECLFILENAME \
-		$(SDMA)/sens_emu.sv $(SDMA)/sens_emu_regs.sv 2>&1 | grep -E '^%(Error|Warning)' || true
+		$(SENS)/sens_emu.sv $(SENS)/sens_emu_regs.sv 2>&1 | grep -E '^%(Error|Warning)' || true
 
 clean:
 	rm -rf $(BUILD)

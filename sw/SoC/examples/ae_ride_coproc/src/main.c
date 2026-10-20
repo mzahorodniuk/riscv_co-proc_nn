@@ -18,13 +18,11 @@
 //   read from there.
 //
 //   The error is the integer score (sum |recon - feat| over the 21 Q2.14
-//   features) / 2^14, averaged over the ride's windows; for the same network
-//   the reference's float error is within a fraction of a percent. When the
-//   host's model is the one RM A carries (weights_i12.h), each chunk's sum of
-//   scores and a position-weighted sum are checked against the integer
-//   reference (the reference's fixed_features + int_forward), which the RTL
-//   equals bit for bit. Otherwise (e.g. after main.py retrained the model) the
-//   host clears ride_ctl.check and the scores are only reported.
+//   features) / 2^14, averaged over the ride's windows. With RM F or Q, each
+//   chunk's sum of scores and a position-weighted sum are checked against the
+//   integer reference of their Brevitas QONNX model (ride_ctl.check, see
+//   nn_rm_table.h), which the RTL equals bit for bit; with another RM the
+//   scores are only reported.
 
 #include "simplyv.h"
 #include <stdint.h>

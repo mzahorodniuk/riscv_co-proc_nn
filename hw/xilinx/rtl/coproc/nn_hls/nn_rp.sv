@@ -1,17 +1,20 @@
-// Description: Reconfigurable Module of the NN co-processor around an HLS
-//              network (step 15). The network and the score come from Vitis HLS
-//              (nn_top: hw/xilinx/hls/nn_top.cpp with the hls4ml network nnh(),
-//              RTL in rm_<x>/hls/); this file only connects them to the RP ports.
-//              rm_<x>/nn_weights_pkg.sv (sw/host/nn_hls_export.py) gives RM_ID,
-//              the CRC and the shape INFO reports.
+// Description: Reconfigurable Module of the NN co-processor around a generated
+//              network (steps 15, 18). The network and the score are nn_top: the
+//              Vitis HLS core of hw/xilinx/hls/nn_top.cpp with the hls4ml network
+//              nnh() (RTL in rm_<x>/hls/, RMs H and Q), or the FINN design behind
+//              its stream adapter nn_finn/nn_top.sv (RM F); this file only
+//              connects it to the RP ports. rm_<x>/nn_weights_pkg.sv
+//              (sw/host/nn_hls_export.py, nn_finn_export.py) gives RM_ID, the CRC
+//              and the shape INFO reports. Results are those of the generator's
+//              reference (the HLS C model, or the QONNX integer model); RDO 32..
+//              (latent) answers NN_ERR_ARG (N_LAT = 0) and INFO CAPS reports
+//              N_MAC = 0.
 //
-//              Same ops and answers as nn_ae/nn_rp.sv, except:
-//                - results are those of the HLS C model (hls4ml ap_fixed types),
-//                  not the int12 network of the hand-written RMs;
-//                - RDO 32.. (latent) answers NN_ERR_ARG: N_LAT = 0;
-//                - INFO CAPS reports N_MAC = 0.
-//              Feature extraction is the hand-written nn_feat.sv (stage 2 of
-//              step 15 moves it into HLS).
+//              Feature extraction (nn_feat: the Vitis HLS kernel feat_top in
+//              coproc/feat_hls/): the RM reads a raw window from NNMEM and
+//              computes the 21 features into the feature registers, bit-exact
+//              with extract_features(); a whole window is
+//                FCLR; FWIN addr, 208; FFIN 1, dst; WAIT -> score
 //
 //              Ops (nn_coproc_pkg):
 //                INFO sel   1: RM_ID, 2: WEIGHT_CRC,
@@ -29,7 +32,15 @@
 //                WAIT       blocks until the background job (RUN or FFIN) is done;
 //                           returns the score of a run, 0 after FFIN 0
 //                RDO idx    0-20: recon, 63: score, 64-84: features
-//                FCLR, FWIN a, n, FFIN c, dst: as nn_ae/nn_rp.sv
+//                FCLR       clears the feature accumulators and the sample count
+//                FWIN a, n  accumulates n (1..2048) samples int16[n][3] at the NNMEM
+//                           bus address a (4-byte aligned); answers when they are
+//                           read, with the samples accumulated since FCLR
+//                FFIN c, dst
+//                           the 21 features of the 208 accumulated samples into the
+//                           feature registers (NN_ERR_ARG unless exactly 208); answers
+//                           at once and continues in the background. c = 1: then
+//                           runs the network on them, as RUN 0, dst
 
 module nn_rp
   import nn_coproc_pkg::*;

@@ -65,7 +65,7 @@ coproc_decouple:
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/coproc_decouple.tcl -tclargs ${VALUE}
 
 # Load a partial bitstream into the NN co-processor's RP (DFX builds), e.g.
-#   make program_partial NN_PARTIAL=build/simplyv.runs/impl_b/simplyv_nn_coproc_u_nn_rp_u_partial.bit
+#   make program_partial NN_PARTIAL=build/simplyv.runs/impl_f/nn_coproc_u_nn_rp_u_rm_f_partial.bit
 NN_PARTIAL ?=
 program_partial:
 	${XILINX_VIVADO} \
@@ -73,7 +73,7 @@ program_partial:
 		-source ${XILINX_SCRIPTS_UTILS_ROOT}/program_partial.tcl -tclargs $(abspath ${NN_PARTIAL})
 
 # A sequence of partial reconfigurations with a timeline (swap test), e.g.
-#   make swap_sequence NN_DWELL=10 NN_SWAPS="build/.../impl_c/..._partial.bit ..."
+#   make swap_sequence NN_DWELL=10 NN_SWAPS="build/.../impl_f/..._partial.bit ..."
 NN_DWELL ?= 10
 NN_TCK   ?= 0
 NN_SWAPS ?=

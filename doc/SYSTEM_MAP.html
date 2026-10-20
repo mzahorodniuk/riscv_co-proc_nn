@@ -192,7 +192,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 
 <header class="wrap">
   <h1>Stage 2 System Map</h1>
-  <p>Simply-V SoC with the CV32E40P (or Ibex, PicoRV32, MicroBlaze-V) and a DFX neural-network co-processor: how the RTL files fit together, how data moves at run time, and how the software and host tools drive it, over USB-JTAG or over Ethernet through the management controller. Nexys A7-100T; repository <code>riscv_co-processor_nexys</code>, branch <code>nexys</code>, up to step 19 (features from Vitis HLS; the core reads the sensor through an AXI Quad SPI).</p>
+  <p>Simply-V SoC with the CV32E40P (or Ibex, PicoRV32, MicroBlaze-V) and a DFX neural-network co-processor: how the RTL files fit together, how data moves at run time, and how the software and host tools drive it, over USB-JTAG or over Ethernet through the management controller. Nexys A7-100T; repository <code>riscv_co-processor_nexys</code>, branch <code>nexys</code>, after step 20: generated RMs only (hls4ml, FINN), features from Vitis HLS, and the core reading the sensor through an AXI Quad SPI.</p>
 </header>
 
 <nav>
@@ -245,7 +245,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="290" text-anchor="middle" class="s">load .elf into BRAM_0</text>
     <text x="95" y="304" text-anchor="middle" class="s">run, break, inspect</text>
 
-    <text x="95" y="360" text-anchor="middle" class="s">board.sh · stage2_eval.sh</text>
+    <text x="95" y="360" text-anchor="middle" class="s">board.sh · campaign_perf.sh</text>
     <text x="95" y="375" text-anchor="middle" class="s">drive the tools above;</text>
     <text x="95" y="390" text-anchor="middle" class="s">logs land in</text>
     <text x="95" y="405" text-anchor="middle" class="m">doc/figures/data/</text>
@@ -255,7 +255,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="628" text-anchor="middle" class="t">netboard.py</text>
     <text x="95" y="645" text-anchor="middle" class="s">run · uart · swap</text>
     <text x="95" y="660" text-anchor="middle" class="s">peek/poke · hold · reset</text>
-    <text x="95" y="675" text-anchor="middle" class="s">sdma_feed.py → emulator</text>
+    <text x="95" y="675" text-anchor="middle" class="s">sens_feed.py → emulator</text>
     <text x="95" y="693" text-anchor="middle" class="m">enp2s0 192.168.50.1</text>
 
     <!-- host ↔ board -->
@@ -336,7 +336,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="427" y="508" text-anchor="middle" class="s">PBUS · 1.25 MHz</text>
     <rect x="473" y="476" width="80" height="40" rx="7" class="b-item"/>
     <text x="513" y="493" text-anchor="middle" class="t" style="font-size:12px">sens_emu</text>
-    <text x="513" y="508" text-anchor="middle" class="s">SDMA_0 · test</text>
+    <text x="513" y="508" text-anchor="middle" class="s">SENSEMU_0 · test</text>
     <rect x="387" y="522" width="166" height="40" rx="7" class="b-core"/>
     <text x="470" y="539" text-anchor="middle" class="t" style="font-size:12px">core reads every sample</text>
     <text x="470" y="554" text-anchor="middle" class="s">DRDY handler → NNMEM ring</text>
@@ -365,7 +365,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 
     <!-- ---- MBUS ---- -->
     <rect x="590" y="84" width="35" height="661" rx="9" class="b-bus"/>
-    <text x="0" y="0" class="t" transform="translate(612 415) rotate(-90)" text-anchor="middle">MBUS · AXI4 crossbar · 6 masters → 8 slaves</text>
+    <text x="0" y="0" class="t" transform="translate(612 415) rotate(-90)" text-anchor="middle">MBUS · AXI4 crossbar · 5 masters → 8 slaves</text>
 
     <!-- MBUS → slaves -->
     <path d="M625 115 H648" class="w" marker-end="url(#a)"/>
@@ -398,7 +398,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="720" y="356" text-anchor="middle" class="s">line 7 ← sensor DRDY</text>
 
     <rect x="650" y="376" width="140" height="62" rx="10" class="b-stat"/>
-    <text x="720" y="397" text-anchor="middle" class="t">SDMA_0</text>
+    <text x="720" y="397" text-anchor="middle" class="t">SENSEMU_0</text>
     <text x="720" y="413" text-anchor="middle" class="m">0x70000 · 4 KiB</text>
     <text x="720" y="428" text-anchor="middle" class="s">sensor emulator (test)</text>
 
@@ -509,7 +509,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <ul>
             <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz, reset sync (soc_resetn_i: every domain but 50 MHz), xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
             <li class="leaf"><span class="node">xlnx_vio</span> <span class="tag stat">host</span> <span class="desc">probe0 vio_resetn (core + co-proc), probe1 nn_decouple; each combined with the controller's</span></li>
-            <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">6 masters → 8 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
+            <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">5 masters → 8 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
             <li><details open><summary><span class="node">mgmt_top</span> <span class="tag stat">static · 50 MHz</span> <span class="desc">management controller, <code>MGMT_ETH</code> (on for the Nexys)</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_top.sv">rtl/mgmt/mgmt_top.sv</a></span></summary>
               <ul>
                 <li class="leaf"><span class="node">picorv32</span> <span class="desc">RV32I + 32 KB RAM (firmware from <code>mgmt_fw.mem</code>)</span> <span class="file">units/custom_picorv32/rtl/picorv32.v</span></li>
@@ -519,15 +519,9 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
                 <li class="leaf"><span class="node">ICAPE2</span> <span class="desc">X32 write, read recorder (first 8 output cycles)</span></li>
               </ul></details></li>
             <li class="leaf"><span class="node">axi_clock_converter_wrapper</span> <span class="desc">MGMT_MASTER 50 → 20 MHz (xlnx_axi_d32_clock_converter); xpm_cdc for hold, decouple, status</span></li>
-            <li><details open><summary><span class="node">sens_emu_regs</span> <span class="tag stat">static · 20 MHz</span> <span class="desc">default (step 19), <code>SENS_EMU</code>: the emulator as a test-only slave at SDMA_0 (sdma_top's offsets + EMU_OVR); its CTRL.EMU puts the Quad SPI and DRDY on it instead of Pmod JB; DRDY, synchronised, is PLIC line 7</span> <span class="file"><a href="../hw/xilinx/rtl/sdma/sens_emu_regs.sv">rtl/sdma/sens_emu_regs.sv</a></span></summary>
+            <li><details open><summary><span class="node">sens_emu_regs</span> <span class="tag stat">static · 20 MHz</span> <span class="desc"><code>SENS_EMU</code>: the sensor emulator as a test-only slave at SENSEMU_0; its CTRL.EMU puts the Quad SPI and DRDY on it instead of Pmod JB; DRDY, synchronised, is PLIC line 7</span> <span class="file"><a href="../hw/xilinx/rtl/sens/sens_emu_regs.sv">rtl/sens/sens_emu_regs.sv</a></span></summary>
               <ul>
-                <li class="leaf"><span class="node">sens_emu</span> <span class="desc">SPI slave (LSM6DSO layout), 512-sample FIFO, latched DRDY, overrun pulse</span> <span class="file"><a href="../hw/xilinx/rtl/sdma/sens_emu.sv">sdma/sens_emu.sv</a></span></li>
-              </ul></details></li>
-            <li><details><summary><span class="node">sdma_top</span> <span class="tag stat">only with SDMA=1</span> <span class="desc">sensor DMA (step 17): SDMA_0 registers, SDMA_MASTER ring writes, IRQ on PLIC line 7; without it SDMA_MASTER is tied idle</span> <span class="file"><a href="../hw/xilinx/rtl/sdma/sdma_top.sv">rtl/sdma/sdma_top.sv</a></span></summary>
-              <ul>
-                <li class="leaf"><span class="node">mgmt_spi</span> <span class="desc">the same SPI master as the controller's; sample reads, or the CPU's pass-through while stopped</span></li>
-                <li class="leaf"><span class="node">mgmt_axi</span> <span class="desc">the same single-beat AXI4 master; strobed half-word writes into the ring(s)</span></li>
-                <li class="leaf"><span class="node">sens_emu</span> <span class="desc">the same emulator</span></li>
+                <li class="leaf"><span class="node">sens_emu</span> <span class="desc">SPI slave (LSM6DSO layout), 512-sample FIFO, latched DRDY, overrun pulse</span> <span class="file"><a href="../hw/xilinx/rtl/sens/sens_emu.sv">sens/sens_emu.sv</a></span></li>
               </ul></details></li>
             <li><details open><summary><span class="node">rv_socket</span> <span class="tag core">cpu</span> <span class="file"><a href="../hw/xilinx/rtl/rv_socket.sv">rv_socket.sv</a></span></summary>
               <ul>
@@ -541,11 +535,6 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
               <ul>
                 <li><details open><summary><span class="node">nn_rp</span> <span class="tag rp">reconfigurable</span> <span class="desc">one of:</span></summary>
                   <ul>
-                    <li><details><summary><span class="node">RM A · B · C</span> <span class="desc">hand-written int12, N_MAC DSP lanes</span></summary>
-                      <ul>
-                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_ae/nn_rp.sv">nn_ae/nn_rp.sv</a> <span class="desc">datapath + op decoder</span></li>
-                        <li class="leaf file">rm_{a,b,c}/nn_weights_pkg.sv <span class="desc">generated weights, shape, RM_ID</span></li>
-                      </ul></details></li>
                     <li><details><summary><span class="node">RM H · Q</span> <span class="desc">hls4ml network via Vitis HLS (H: float model; Q: Brevitas QONNX)</span></summary>
                       <ul>
                         <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_hls/nn_rp.sv">nn_hls/nn_rp.sv</a> <span class="desc">ports → nn_top</span></li>
@@ -560,11 +549,9 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
                       </ul></details></li>
                     <li><details><summary><span class="node">nn_feat</span> <span class="desc">feature unit of every network RM (FCLR / FWIN / FFIN)</span></summary>
                       <ul>
-                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/feat_hls/nn_feat_hls.sv">feat_hls/nn_feat_hls.sv</a> <span class="desc">default (<code>FEAT=hls</code>): thin wrapper, skid FIFO</span></li>
+                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/feat_hls/nn_feat_hls.sv">feat_hls/nn_feat_hls.sv</a> <span class="desc">thin wrapper, skid FIFO</span></li>
                         <li class="leaf file">feat_hls/feat_top*.v <span class="desc">HLS output of</span> <a href="../hw/xilinx/hls/feat/feat_top.cpp">hls/feat/feat_top.cpp</a></li>
-                        <li class="leaf file"><a href="../hw/xilinx/rtl/coproc/nn_ae/nn_feat.sv">nn_ae/nn_feat.sv</a> <span class="desc"><code>FEAT=rtl</code>: the hand-written unit</span></li>
                       </ul></details></li>
-                    <li class="leaf"><span class="node">echo</span> <span class="file"><a href="../hw/xilinx/rtl/coproc/rm_echo/nn_rp.sv">rm_echo/nn_rp.sv</a></span> <span class="desc">ECHO / DELAY / HANG / MEMR / MEMW tests</span></li>
                     <li class="leaf"><span class="node">greybox</span> <span class="desc">empty; shim answers NN_ERR_NO_RM</span></li>
                   </ul></details></li>
               </ul></details></li>
@@ -591,10 +578,10 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <tr><td>CLINT</td><td class="mono">0x0003_0000</td><td>64 KiB</td></tr>
           <tr><td>NNMEM_0</td><td class="mono">0x0005_0000</td><td>32 KiB</td></tr>
           <tr><td>NNCTL_0</td><td class="mono">0x0006_0000</td><td>4 KiB</td></tr>
-          <tr><td>SDMA_0 (emulator, or DMA)</td><td class="mono">0x0007_0000</td><td>4 KiB</td></tr>
+          <tr><td>SENSEMU_0 (emulator, test)</td><td class="mono">0x0007_0000</td><td>4 KiB</td></tr>
           <tr><td>PLIC</td><td class="mono">0x0400_0000</td><td>64 MiB</td></tr>
         </table>
-        <p class="desc" style="margin:10px 0 0">Masters: SYS_MASTER, RV_SOCKET_DATA, RV_SOCKET_INSTR, DBG_MASTER, MGMT_MASTER (management controller; idle without <code>MGMT_ETH</code>), SDMA_MASTER (sensor DMA; idle without <code>SDMA=1</code>). Source: <a class="mono" href="../config/configs/embedded/config_mbus.csv">config_mbus.csv</a></p>
+        <p class="desc" style="margin:10px 0 0">Masters: SYS_MASTER, RV_SOCKET_DATA, RV_SOCKET_INSTR, DBG_MASTER, MGMT_MASTER (management controller; idle without <code>MGMT_ETH</code>). Source: <a class="mono" href="../config/configs/embedded/config_mbus.csv">config_mbus.csv</a></p>
       </div>
       <div class="card">
         <h3>RP boundary (fixed for every RM)</h3>
@@ -678,7 +665,6 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       <div class="flow">
         <div class="fbox"><b>Train</b><span>nn_train_arch.py · nn_arch.py</span></div><span class="arrow">→</span>
         <div class="fbox"><b>.pt model</b><span>daeparam_fhi.pt · daearch_c.pt …</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>Hand-written RM</b><span>nn_rm_export.py → rm_{a,b,c}/nn_weights_pkg.sv</span></div>
         <div class="fbox rp"><b>HLS RM</b><span>nn_hls_export.py (hls4ml) + hls/nn_top.cpp → rm_{h,q}/hls/*.v</span></div>
         <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → nn_finn_export.py → rm_f/finn</span></div>
       </div></div>
@@ -686,7 +672,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       <div class="flow">
         <div class="fbox"><b>C++ kernel</b><span>hls/feat/feat_top.cpp · feat_top_tb.cpp</span></div><span class="arrow">→</span>
         <div class="fbox"><b>Vitis HLS</b><span>nn_hls_export.py --feat · csim vs fvectors_a.txt · WIN II = 1</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>feature unit</b><span>coproc/feat_hls/feat_top*.v + nn_feat_hls.sv (FEAT=hls)</span></div>
+        <div class="fbox rp"><b>feature unit</b><span>coproc/feat_hls/feat_top*.v + nn_feat_hls.sv</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Goldens</div>
       <div class="flow">
@@ -711,15 +697,14 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <div class="lane"><div class="lane-h">Verify</div>
       <div class="flow">
         <div class="fbox"><b>One RM vs vectors</b><span>hw/sim/coproc_rm · make NN_RM=a|b|c|h</span></div>
-        <div class="fbox"><b>Core + shim + RM</b><span>hw/sim/coproc_core · STALL= · AXI=</span></div>
         <div class="fbox"><b>HLS C-sim</b><span>hls/nn_top_tb.cpp</span></div>
         <div class="fbox"><b>Controller + firmware</b><span>hw/sim/mgmt · W5500 model · SPI=</span></div>
-        <div class="fbox"><b>Cores + RM</b><span>hw/sim/coproc_soc · CORE= · FEAT=</span></div>
-        <div class="fbox"><b>Sensor</b><span>hw/sim/sens_emu (Quad SPI side) · hw/sim/sdma (DMA)</span></div>
+        <div class="fbox"><b>Cores + RM</b><span>hw/sim/coproc_soc · CORE= · STALL=</span></div>
+        <div class="fbox"><b>Sensor</b><span>hw/sim/sens_emu (the emulator vs a Quad SPI model)</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Bitstreams</div>
       <div class="flow">
-        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="a b c h" · NN_PBLOCK=wide · MGMT_ETH on (Nexys) · FEAT=hls|rtl · SDMA=1 · CORE_SELECTOR</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="q f h" · NN_PBLOCK=wide (defaults) · MGMT_ETH on (Nexys) · CORE_SELECTOR</span></div><span class="arrow">→</span>
         <div class="fbox"><b>build_bitstream.tcl</b><span>→ dfx_setup.tcl</span></div><span class="arrow">→</span>
         <div class="fbox mem"><b>impl_1</b><span>static + first RM: full .bit + partial</span></div>
         <div class="fbox rp"><b>impl_&lt;rm&gt;, impl_grey</b><span>reuse static routing: partial .bit each</span></div>
@@ -736,7 +721,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="fbox"><b>board.sh program</b><span>full .bit, once over USB</span></div><span class="arrow">→</span>
         <div class="fbox core"><b>netboard.py run</b><span>load + verify .elf, UART over TCP, _exit_code</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>netboard.py swap</b><span>partial .bit → ICAP, RM_ID back</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>sdma_feed.py</b><span>rides into the emulator · --elf ae_stream_cpu | ae_stream</span></div>
+        <div class="fbox"><b>sens_feed.py</b><span>rides into the emulator · ae_stream_cpu</span></div>
       </div></div>
   </div>
 </section>
@@ -753,8 +738,8 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <span class="chip">ae_opt <small>(CPU only)</small></span>
           <span class="chip">ae_coproc</span><span class="chip">ae_feat</span>
           <span class="chip">ae_qonnx <small>(CPU only)</small></span><span class="chip">ae_ride_coproc</span>
-          <span class="chip">ae_stream <small>(DMA)</small></span><span class="chip">ae_stream_cpu <small>(Quad SPI)</small></span>
-          <span class="chip">coproc_bench</span><span class="chip">coproc_loop</span><span class="chip">coproc_loop_feat</span><span class="chip">coproc_echo</span>
+          <span class="chip">ae_stream_cpu <small>(Quad SPI)</small></span>
+          <span class="chip">coproc_bench</span><span class="chip">coproc_loop</span><span class="chip">coproc_loop_feat</span>
           <span class="chip a">ae_coproc_axi</span><span class="chip a">ae_feat_axi</span><span class="chip a">coproc_bench_axi</span><span class="chip a">coproc_loop_axi</span><span class="chip a">coproc_loop_feat_axi</span>
         </div>
       </div>
@@ -763,7 +748,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="lh">Shared · examples/ae_common/</div>
         <div class="chips">
           <span class="chip k">nn_coproc.h</span><span class="chip">ae_kernel.h <small>CPU reference: extract_features, infer</small></span>
-          <span class="chip">golden.h · golden_rm_{a,b,c,h,q,f}.h</span><span class="chip">nn_rm_table.h</span><span class="chip">weights_i12.h · weights_f32.h</span>
+          <span class="chip">golden.h · golden_rm_{h,q,f}.h</span><span class="chip">nn_rm_table.h</span><span class="chip">weights_i12.h · weights_f32.h <small>CPU baseline</small></span>
         </div>
       </div>
       <div class="down">▼ NN_OP(op, a, b)</div>
@@ -784,7 +769,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="lh">Runtime · sw/SoC/</div>
         <div class="chips">
           <span class="chip">common/startup.s <small>_exit_code</small></span><span class="chip">common/ld/*.ld</span>
-          <span class="chip">lib/simplyv <small>clint, plic, tim, gpio</small></span><span class="chip">sens.h <small>Quad SPI, emulator</small></span><span class="chip">sdma.h <small>sensor DMA</small></span><span class="chip">nn_ring.h <small>ring + window</small></span><span class="chip">lib/tinyio <small>printf</small></span>
+          <span class="chip">lib/simplyv <small>clint, plic, tim, gpio</small></span><span class="chip">sens.h <small>Quad SPI, emulator</small></span><span class="chip">nn_ring.h <small>ring + window</small></span><span class="chip">lib/tinyio <small>printf</small></span>
         </div>
       </div>
     </div>
@@ -802,7 +787,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <tr><td class="mono">0x10</td><td>FCLR</td><td>clear feature accumulators</td></tr>
         <tr><td class="mono">0x11</td><td>FWIN</td><td>accumulate n raw samples from NNMEM</td></tr>
         <tr><td class="mono">0x12</td><td>FFIN</td><td>finalise 21 features; 1 = then run</td></tr>
-        <tr><td class="mono">0x20–3F</td><td>—</td><td>RM-specific (echo tests)</td></tr>
+        <tr><td class="mono">0x20–3F</td><td>—</td><td>RM-specific (none now)</td></tr>
       </table>
       <p class="desc" style="margin:10px 0 0">Errors: <code>0x8000_0001</code> timeout · <code>…02</code> decoupled · <code>…03</code> no RM · <code>…04</code> unsupported · <code>…05</code> bad arg.</p>
     </div>
@@ -834,29 +819,29 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
               <li><details open><summary><span class="node">rtl/</span></summary>
                 <ul>
                   <li class="leaf"><span class="node">simplyv.sv, rv_socket.sv, sys_master.sv, pbus.sv, hbus.sv</span></li>
-                  <li class="leaf"><span class="node">coproc/</span> <span class="tag stat">stage 2</span> <span class="desc">pkg, top, arb, axi, mem_tdp · nn_ae/ · nn_hls/ · nn_finn/ · feat_hls/ (HLS feature unit) · rm_a, rm_b, rm_c, rm_h, rm_q, rm_f, rm_echo</span></li>
+                  <li class="leaf"><span class="node">coproc/</span> <span class="tag stat">stage 2</span> <span class="desc">pkg, top, arb, axi, mem_tdp · nn_hls/ · nn_finn/ · feat_hls/ (HLS feature unit) · rm_h, rm_q, rm_f</span></li>
                   <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">mgmt_top, mgmt_spi, mgmt_uart, mgmt_axi</span></li>
-                  <li class="leaf"><span class="node">sdma/</span> <span class="tag stat">step 17</span> <span class="desc">sens_emu (sensor emulator), sens_emu_regs (its slave, step 19), sdma_top (sensor DMA, SDMA=1)</span></li>
+                  <li class="leaf"><span class="node">sens/</span> <span class="tag stat">step 19</span> <span class="desc">sens_emu (sensor emulator), sens_emu_regs (its MBUS slave)</span></li>
                   <li class="leaf"><span class="node">generated/</span> <span class="tag gen">generated</span> <span class="desc">interconnect + clock includes</span></li>
                   <li class="leaf"><span class="node">wrappers/, headers/</span></li>
                 </ul></details></li>
               <li class="leaf"><span class="node">hls/</span> <span class="desc">nn_top.cpp/.h, nn_top_tb.cpp, nn_top.tcl, ooc_area.tcl (RM core or feature unit) · feat/ (feature kernel, step 15 stage 2)</span></li>
               <li class="leaf"><span class="node">finn/</span> <span class="tag stat">step 18</span> <span class="desc">FINN build of RM F (run.sh, Docker)</span></li>
               <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">bring-up design (build.tcl, pin probe), write_mmi.tcl, fw_update.sh</span></li>
-              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), <b>senscpu</b> (19, the current default), sdma1 (SDMA=1)</span></li>
+              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), <b>senscpu</b> (19, the current default), sdma1 (SDMA=1); all of them built before the step 20 clean-up</span></li>
               <li class="leaf"><span class="node">ips/</span> <span class="desc">IP configs: common/ (crossbars, BRAM, VIO …), embedded/ (clk_wiz, uartlite, jtag_axi, nnmem, axi_quad_spi)</span></li>
               <li class="leaf"><span class="node">synth/tcl/</span> <span class="desc">build_bitstream.tcl, dfx_setup.tcl, add_xilinx_sources.tcl, add_ila.tcl</span></li>
               <li class="leaf"><span class="node">synth/constraints/</span> <span class="desc">board XDCs + nn_rp_pblock_*.xdc floorplans</span></li>
               <li class="leaf"><span class="node">make/, scripts/</span> <span class="desc">build.mk, load_binary.mk, utils.mk (coproc_decouple, program_partial, swap)</span></li>
             </ul></details></li>
-          <li class="leaf"><span class="node">sim/</span> <span class="desc">coproc_rm/ (Verilator, one RM; FEAT=) · coproc_core/ (core + fw/) · coproc_soc/ (CV32E40P, Ibex, PicoRV32 + RM) · mgmt/ (controller + firmware vs W5500 model) · sdma/ (sensor DMA + emulator vs AXI memory, sdma_ref.py) · sens_emu/ (the emulator's slave vs an SPI master)</span></li>
+          <li class="leaf"><span class="node">sim/</span> <span class="desc">coproc_rm/ (Verilator, one RM) · coproc_soc/ (CV32E40P, Ibex, PicoRV32 + RM) · mgmt/ (controller + firmware vs W5500 model) · sens_emu/ (the emulator's slave vs an SPI master)</span></li>
         </ul></details></li>
       <li><details open><summary><span class="node">sw/</span></summary>
         <ul>
           <li><details open><summary><span class="node">SoC/</span> <span class="desc">runs on the RISC-V</span></summary>
             <ul>
               <li class="leaf"><span class="node">common/</span> <span class="desc">startup.s, ld/, config.mk</span></li>
-              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers (sens.h: Quad SPI sensor reads; sdma.h: sensor DMA; nn_ring.h), printf</span></li>
+              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers (sens.h: Quad SPI sensor reads; nn_ring.h), printf</span></li>
               <li class="leaf"><span class="node">examples/ae_*, coproc_*</span> <span class="tag stat">stage 2</span> <span class="desc">+ ae_common/ shared headers</span></li>
               <li class="leaf desc">hello_world, echo, blinky, interrupts, …: upstream examples</li>
             </ul></details></li>
@@ -864,10 +849,10 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <li><details open><summary><span class="node">host/</span> <span class="desc">runs on the PC</span></summary>
             <ul>
               <li class="leaf"><span class="node">nn_arch.py, nn_train_arch.py, nn_eval_models.py</span> <span class="desc">networks</span></li>
-              <li class="leaf"><span class="node">nn_rm_export.py, nn_hls_export.py, nn_finn_export.py</span> <span class="desc">networks → RMs + goldens; nn_hls_export.py --feat: the feature kernel</span></li>
-              <li class="leaf"><span class="node">board.sh, stage2_eval.sh, stage2_feat_eval.sh, uart_log.py</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
+              <li class="leaf"><span class="node">nn_hls_export.py, nn_finn_export.py</span> <span class="desc">networks → RMs + goldens (nn_rm_export.py: their shared helpers); nn_hls_export.py --feat: the feature kernel</span></li>
+              <li class="leaf"><span class="node">board.sh, campaign_perf.sh, uart_log.py</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
               <li class="leaf"><span class="node">netboard.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
-              <li class="leaf"><span class="node">sdma_feed.py</span> <span class="tag stat">step 17</span> <span class="desc">rides into the sensor emulator over Ethernet, for examples/ae_stream (DMA) or, with --elf, ae_stream_cpu</span></li>
+              <li class="leaf"><span class="node">sens_feed.py</span> <span class="tag stat">step 19</span> <span class="desc">rides into the sensor emulator over Ethernet, for examples/ae_stream_cpu</span></li>
               <li class="leaf"><span class="node">stage2_collect.py, stage2_plots.py</span> <span class="desc">reports → results doc</span></li>
             </ul></details></li>
         </ul></details></li>
@@ -878,7 +863,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 
 </main>
 
-<footer class="wrap">Generated from the sources on 2026-10-20 (branch <code>nexys</code>, after step 19). File links are relative to <code>doc/</code>.</footer>
+<footer class="wrap">Generated from the sources on 2026-10-20 (branch <code>nexys</code>, after step 20). File links are relative to <code>doc/</code>.</footer>
 
 <script>
 (function () {

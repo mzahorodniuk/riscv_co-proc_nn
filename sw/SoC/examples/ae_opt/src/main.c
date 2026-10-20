@@ -31,8 +31,8 @@
 #include "simplyv.h"
 #include <stdint.h>
 
-// The kernel itself now lives in ae_common/ae_kernel.h so that ae_stream runs
-// the identical compute. This file is the golden-window driver only.
+// The kernel itself lives in ae_common/ae_kernel.h so that the co-processor
+// examples run the identical compute. This file is the golden-window driver only.
 #include "../../ae_common/ae_kernel.h"
 
 int main(void)

@@ -1,8 +1,9 @@
 // Shared integer-autoencoder kernel.
 //
 // Extracted verbatim from ae_opt/src/main.c so that ae_opt (golden-window
-// baseline) and ae_stream (point-by-point UART input) run the *same* compute
-// and remain comparable cycle for cycle. Changing anything here changes the
+// baseline) and the co-processor examples (ae_coproc, ae_feat: the CPU cost
+// baseline in the same run) execute the *same* compute and remain comparable
+// cycle for cycle. Changing anything here changes the
 // Stage 1 baseline -- re-verify ae_opt bit-exactly against golden.h afterwards.
 //
 // The optimisation notes that justify this shape live in ae_opt/src/main.c.

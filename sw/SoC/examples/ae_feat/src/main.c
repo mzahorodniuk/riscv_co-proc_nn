@@ -11,9 +11,9 @@
 //   Pass 1, features only (FFIN 0): the 21 features (RDO 64+i) must equal
 //   golden.h and the CPU's extract_features() of the same window.
 //   Pass 2, the whole window (FFIN 1): score, recon (RDO and NNMEM) against
-//   the loaded RM's golden table (INFO RM_ID + CRC); for RM A also against
-//   the CPU's extract_features() + infer() in the same run, which gives the
-//   CPU cost of the window from the same binary.
+//   the loaded RM's golden table (INFO RM_ID + CRC); the CPU's
+//   extract_features() + infer() (int12) run in the same loop as the cost
+//   baseline of the window, from the same binary.
 
 #include "simplyv.h"
 #include <stdint.h>
@@ -76,10 +76,9 @@ int main(void)
         printf("%s\n\r\n\rRESULT: FAIL\n\r", rm ? "RM without feature ops" : "unknown RM");
         return SIMPLYV_ERROR;
     }
-    int is_a = (rm->name == 'A');   // RM A is weights_i12.h, the CPU's network
     printf("RM %c\n\r\n\r", rm->name);
 
-    // The raw windows into NNMEM (where a sensor or DMA would put them)
+    // The raw windows into NNMEM (where the sensor stream would put them)
     BARRIER(); uint32_t c0 = rd_mcycle(); BARRIER();
     for (int g = 0; g < AE_GOLDEN_N; g++)
         for (int i = 0; i < AE_WINDOW; i++)
@@ -130,10 +129,8 @@ int main(void)
             int16_t r = (int16_t)NN_OP(NN_OP_RDO, i, 0);
             int16_t m = (int16_t)(res[i / 2] >> (16 * (i & 1)));
             if (r != rm->recon[g][i] || m != rm->recon[g][i]) mism++;
-            if (is_a && r != recon[i]) mism++;   // co-processor == CPU
         }
         if (res[11] != (uint32_t)rm->score[g]) mism++;
-        if (is_a && score != (uint32_t)ae_score()) mism++;
         if (mism || score != (uint32_t)rm->score[g]) bad++;
         printf("win %d: score=%u (exp %d) mismatch=%u  coproc=%u cpu=%u cyc\n\r", g, score,
                rm->score[g], mism, t1 - t0, t2 - t1);

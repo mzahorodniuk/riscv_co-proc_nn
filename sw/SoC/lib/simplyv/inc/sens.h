@@ -5,10 +5,10 @@
 //  its DRDY is PLIC line 7 (level: high until the sample is read). The core
 //  stores each sample into the NNMEM ring of nn_ring.h itself.
 //
-//  Without the sensor DMA (the default build) the sensor emulator is a
-//  test-only slave at SDMA_0 (hw/xilinx/rtl/sdma/sens_emu_regs.sv): CTRL.EMU
-//  puts the Quad SPI and DRDY on it instead of Pmod JB, and the host or the
-//  core pushes its samples.
+//  The sensor emulator is a test-only slave at SENSEMU_0
+//  (hw/xilinx/rtl/sens/sens_emu_regs.sv): CTRL.EMU puts the Quad SPI and DRDY
+//  on it instead of Pmod JB, and the host (sw/host/sens_feed.py) or the core
+//  pushes its samples.
 //
 //  Reference: https://docs.amd.com/r/en-US/pg153-axi-quad-spi
 
@@ -87,10 +87,10 @@ static inline void sens_ring_put(const nn_ring_t *r, int mirror, uint32_t idx, c
 
 #endif // _peripheral_SPI_start
 
-// The sensor emulator's registers, when it is its own slave (no sensor DMA)
-#ifdef _peripheral_SDMA_0_start
+// The sensor emulator's registers
+#ifdef _peripheral_SENSEMU_0_start
 
-#define SENS_EMU ((volatile uint32_t *)(uintptr_t)_peripheral_SDMA_0_start)
+#define SENS_EMU ((volatile uint32_t *)(uintptr_t)_peripheral_SENSEMU_0_start)
 
 #define SENS_EMU_CTRL       (0x00 / 4)
 #define SENS_EMU_STATUS     (0x04 / 4)
@@ -106,10 +106,10 @@ static inline void sens_ring_put(const nn_ring_t *r, int mirror, uint32_t idx, c
 #define SENS_EMU_CTRL_EMU   0x08u       // Quad SPI and DRDY on the emulator, not Pmod JB
 #define SENS_EMU_ST_DRDY    0x02u
 #define SENS_EMU_ST_BUILT   0x100u      // emulator built in
-#define SENS_EMU_MAGIC      0x5345u     // STATUS[31:16] ("SE"; the sensor DMA has 0x5344)
+#define SENS_EMU_MAGIC      0x5345u     // STATUS[31:16] ("SE")
 #define SENS_EMU_FIFO       512u
 
-// The emulator's own slave present (not the sensor DMA), with the emulator?
+// The emulator's slave present, with the emulator built in?
 static inline int sens_emu_probe(void)
 {
     uint32_t st = SENS_EMU[SENS_EMU_STATUS];
@@ -126,6 +126,6 @@ static inline int sens_emu_push(int16_t x, int16_t y, int16_t z)
     return 0;
 }
 
-#endif // _peripheral_SDMA_0_start
+#endif // _peripheral_SENSEMU_0_start
 
 #endif // SENS_H

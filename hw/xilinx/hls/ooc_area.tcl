@@ -5,13 +5,12 @@
 #              count for RM H, so size the Pblock from this instead.
 #
 #              The feature unit too (step 15 stage 2): <rm> = feat is the HLS
-#              kernel feat_hls/feat_top*.v with its wrapper nn_feat_hls.sv, feat_rtl
-#              the hand-written nn_ae/nn_feat.sv; both are module nn_feat (top
-#              feat_top for the kernel alone).
+#              kernel feat_hls/feat_top*.v with its wrapper nn_feat_hls.sv, module
+#              nn_feat (top feat_top for the kernel alone).
 #
 #   vivado -mode batch -nojournal -nolog -source ooc_area.tcl -tclargs <rm> <out dir> [<top>]
 #
-# <top> defaults to nn_top, or nn_feat for feat and feat_rtl.
+# <top> defaults to nn_top, or nn_feat for feat.
 # Writes <out dir>/util.rpt and util_h.rpt (per module).
 
 set rm      [lindex $argv 0]
@@ -20,7 +19,7 @@ set coproc  [file normalize [file dirname [info script]]/../rtl/coproc]
 set rtl_dir $coproc/rm_${rm}/hls
 if { [llength $argv] > 2 } {
     set top [lindex $argv 2]
-} elseif { $rm == "feat" || $rm == "feat_rtl" } {
+} elseif { $rm == "feat" } {
     set top nn_feat
 } else {
     set top nn_top
@@ -31,8 +30,6 @@ set rm_dir [file dirname $rtl_dir]
 if { $rm == "feat" } {
     read_verilog [lsort [glob $coproc/feat_hls/*.v]]
     read_verilog -sv $coproc/feat_hls/nn_feat_hls.sv
-} elseif { $rm == "feat_rtl" } {
-    read_verilog -sv $coproc/nn_ae/nn_feat.sv
 } elseif { [file isdirectory $rm_dir/finn] } {
     # FINN RM (step 18): the FINN design and its stream adapter, also named nn_top
     read_verilog -sv [list $rm_dir/nn_weights_pkg.sv {*}[glob $rm_dir/finn/*.sv] \

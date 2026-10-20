@@ -1,9 +1,8 @@
-// Description: Registers of the sensor emulator when the core reads the sensor
-//              itself (step 19, no sensor DMA): an AXI4 slave on MBUS (SDMA_0)
-//              around sens_emu, with sdma_top's offsets for what the emulator
-//              has, so sw/host/sdma_feed.py feeds it unchanged. Test only: the
-//              core's AXI Quad SPI on PBUS reaches the emulator or Pmod JB
-//              (simplyv.sv), and DRDY is its interrupt (PLIC line 7).
+// Description: Registers of the sensor emulator: an AXI4 slave on MBUS
+//              (SENSEMU_0) around sens_emu, fed by sw/host/sens_feed.py or the
+//              core. Test only: the core's AXI Quad SPI on PBUS reaches the
+//              emulator or Pmod JB (simplyv.sv), and DRDY is its interrupt (PLIC
+//              line 7).
 //
 //              Registers (word offsets in the 4 KiB range; write whole words):
 //                0x00 CTRL        RW [0] EN (the emulator releases samples),
@@ -22,8 +21,8 @@
 //                                    read, since EN (the core was too late)
 //                0x800..0xFFF     EMU_PUSH_XY at even words, EMU_PUSH_Z at odd
 //                                 ones, so one burst pushes many samples
-//              Other offsets read 0. Bursts are split into single words as in
-//              sdma_top. Without the emulator (EMU = 0) only CTRL and STATUS
+//              Other offsets read 0. Bursts are split into single words.
+//              Without the emulator (EMU = 0) only CTRL and STATUS
 //              remain, and EMU is 0.
 
 module sens_emu_regs #(
@@ -34,7 +33,7 @@ module sens_emu_regs #(
     input  logic clk_i,
     input  logic rst_ni,
 
-    // AXI4 slave (MBUS_to_SDMA_0)
+    // AXI4 slave (MBUS_to_SENSEMU_0)
     input  logic [  ID_W-1:0] s_axi_awid,
     input  logic [ADDR_W-1:0] s_axi_awaddr,
     input  logic [       7:0] s_axi_awlen,

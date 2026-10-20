@@ -23,13 +23,10 @@ if { [info exists ::env(MGMT_ETH)] } { set mgmt_eth $::env(MGMT_ETH) } else {
 }
 if { $mgmt_eth } { lappend verilog_defines MGMT_ETH=1 }
 
-# The sensor (embedded): the core reads it through the AXI Quad SPI on PBUS
-# (step 19), or with SDMA=1 the sensor DMA does (step 17; off by default). The
-# sensor on Pmod JB on the Nexys A7-100T unless SENS_JB=0 (SDMA_JB=0, the step
-# 17 name, still works); the sensor emulator built in unless SENS_EMU=0.
-if { [info exists ::env(SDMA)] && $::env(SDMA) } { lappend verilog_defines SDMA=1 }
-if { [info exists ::env(SENS_JB)] } { set sens_jb $::env(SENS_JB) } elseif {
-     [info exists ::env(SDMA_JB)] } { set sens_jb $::env(SDMA_JB) } else {
+# The sensor (embedded): the core reads it through the AXI Quad SPI on PBUS.
+# The sensor on Pmod JB on the Nexys A7-100T unless SENS_JB=0; the sensor
+# emulator built in unless SENS_EMU=0.
+if { [info exists ::env(SENS_JB)] } { set sens_jb $::env(SENS_JB) } else {
     set sens_jb [expr { "$::env(BOARD)" == "Nexys-A7-100T-Master" }]
 }
 if { $sens_jb } { lappend verilog_defines SENS_JB=1 }

@@ -1,9 +1,9 @@
 # Description:
 #   Rides streamed from the sensor, which the core reads itself through the
 #   AXI Quad SPI on its DRDY interrupt (step 19), each window scored by the NN
-#   co-processor (see src/main.c). The host side is
-#   sw/host/sdma_feed.py --elf <this program's ELF>, which loads it over
-#   Ethernet, feeds the rides into the sensor emulator and compares the report.
+#   co-processor (see src/main.c). The host side is sw/host/sens_feed.py,
+#   which loads it over Ethernet, feeds the rides into the sensor emulator and
+#   compares the report.
 
 ################
 # Program Name #

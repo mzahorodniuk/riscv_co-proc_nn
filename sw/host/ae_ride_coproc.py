@@ -10,22 +10,18 @@ export: every window of FHI rides 1-10 and FHI-BREAK rides 1-10, at the given
 hop (the reference scores at hop 1), is scored twice:
   - float, exactly as the reference does (get_slice_params, models/daeparam_fhi.pt,
     sum |recon - x| per window, averaged per ride): what main.py prints;
-  - integer, as the device does (fixed_features + int_forward of the network
-    build() quantises, checked against weights_i12.h and the golden windows):
-    what RM A must give bit for bit.
+  - integer, as the device does (fixed_features + the Brevitas QONNX model of
+    RMs F and Q, lib/qonnx_int.py, checked against golden_rm_q.h): what those
+    RMs must give bit for bit.
 Every ride is cut into chunks of whole windows that fit NNMEM (2,730 samples
 when windows can start at odd samples, see main.c; 5,461 otherwise). Writes
 into <dir>: chunks/cNNNN.bin (int16 Q2.14 samples), feed.gdb (restores each
 chunk into NNMEM at the device's ride_wait_chunk() and fills ride_ctl),
 reference.txt (both reports in main.py's format), reference.npz.
 
-With --qonnx <file> (step 18, RMs F and Q), the integer scores are those of that
-Brevitas QONNX model (lib/qonnx_int.py, checked against golden_rm_q.h) instead of
-RM A's int12 network; --model then only gives the float column.
-
-If --model is not the network RM A carries (main.py retrains and overwrites
-models/daeparam_fhi.pt on every run), the export warns and the device only
-reports its scores; the comparison then shows how far the two networks differ.
+--qonnx picks the QONNX file (default the committed
+sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx); --model only gives the float
+column.
 
 compare: the device's report (UART log of uart_log.py) against both references.
 """
@@ -70,56 +66,34 @@ def export(args):
     os.makedirs(os.path.join(out, "chunks"), exist_ok=True)
 
     sys.path.insert(0, HERE)
-    from nn_rm_export import c_array, c_array_nd, check_against_header, trunc16  # noqa: E402
+    from nn_rm_export import c_array, c_array_nd, trunc16  # noqa: E402
 
     os.chdir(args.ref)
     sys.path.insert(0, args.ref)
     import torch
-    import scripts.export_weights_c as ref
     from lib.model import DAEParam
     from lib.utils import (get_indexed_sample_from_data, get_window_slices_from_sample,
                            get_slice_params, load_model)
     from lib.fixed_features import fixed_features, to_fixed
 
-    # The integer network, as on the device
-    # main.py retrains (no seed) and overwrites the model; RM A keeps the network
-    # it was built with. Only when they agree can the device be checked.
-    if args.qonnx:
-        from lib.qonnx_int import QonnxInt
-        qref = QonnxInt(os.path.abspath(os.path.join(ROOT, args.qonnx)) if not os.path.isabs(args.qonnx)
-                        else args.qonnx)
-        int_forward = lambda f: qref.forward(f)
-        golden = open(os.path.join(AE_COMMON, "golden.h")).read()
-        graw = c_array_nd(golden, "ae_golden_raw").reshape(-1, WINDOW, 3)
-        gf = np.stack([fixed_features(w) for w in graw]).astype(np.int64)
-        want = c_array(open(os.path.join(AE_COMMON, "golden_rm_q.h")).read(), "rm_q_golden_score")
-        if not np.array_equal(np.abs(trunc16(qref.forward(gf)) - gf).sum(1), want):
-            raise SystemExit("QONNX reference does not reproduce golden_rm_q.h")
-        print("QONNX integer network reproduces the golden windows of RMs F and Q")
-        check = 2       # nn_rm_reference() of RMs F and Q (nn_rm_table.h)
-    else:
-        _, _, _, L, scales, _, _, _ = ref.build(args.model)
-        int_forward = lambda f: ref.int_forward(f, L, scales)[0]
-        try:
-            check_against_header(L, ref.in_scale_recip(scales), os.path.join(AE_COMMON, "weights_i12.h"))
-            check = 1
-        except SystemExit as e:
-            check = 0
-            print("WARNING: %s is not RM A's network (%s): the device's scores will not be checked"
-                  % (args.model, e))
-    if check and not args.qonnx:
-        golden = open(os.path.join(AE_COMMON, "golden.h")).read()
-        graw = c_array_nd(golden, "ae_golden_raw").reshape(-1, WINDOW, 3)
-        gf = np.stack([fixed_features(w) for w in graw]).astype(np.int64)
-        gr, _ = ref.int_forward(gf, L, scales)
-        if not np.array_equal(np.abs(trunc16(gr) - gf).sum(1), c_array(golden, "ae_golden_score")):
-            raise SystemExit("integer reference does not reproduce golden.h")
-        print("integer network equals weights_i12.h and reproduces the golden windows")
+    # The integer network, as on the device: the QONNX model of RMs F and Q
+    from lib.qonnx_int import QonnxInt
+    qref = QonnxInt(os.path.abspath(os.path.join(ROOT, args.qonnx)) if not os.path.isabs(args.qonnx)
+                    else args.qonnx)
+    int_forward = lambda f: qref.forward(f)
+    golden = open(os.path.join(AE_COMMON, "golden.h")).read()
+    graw = c_array_nd(golden, "ae_golden_raw").reshape(-1, WINDOW, 3)
+    gf = np.stack([fixed_features(w) for w in graw]).astype(np.int64)
+    want = c_array(open(os.path.join(AE_COMMON, "golden_rm_q.h")).read(), "rm_q_golden_score")
+    if not np.array_equal(np.abs(trunc16(qref.forward(gf)) - gf).sum(1), want):
+        raise SystemExit("QONNX reference does not reproduce golden_rm_q.h")
+    print("QONNX integer network reproduces the golden windows of RMs F and Q")
+    check = 2       # nn_rm_reference() of RMs F and Q (nn_rm_table.h)
 
     model = load_model(DAEParam(21), args.model)
 
     st = os.stat(args.model)
-    model_id = "%s %d %d %s" % (os.path.abspath(args.model), st.st_size, st.st_mtime_ns, args.qonnx or "")
+    model_id = "%s %d %d %s" % (os.path.abspath(args.model), st.st_size, st.st_mtime_ns, args.qonnx)
     cache = os.path.join(out, "reference.npz")
     if os.path.exists(cache) and int(np.load(cache)["hop"]) == args.hop \
             and str(np.load(cache)["model"]) == model_id:
@@ -183,9 +157,7 @@ def export(args):
 
     # Both reports, in main.py's format
     lines = ["# float, as main.py (reference)"]
-    ilines = ["# integer, %s" % (("as the device must print it (RMs F, Q: %s)" % args.qonnx) if args.qonnx else
-                                  "as the device must print it (RM A)" if check else
-                                  "of this model (not RM A's: the device will differ)")]
+    ilines = ["# integer, as the device must print it (RMs F, Q: %s)" % args.qonnx]
     i = 0
     for s, name, npz in SETS:
         lines.append("Test %s" % name)
@@ -239,7 +211,7 @@ def compare(args):
     res = [l for l in text if "RESULT:" in l]
     print("\ndevice lines equal to the integer reference: %d of %d" % (exact, len(SETS) * RIDES))
     if res and "DONE" in res[-1]:
-        print("(the host model is not RM A's network, so the device is not expected to match)")
+        print("(the RM is not F or Q, so the device is not expected to match)")
     print(res[-1].strip() if res else "no RESULT line")
     return 0 if exact == len(SETS) * RIDES and res and "PASS" in res[-1] else 1
 
@@ -253,8 +225,9 @@ def main():
     e.add_argument("--out", required=True)
     e.add_argument("--model", default="models/daeparam_fhi.pt",
                    help="float state dict, relative to --ref (or absolute)")
-    e.add_argument("--qonnx", help="Brevitas QONNX model of RMs F and Q (step 18), relative to "
-                   "the repository (or absolute): the integer reference instead of RM A's")
+    e.add_argument("--qonnx", default="sw/host/models/qonnx/daeparam_fhi_w8a8.qonnx",
+                   help="Brevitas QONNX model of RMs F and Q (step 18), relative to the repository "
+                   "(or absolute): the integer reference")
     c = sub.add_parser("compare")
     c.add_argument("--out", required=True)
     c.add_argument("--log", required=True)

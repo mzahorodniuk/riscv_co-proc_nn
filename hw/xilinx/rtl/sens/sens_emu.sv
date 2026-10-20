@@ -1,12 +1,11 @@
-// Description: Sensor emulator (steps 17 and 19): an SPI slave that answers
-//              like the "sensor contract" (LSM6DSO register layout), fed with
-//              samples by the CPU or the host instead of an accelerometer.
-//              Read by the sensor DMA (sdma_top) or by the core through the
-//              AXI Quad SPI (sens_emu_regs).
+// Description: Sensor emulator: an SPI slave that answers like the "sensor
+//              contract" (LSM6DSO register layout), fed with samples by the CPU
+//              or the host instead of an accelerometer. The core reads it
+//              through the AXI Quad SPI; registers in sens_emu_regs.
 //
 //              SPI mode 0, MSB first; SCLK, MOSI and CS_n are oversampled
 //              (2-FF synchronisers), so SCLK must stay well below clk / 4
-//              (2.5 MHz at 20 MHz is the contract). The first byte of a
+//              (the contract allows 2.5 MHz at 20 MHz; the Quad SPI runs 1.25 MHz). The first byte of a
 //              transfer is the command, [7] read and [6:0] the register;
 //              each further byte reads the next register (auto-increment):
 //                0x0F WHO_AM_I  0x6C
@@ -33,7 +32,7 @@ module sens_emu #(
     input  logic        clk,
     input  logic        rst_n,
 
-    // Control (from sdma_top's registers)
+    // Control (from sens_emu_regs)
     input  logic        active_i,     // DRDY generation on
     input  logic [31:0] period_i,     // cycles between samples (>= 2)
     input  logic        push_xy_i,    // stage {y, x}
