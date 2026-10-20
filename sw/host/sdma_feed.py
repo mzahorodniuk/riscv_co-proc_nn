@@ -197,12 +197,14 @@ def main():
                   % (seq, len(want), "FHI" if key[0] == 0 else "FHI-BREAK", key[1], len(q),
                      time.time() - t0, low), file=sys.stderr)
         b.put("cmd", CMD_END)
-        code = None
-        for _ in range(300):
+        # the report is printed at 9600 baud: wait for _exit_code up to 15 s
+        code, t_end = None, time.time() + 15
+        while time.time() < t_end:
             u.poll()
             code = m.peek(syms["_exit_code"])
             if code != 0xffffffff:
                 break
+            time.sleep(0.05)
         for _ in range(10):
             u.poll()
         print("[FEED] exit %s after %.0f s" % (code, time.time() - t_start), file=sys.stderr)

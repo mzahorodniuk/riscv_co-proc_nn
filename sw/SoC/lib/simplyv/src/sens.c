@@ -11,22 +11,26 @@ void sens_init(void)
 {
     SENS_SPI[SENS_SPI_SRR] = 0xAu;
     SENS_SPI[SENS_SPI_SSR] = 0xFFFFFFFFu;
-    SENS_SPI[SENS_SPI_CR]  = SENS_CR_RUN | SENS_CR_INHIBIT | SENS_CR_TXRST | SENS_CR_RXRST;
+    SENS_SPI[SENS_SPI_CR]  = SENS_CR_RUN | SENS_CR_TXRST | SENS_CR_RXRST;
 }
+
+// Every register access crosses into PBUS (about 100 core cycles), so the
+// transfers below use as few as they can: the master is never inhibited (each
+// byte written to DTR goes out as soon as the shifter is free; slave select
+// is manual, so CS stays low if the core falls behind), and the RX FIFO is
+// read once all bytes are in (RXOCC = count - 1).
 
 void sens_xfer(const uint8_t *tx, uint8_t *rx, uint32_t n)
 {
     SENS_SPI[SENS_SPI_SSR] = ~1u;                     // CS low
     for (uint32_t k = 0; k < n; k++)
         SENS_SPI[SENS_SPI_DTR] = tx[k];
-    SENS_SPI[SENS_SPI_CR] = SENS_CR_RUN;              // go
+    while (SENS_SPI[SENS_SPI_RXOCC] != n - 1u || (SENS_SPI[SENS_SPI_SR] & SENS_SR_RX_EMPTY))
+        ;
     for (uint32_t k = 0; k < n; k++) {
-        while (SENS_SPI[SENS_SPI_SR] & SENS_SR_RX_EMPTY)
-            ;
         uint32_t b = SENS_SPI[SENS_SPI_DRR];
         if (rx) rx[k] = (uint8_t)b;
     }
-    SENS_SPI[SENS_SPI_CR]  = SENS_CR_RUN | SENS_CR_INHIBIT;
     SENS_SPI[SENS_SPI_SSR] = 0xFFFFFFFFu;             // CS high
 }
 
@@ -43,19 +47,17 @@ void sens_read_xyz(int16_t xyz[3])
     SENS_SPI[SENS_SPI_DTR] = SENS_READ_XYZ;
     for (int k = 0; k < 6; k++)
         SENS_SPI[SENS_SPI_DTR] = 0;
-    SENS_SPI[SENS_SPI_CR] = SENS_CR_RUN;
-    // 7 bytes back; the first is the command's slot
-    uint8_t b[7];
-    for (int k = 0; k < 7; k++) {
-        while (SENS_SPI[SENS_SPI_SR] & SENS_SR_RX_EMPTY)
-            ;
-        b[k] = (uint8_t)SENS_SPI[SENS_SPI_DRR];
-    }
-    SENS_SPI[SENS_SPI_CR]  = SENS_CR_RUN | SENS_CR_INHIBIT;
+    // all 7 bytes in (RXOCC 6 means 7 entries)
+    while (SENS_SPI[SENS_SPI_RXOCC] != 6u)
+        ;
+    (void)SENS_SPI[SENS_SPI_DRR];                     // the command's slot
+    uint32_t b[6];
+    for (int k = 0; k < 6; k++)
+        b[k] = SENS_SPI[SENS_SPI_DRR];
     SENS_SPI[SENS_SPI_SSR] = 0xFFFFFFFFu;
-    xyz[0] = (int16_t)(b[1] | (b[2] << 8));
-    xyz[1] = (int16_t)(b[3] | (b[4] << 8));
-    xyz[2] = (int16_t)(b[5] | (b[6] << 8));
+    xyz[0] = (int16_t)(b[0] | (b[1] << 8));
+    xyz[1] = (int16_t)(b[2] | (b[3] << 8));
+    xyz[2] = (int16_t)(b[4] | (b[5] << 8));
 }
 
 #endif // _peripheral_SPI_start

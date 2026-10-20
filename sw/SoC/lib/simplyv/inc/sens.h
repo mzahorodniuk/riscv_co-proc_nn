@@ -39,7 +39,7 @@
 #define SENS_CR_TXRST    0x020u
 #define SENS_CR_RXRST    0x040u
 #define SENS_CR_MANSS    0x080u       // slave select follows SSR
-#define SENS_CR_INHIBIT  0x100u       // master transactions held
+#define SENS_CR_INHIBIT  0x100u       // master transactions held (not used)
 #define SENS_CR_RUN      (SENS_CR_SPE | SENS_CR_MASTER | SENS_CR_MANSS)   // mode 0, MSB first
 
 // SPISR bits
@@ -54,7 +54,7 @@
 #define SENS_READ_XYZ     0xA8u       // read, from OUTX_L_A (0x28), auto-increment
 
 // Reset the Quad SPI and make it a mode-0 master with manual slave select,
-// held (inhibit) and deselected between transfers
+// deselected between transfers
 void sens_init(void);
 
 // One transfer of n <= 16 bytes: select, n bytes out of tx (rx gets what

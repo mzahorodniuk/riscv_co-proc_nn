@@ -1,0 +1,55 @@
+1792458203304 
+1792458203421 === AE fault test on streamed rides: the core reads the sensor (Quad SPI) + co-processor, APU (custom-0) ===
+1792458203478 RM_ID 0x4e4e0061  CRC 0xa57a46cb  caps 0x00080003  RM A
+1792458203565 sensor emulator: STATUS 53450100, WHO_AM_I 0x6c through the Quad SPI (1357 cycles)
+1792458203585 Test FHI
+1792458203661 hop 1, 416 Hz emulator (period 48077 cycles), ring 2048 samples, mirror
+1792458228179 1 Average window error: 0.573181
+1792458228214 Average window score: 63.565465
+1792458253001 2 Average window error: 0.546790
+1792458253035 Average window score: 64.650027
+1792458280340 3 Average window error: 0.607671
+1792458280375 Average window score: 62.201766
+1792458314606 4 Average window error: 0.570515
+1792458314640 Average window score: 63.673367
+1792458344222 5 Average window error: 0.543537
+1792458344256 Average window score: 64.786271
+1792458366293 6 Average window error: 0.617464
+1792458366327 Average window score: 61.825192
+1792458386452 7 Average window error: 0.631527
+1792458386487 Average window score: 61.292279
+1792458414794 8 Average window error: 0.672770
+1792458414829 Average window score: 59.781082
+1792458445323 9 Average window error: 0.587194
+1792458445357 Average window score: 63.004252
+1792458479049 10 Average window error: 0.564508
+1792458479083 Average window score: 63.917841
+1792458479110 Test FHI-BREAK
+1792458504893 1 Average window error: 0.891035
+1792458504942 Average window score: 52.881084
+1792458523090 2 Average window error: 1.124452
+1792458523125 Average window score: 47.070970
+1792458561756 3 Average window error: 0.954104
+1792458561790 Average window score: 51.174340
+1792458594784 4 Average window error: 1.147469
+1792458594816 Average window score: 46.566450
+1792458625773 5 Average window error: 1.195996
+1792458625807 Average window score: 45.537429
+1792458642468 6 Average window error: 1.275928
+1792458642502 Average window score: 43.938129
+1792458665776 7 Average window error: 1.228346
+1792458665810 Average window score: 44.876327
+1792458695229 8 Average window error: 1.080403
+1792458695263 Average window score: 48.067611
+1792458724338 9 Average window error: 1.177228
+1792458724372 Average window score: 45.929961
+1792458754555 10 Average window error: 1.290014
+1792458754589 Average window score: 43.667854
+1792458754641 
+1792458754695 20 rides, 224375 windows, 224375 scored, OVR 0, samples lost 0, error answers 0
+1792458754751 CPU cycles per sample: 2982 in the interrupt handler (max 2994)
+1792458754852 CPU cycles per window: 4203 in the interrupt handler (max 4305), 1035 of them the co-processor's ops
+1792458754958 CPU load while streaming: 8.69 % (955 of 10986 Mcycles in the handler)
+1792458755009 rides matching the integer reference: 20 of 20
+1792458755009 
+1792458755009 RESULT: PASS (bit-exact)

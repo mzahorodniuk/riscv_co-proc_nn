@@ -1,0 +1,102 @@
+[FEED] 20 rides, 227344 samples at 416 Hz (period 48077 cycles): 547 s; hop 104, check 1; log doc/figures/data/ae_stream_cpu_nexys_senscpu_hop104.log
+[NET] loaded sw/SoC/examples/ae_stream_cpu/bin/ae_stream_cpu.elf: 13344 bytes in 21 ms (verified)
+
+=== AE fault test on streamed rides: the core reads the sensor (Quad SPI) + co-processor, APU (custom-0) ===
+RM_ID 0x4e4e0061  CRC 0xa57a46cb  caps 0x00080003  RM A
+sensor emulator: STATUS 53450100, WHO_AM_I 0x6c through the Quad SPI (1357 cycles)
+Test FHI
+hop 104, 416 Hz emulator (period 48077 cycles), ring 2048 samples
+1 Average window error: 0.575961
+Average window score: 63.453330
+[FEED] ride 1/20 (FHI 1): 10088 samples in 24.3 s, FIFO low 173
+2 Average window error: 0.540334
+Average window score: 64.921004
+[FEED] ride 2/20 (FHI 2): 10192 samples in 24.6 s, FIFO low 174
+3 Average window error: 0.597203
+Average window score: 62.609449
+[FEED] ride 3/20 (FHI 3): 11336 samples in 27.3 s, FIFO low 173
+4 Average window error: 0.571702
+Average window score: 63.625281
+[FEED] ride 4/20 (FHI 4): 14144 samples in 34.1 s, FIFO low 173
+5 Average window error: 0.534130
+Average window score: 65.183519
+[FEED] ride 5/20 (FHI 5): 12272 samples in 29.6 s, FIFO low 173
+6 Average window error: 0.610844
+Average window score: 62.079254
+[FEED] ride 6/20 (FHI 6): 9048 samples in 21.8 s, FIFO low 172
+7 Average window error: 0.624254
+Average window score: 61.566709
+[FEED] ride 7/20 (FHI 7): 8320 samples in 20.1 s, FIFO low 173
+8 Average window error: 0.676400
+Average window score: 59.651623
+[FEED] ride 8/20 (FHI 8): 11752 samples in 28.3 s, FIFO low 173
+9 Average window error: 0.594838
+[FEED] ride 9/20 (FHI 9): 12584 samples in 30.3 s, FIFO low 173
+Average window score: 62.702295
+10 Average window error: 0.570644
+Average window score: 63.668158
+[FEED] ride 10/20 (FHI 10): 13936 samples in 33.6 s, FIFO low 173
+Test FHI-BREAK
+1 Average window error: 0.894661
+Average window score: 52.779902
+[FEED] ride 11/20 (FHI-BREAK 1): 10608 samples in 25.6 s, FIFO low 172
+2 Average window error: 1.134926
+Average window score: 46.840023
+[FEED] ride 12/20 (FHI-BREAK 2): 7488 samples in 18.1 s, FIFO low 172
+3 Average window error: 0.957184
+Average window score: 51.093815
+[FEED] ride 13/20 (FHI-BREAK 3): 16016 samples in 38.6 s, FIFO low 172
+4 Average window error: 1.140092
+Average window score: 46.726971
+[FEED] ride 14/20 (FHI-BREAK 4): 13624 samples in 32.8 s, FIFO low 173
+5 Average window error: 1.204013
+Average window score: 45.371783
+[FEED] ride 15/20 (FHI-BREAK 5): 12792 samples in 30.8 s, FIFO low 172
+6 Average window error: 1.314373
+Average window score: 43.208241
+[FEED] ride 16/20 (FHI-BREAK 6): 6864 samples in 16.6 s, FIFO low 171
+7 Average window error: 1.184723
+Average window score: 45.772402
+[FEED] ride 17/20 (FHI-BREAK 7): 9568 samples in 23.1 s, FIFO low 175
+8 Average window error: 1.051346
+Average window score: 48.748484
+[FEED] ride 18/20 (FHI-BREAK 8): 12168 samples in 29.3 s, FIFO low 171
+9 Average window error: 1.195163
+Average window score: 45.554696
+[FEED] ride 19/20 (FHI-BREAK 9): 12064 samples in 29.1 s, FIFO low 173
+10 Average window error: 1.281376
+Average window score: 43.833192
+[FEED] ride 20/20 (FHI-BREAK 10): 12480 samples in 30.1 s, FIFO low 173
+
+20 rides, 2166 windows, 2166 scored, OVR 0, samples lost 0, error answers 0
+CPU cycles per sample: 2932 in the interrupt handler (max 2942)
+CPU cycles per window: 4141 in the interrupt handler (max 4226), 1023 of them the co-processor's ops
+CPU load while streaming: 6.12 % (669 of 10930 Mcycles in the handler)
+rides matching the integer reference: 20 of 20
+
+RESULT: PASS (bit-exact)
+[FEED] exit 0 after 551 s
+set        ride      device    integer    main.py   dev-py  score device / main.py
+FHI           1    0.575961   0.575961   0.576006   -0.01%  63.453330 / 63.451551
+FHI           2    0.540334   0.540334   0.540259   +0.01%  64.921004 / 64.924163
+FHI           3    0.597203   0.597203   0.596736   +0.08%  62.609449 / 62.627744
+FHI           4    0.571702   0.571702   0.571491   +0.04%  63.625281 / 63.633855
+FHI           5    0.534130   0.534130   0.534083   +0.01%  65.183519 / 65.185526
+FHI           6    0.610844   0.610844   0.610698   +0.02%  62.079254 / 62.084874
+FHI           7    0.624254   0.624254   0.624411   -0.03%  61.566709 / 61.560766
+FHI           8    0.676400   0.676400   0.676526   -0.02%  59.651623 / 59.647139
+FHI           9    0.594838   0.594838   0.594789   +0.01%  62.702295 / 62.704213
+FHI          10    0.570644   0.570644   0.570574   +0.01%  63.668158 / 63.670996
+FHI-BREAK     1    0.894661   0.894661   0.894627   +0.00%  52.779902 / 52.780847
+FHI-BREAK     2    1.134926   1.134926   1.134863   +0.01%  46.840023 / 46.841408
+FHI-BREAK     3    0.957184   0.957184   0.957254   -0.01%  51.093815 / 51.091988
+FHI-BREAK     4    1.140092   1.140092   1.140398   -0.03%  46.726971 / 46.720284
+FHI-BREAK     5    1.204013   1.204013   1.204210   -0.02%  45.371783 / 45.367734
+FHI-BREAK     6    1.314373   1.314373   1.314816   -0.03%  43.208241 / 43.199973
+FHI-BREAK     7    1.184723   1.184723   1.184983   -0.02%  45.772402 / 45.766945
+FHI-BREAK     8    1.051346   1.051346   1.051850   -0.05%  48.748484 / 48.736509
+FHI-BREAK     9    1.195163   1.195163   1.195006   +0.01%  45.554696 / 45.557960
+FHI-BREAK    10    1.281376   1.281376   1.281621   -0.02%  43.833192 / 43.828494
+
+device lines equal to the integer reference: 20 of 20
+RESULT: PASS (bit-exact)
