@@ -485,7 +485,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <div class="step"><h4>Read</h4><p><code>sens_read_xyz()</code>: CS low, <code>0xA8</code> + 6 bytes through the Quad SPI, CS high; DRDY clears.</p><span class="op c">PBUS 0x20800</span></div>
     <div class="step"><h4>Store</h4><p><code>sens_ring_put()</code>: 3 × int16 into the ring at 6·idx, and the mirror ring for odd hops.</p><span class="op c">store → 0x50000 / 0x53000</span></div>
     <div class="step"><h4>Every hop</h4><p><code>nn_ring_window()</code>: the window ending here, in one or two pieces if it wraps.</p><span class="op">FCLR · FWIN ×1-2</span></div>
-    <div class="step"><h4>Score</h4><p>Features + network in the RP, score back; summed per ride.</p><span class="op">FFIN 1 · WAIT</span></div>
+    <div class="step"><h4>Score</h4><p>Features + network in the RP, score back; reported once a second.</p><span class="op">FFIN 1 · WAIT</span></div>
   </div>
 </section>
 
@@ -500,6 +500,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <ul>
             <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz, reset sync (soc_resetn_i: every domain but 50 MHz), xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
             <li class="leaf"><span class="node">xlnx_vio</span> <span class="tag stat">host</span> <span class="desc">probe0 vio_resetn (core + co-proc), probe1 nn_decouple; each combined with the controller's</span></li>
+            <li class="leaf"><span class="node">sensor wiring</span> <span class="tag stat">static</span> <span class="desc"><code>SENS_JB</code>: the Quad SPI (in peripheral_bus) straight to Pmod JB; DRDY (JB7) through a 2-FF synchroniser into the PLIC clock, PLIC line 7</span></li>
             <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">5 masters → 7 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
             <li><details open><summary><span class="node">mgmt_top</span> <span class="tag stat">static · 50 MHz</span> <span class="desc">management controller, <code>MGMT_ETH</code> (on for the Nexys)</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_top.sv">rtl/mgmt/mgmt_top.sv</a></span></summary>
               <ul>
@@ -606,7 +607,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <p class="desc" style="margin:10px 0 0">Requests <code>{op, arg, len}</code> + payload, answers <code>{status, value, len}</code> + data, all u32 little endian. TCP 5001 is the SoC UART both ways; the last 4 KB are kept for the next client.</p>
       </div>
       <div class="card">
-        <h3>Measured (build_nexys_mgmt)</h3>
+        <h3>Measured in step 16 (build_nexys_mgmt, the RMs of that time)</h3>
         <table>
           <tr><th>What</th><th>Value</th></tr>
           <tr><td>SPI to the W5500</td><td>12.5 MHz (window 3 sample points; 25 MHz fails on the jumper wires), chosen at every start</td></tr>
@@ -649,21 +650,22 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
   <div class="lanes">
     <div class="lane"><div class="lane-h">Networks → RMs</div>
       <div class="flow">
-        <div class="fbox"><b>Train</b><span>nn_train_arch.py · nn_arch.py</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>.pt model</b><span>daeparam_fhi.pt · daearch_c.pt …</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Float model</b><span>models/daeparam_fhi_2026-10-16.pt</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Brevitas QAT</b><span>~/maintenance_prediction scripts/export_qonnx.py</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>QONNX</b><span>models/qonnx/daeparam_fhi_w8a8.qonnx</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>HLS RM</b><span>nn_hls_export.py (hls4ml, QONNX) + hls/nn_top.cpp → rm_q/hls/*.v</span></div>
         <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → nn_finn_export.py → rm_f/finn</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Features</div>
       <div class="flow">
         <div class="fbox"><b>C++ kernel</b><span>hls/feat/feat_top.cpp · feat_top_tb.cpp</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Vitis HLS</b><span>nn_hls_export.py --feat · csim vs fvectors_a.txt · WIN II = 1</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Vitis HLS</b><span>nn_hls_export.py --feat · csim vs fvectors_q.txt · WIN II = 1</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>feature unit</b><span>coproc/feat_hls/feat_top*.v + nn_feat_hls.sv</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Goldens</div>
       <div class="flow">
-        <div class="fbox"><b>Same export scripts</b><span>bit-exact integer model</span></div><span class="arrow">→</span>
-        <div class="fbox core"><b>SW tables</b><span>ae_common/golden_rm_x.h · nn_rm_table.h</span></div>
+        <div class="fbox"><b>Integer reference</b><span>lib/qonnx_int.py (QONNX), in the export scripts</span></div><span class="arrow">→</span>
+        <div class="fbox core"><b>SW tables</b><span>ae_common/golden_rm_{q,f}.h · nn_rm_table.h</span></div>
         <div class="fbox"><b>Sim vectors</b><span>hw/sim/coproc_rm/vectors_x.txt</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">SoC config</div>
@@ -682,14 +684,14 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       </div></div>
     <div class="lane"><div class="lane-h">Verify</div>
       <div class="flow">
-        <div class="fbox"><b>One RM vs vectors</b><span>hw/sim/coproc_rm · make NN_RM=a|b|c|h</span></div>
-        <div class="fbox"><b>HLS C-sim</b><span>hls/nn_top_tb.cpp</span></div>
+        <div class="fbox"><b>One RM vs vectors</b><span>hw/sim/coproc_rm · make NN_RM=q|f</span></div>
+        <div class="fbox"><b>HLS C-sim</b><span>hls/nn_top_tb.cpp · hls/feat/feat_top_tb.cpp</span></div>
         <div class="fbox"><b>Controller + firmware</b><span>hw/sim/mgmt · W5500 model · SPI=</span></div>
         <div class="fbox"><b>Cores + RM</b><span>hw/sim/coproc_soc · CORE= · STALL=</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Bitstreams</div>
       <div class="flow">
-        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="q f h" · NN_PBLOCK=wide (defaults) · MGMT_ETH on (Nexys) · CORE_SELECTOR</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="q f" · NN_PBLOCK=wide (defaults) · MGMT_ETH on (Nexys) · CORE_SELECTOR</span></div><span class="arrow">→</span>
         <div class="fbox"><b>build_bitstream.tcl</b><span>→ dfx_setup.tcl</span></div><span class="arrow">→</span>
         <div class="fbox mem"><b>impl_1</b><span>static + first RM: full .bit + partial</span></div>
         <div class="fbox rp"><b>impl_&lt;rm&gt;, impl_grey</b><span>reuse static routing: partial .bit each</span></div>
@@ -811,7 +813,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
               <li class="leaf"><span class="node">hls/</span> <span class="desc">nn_top.cpp/.h, nn_top_tb.cpp, nn_top.tcl, ooc_area.tcl (RM core or feature unit) · feat/ (feature kernel, step 15 stage 2)</span></li>
               <li class="leaf"><span class="node">finn/</span> <span class="tag stat">step 18</span> <span class="desc">FINN build of RM F (run.sh, Docker)</span></li>
               <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">bring-up design (build.tcl, pin probe), write_mmi.tcl, fw_update.sh</span></li>
-              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), <b>senscpu</b> (19, the current default), sdma1 (SDMA=1); all of them built before the step 20 clean-up</span></li>
+              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), senscpu (19), sdma1 (SDMA=1); all of them built before the step 20 clean-up, none matches the current sources</span></li>
               <li class="leaf"><span class="node">ips/</span> <span class="desc">IP configs: common/ (crossbars, BRAM, VIO …), embedded/ (clk_wiz, uartlite, jtag_axi, nnmem, axi_quad_spi)</span></li>
               <li class="leaf"><span class="node">synth/tcl/</span> <span class="desc">build_bitstream.tcl, dfx_setup.tcl, add_xilinx_sources.tcl, add_ila.tcl</span></li>
               <li class="leaf"><span class="node">synth/constraints/</span> <span class="desc">board XDCs + nn_rp_pblock_*.xdc floorplans</span></li>
@@ -831,7 +833,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">management firmware: W5500 driver, TCP servers (PicoRV32)</span></li>
           <li><details open><summary><span class="node">host/</span> <span class="desc">runs on the PC</span></summary>
             <ul>
-              <li class="leaf"><span class="node">nn_arch.py, nn_train_arch.py, nn_eval_models.py</span> <span class="desc">networks</span></li>
+              <li class="leaf"><span class="node">nn_arch.py, nn_train_arch.py, nn_eval_models.py</span> <span class="desc">model research (float shapes, evaluation)</span></li>
               <li class="leaf"><span class="node">nn_hls_export.py, nn_finn_export.py</span> <span class="desc">networks → RMs + goldens (nn_rm_export.py: their shared helpers); nn_hls_export.py --feat: the feature kernel</span></li>
               <li class="leaf"><span class="node">board.sh, campaign_perf.sh, uart_log.py</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
               <li class="leaf"><span class="node">netboard.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
