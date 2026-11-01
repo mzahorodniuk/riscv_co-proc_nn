@@ -22,7 +22,7 @@ AR          = $(RV_PREFIX)ar
 # Core-specific software (step 18). CORE=picorv32: the PicoRV32 IP has no
 # compressed instructions and traps on every CSR but the cycle counter
 # (config/README.md), so build without C and with NO_ZICSR: startup.s skips its
-# CSR writes, and ae_kernel.h / coproc_loop read the cycle counter with rdcycle.
+# CSR writes, and ae_kernel.h reads the cycle counter with rdcycle.
 # Rebuild the libraries (make -C sw/SoC lib CORE=...) when switching.
 CORE ?=
 ifeq ($(CORE), picorv32)

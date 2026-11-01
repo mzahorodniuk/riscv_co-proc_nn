@@ -162,7 +162,7 @@ the worktree `~/riscv_co-processor_nexys` (step 15 plus `main` merged; remote `n
 - **Input requantization.** Features by `AE_IN_SCALE_RECIP_Q30`, same rounding, clamp
   ±2047.
 - **Score.** `Σ|recon - feat|`.
-- **Exporter.** `~/maintenance_prediction/scripts/export_weights_c.py`: `build()`,
+- **Exporter.** `~/maintenance_prediction/scripts/common.py`: `build()`,
   `int_forward()`. The same-shape models are in `models/quantized/daeparam_*.pt`.
 - **Stage 1 references (cycles/window).**
 
@@ -302,9 +302,9 @@ It changes:
 
 ### Step 3 — Exporter, RM RTL, unit testbench
 
-**Exporter.** `sw/host/nn_rm_export.py`, run with `~/maintenance_prediction/.venv`. It
+**Exporter.** `sw/host/rm_common.py`, run with `~/maintenance_prediction/.venv`. It
 reuses `build()`/`int_forward()`, plus the `c_array`/`check_against_header` helpers
-from Stage 1's `sw/host/ae_ride_export.py`.
+from Stage 1's `sw/host/ae_ride.py` (~/simplyv_ddr_nexys).
 - **Writes:**
   - `hw/xilinx/rtl/coproc/rm_<x>/nn_weights_pkg.sv` (localparam arrays, input reciprocal,
     RM_ID, CRC);
@@ -422,7 +422,7 @@ MicroBlaze-V, CVA6) reaches the co-processor over the bus instead.
 
 Shows that the RP holds networks of different shapes, not only different weights.
 
-- **Model.** `sw/host/nn_train_arch.py` trains `nn_arch.DAEArch(21-24-12-3-12-24-21)`:
+- **Model.** `sw/host/nn_train_arch.py` trains `rm_arch.DAEArch(21-24-12-3-12-24-21)`:
   6 layers, a 3-wide latent. Same data and recipe as the reference's DAEParam. The
   exporter quantizes it with the reference's rules (int12 per-row weights, Q30
   multipliers, calibrated activation scales).
@@ -470,7 +470,7 @@ from NNMEM (FWIN), no per-sample op. FFIN may chain into the inference.
     int16 like C.
   - Bit-exact with `extract_features()` and `lib/fixed_features.py` (all values
     < 2^47).
-- **Vectors.** `nn_rm_export.py` also writes `fvectors_<x>.txt`: raw window, 21
+- **Vectors.** `rm_common.py` also writes `fvectors_<x>.txt`: raw window, 21
   features, score. All 2,166 dataset windows plus edge windows (full-range random,
   −32768 samples, constant axes, ±1 correlation).
 - **Software.** `ae_feat` / `ae_feat_axi` (golden windows in NNMEM, checked against
@@ -491,7 +491,7 @@ A larger Pblock is acceptable (owner).
 
 - **Tools.** hls4ml 1.3.0 in its own venv `~/.venvs/hls4ml` (Python 3.12, torch 2.14.0
   CPU, numpy, scipy, tqdm, matplotlib); Vitis HLS 2024.2 (`vitis_hls`).
-- **Generator** `sw/host/nn_hls_export.py` (reuses the writers of `nn_rm_export.py`):
+- **Generator** `sw/host/rm_hls.py` (reuses the writers of `rm_common.py`):
   - types: input and output `ap_fixed<16,2>` (= the Q2.14 codes, no input scaling),
     16-bit weights (`AP_RND_CONV`) and activations, integer bits from the dataset;
     accumulators from a no-overflow bound + 6 guard bits;
@@ -517,7 +517,7 @@ A larger Pblock is acceptable (owner).
   roots, a 15-step restoring division for the correlations) and writes each one as soon
   as it has it, `{index, value}` on a second `ap_fifo`. `feat_top_tb.cpp` checks every
   window of `fvectors_a.txt` as one WIN of 208 and as two of 104.
-  `nn_hls_export.py --feat` runs Vitis HLS and copies the Verilog to
+  `rm_hls.py --feat` runs Vitis HLS and copies the Verilog to
   `coproc/feat_hls/`, next to the thin wrapper `nn_feat_hls.sv`: module `nn_feat` with
   `nn_feat.sv`'s ports (so neither `nn_rp.sv` changes), an 8-deep skid FIFO in front of
   the stream, a pending FCLR folded into the next WIN, the feature stream registered onto
@@ -545,7 +545,7 @@ comes over USB-JTAG (later QSPI flash); everything after that goes over Ethernet
   SoC reset and RP decouple (ORed with the VIO, so the USB flow keeps working).
 - **Ports.** TCP 5001: the UART, both ways. TCP 5000: framed commands (memory read/write,
   core hold/release, SoC reset, decouple, ICAP load).
-- **Host.** `sw/host/netboard.py`: `uart`, `run <example>`, `peek`/`poke`, `swap <rm>`,
+- **Host.** `sw/host/board_net.py`: `uart`, `run <example>`, `peek`/`poke`, `swap <rm>`,
   `swap_sequence`.
 - **Order.** Standalone bring-up design (ping, SPI rate sweep) → controller in simulation
   → standalone controller on the board → full DFX build with the controller.
@@ -617,8 +617,8 @@ here and logged in §6.
   tensor is a plain fixed-point number for both tools; activations round with FLOOR,
   which QONNX, hls4ml (`AP_TRN`) and FINN agree on (ROUND ties would differ).
   Q2.14 in and out (16 bit, constant scale 2^-14), int8 per-tensor weights, int32
-  biases, uint8 after ReLU, int8 latent. `scripts/export_qonnx.py`: calibration, QAT
-  (as `export_tvm.py`: FHI healthy rides 1-7, 30 epochs, lr 1e-4, seed 0,
+  biases, uint8 after ReLU, int8 latent. `scripts/fpga_qonnx.py`: calibration, QAT
+  (as `cpu_tvm.py`: FHI healthy rides 1-7, 30 epochs, lr 1e-4, seed 0,
   deterministic), QONNX export and cleanup, checks, golden. `lib/qonnx_int.py`: the
   integer forward pass of the QONNX file (onnx + numpy), checked against QONNX's own
   execution in float64; every generator's golden comes from it.
@@ -626,7 +626,7 @@ here and logged in §6.
   model, sha256 `d3690fdd…`), `sw/host/models/qonnx/` (`daeparam_fhi_w8a8.qonnx`,
   `qat_state.pt`, `golden_w8a8.npz`). The generators read these committed files, so a
   re-run of the QAT cannot shift a golden.
-- **RM Q.** hls4ml 1.3.0 from the QONNX file (`nn_hls_export.py --qonnx`), the same
+- **RM Q.** hls4ml 1.3.0 from the QONNX file (`rm_hls.py --qonnx`), the same
   `nn_top.cpp` (score) and `nn_hls/nn_rp.sv` as RM H.
 - **RM F.** FINN v0.10.1 (Docker, Vivado/Vitis HLS 2022.2; `~/finn`), build in
   `hw/xilinx/finn/`; FINN's thresholds are moved by half a step for FLOOR. The stitched
@@ -758,7 +758,7 @@ over Ethernet, with no OpenOCD or hw_server running. There is no authentication:
 link is point to point.
 
 ```bash
-N="python3 sw/host/netboard.py"
+N="python3 sw/host/board_net.py"
 $N info                                   # controller up? SPI setting, CTRL, STATUS
 $N run sw/SoC/examples/ae_feat/bin/ae_feat.elf --out ae_feat.log
                                           # hold the core, load, verify, release, follow
@@ -780,16 +780,16 @@ $N speed 4                                # TCP into the controller, MB/s
 DFX=1 make xilinx                                    # = NN_RMS="q f" NN_PBLOCK=wide
 
 # The feature unit (Vitis HLS kernel, step 15 stage 2)
-python3 sw/host/nn_hls_export.py --feat           # csim against fvectors_q.txt, Verilog to coproc/feat_hls
+python3 sw/host/rm_hls.py --feat           # csim against fvectors_q.txt, Verilog to coproc/feat_hls
 make -C hw/sim/coproc_rm NN_RM=q                  # q or f
 
 # The sensor (step 19): the core reads it on Pmod JB through the Quad SPI
 make -C sw/SoC/examples/ae_sensor [DFLAG="-O2 -g -DHOP=1 -DDURATION_S=60"]
 
 # Step 18: RMs F (FINN) and Q (hls4ml) from the Brevitas QONNX model
-~/tvm-env/bin/python -m scripts.export_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
-~/.venvs/hls4ml/bin/python sw/host/nn_hls_export.py --synth             # RM Q (QONNX, default)
-hw/xilinx/finn/run.sh && ~/maintenance_prediction/.venv/bin/python sw/host/nn_finn_export.py --rm f
+~/tvm-env/bin/python -m scripts.fpga_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
+~/.venvs/hls4ml/bin/python sw/host/rm_hls.py --synth             # RM Q (QONNX, default)
+hw/xilinx/finn/run.sh && ~/maintenance_prediction/.venv/bin/python sw/host/rm_finn.py --rm f
 make -C hw/sim/coproc_rm NN_RM=f; make -C hw/sim/coproc_soc all-cores  # sim, 3 cores
 CORE_SELECTOR=CORE_IBEX DFX=1 NN_RMS="f q" NN_PBLOCK=wide make xilinx  # other cores
 make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
@@ -847,7 +847,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     `ae_sensor`: WHO_AM_I, then on every DRDY read the sample and store it into the ring,
     every `HOP` samples score the window, one line per second, `DURATION_S` seconds.
     Not run: it needs a sensor on Pmod JB.
-  - **RM H:** `rm_h/`, `golden_rm_h.h`, its vectors; `nn_hls_export.py` keeps only the
+  - **RM H:** `rm_h/`, `golden_rm_h.h`, its vectors; `rm_hls.py` keeps only the
     QONNX path (RM Q by default; the float-model path, hls4ml's post-training
     quantisation, is gone). Defaults now `NN_RMS="q f"`; `coproc_soc all-cores` runs Q
     and F.
@@ -870,7 +870,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
   - **Software:** `sdma.h`/`sdma.c`, examples `ae_stream` (DMA) and `coproc_echo`,
     `golden_rm_{a,b,c}.h`, RM A's int12 checks in `ae_coproc`/`ae_feat` and in the ride
     reference (`ae_ride_coproc.py` now always uses the QONNX model, check 2);
-    `nn_rm_export.py` is a helper library only (its CLI and package writer for the
+    `rm_common.py` is a helper library only (its CLI and package writer for the
     hand-written RMs are gone); host campaigns of A/B/C (`stage2_eval.sh`,
     `stage2_feat_eval.sh`, `campaign_coproc.sh`); `sdma_feed.py` is `sens_feed.py`
     (default ELF `ae_stream_cpu`). The CPU baseline (`ae_opt`, `ae_kernel.h`,
@@ -954,23 +954,23 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     Ethernet, `coproc_loop_feat`: **bad = 0** over 1,757,811 windows; 5 error answers, each
     in the second of a recouple (as in 18g). The first load after programming hit an MBUS
     error; one `socreset` fixed it (as with Ibex in 18h).
-  - The `netboard.py run` of the loop held the controller's command port, so the first
+  - The `board_net.py run` of the loop held the controller's command port, so the first
     swap sequence was refused; the loop now goes `load` + `uart` (port 5001).
   - `FEAT` defaults to `hls` since; `FEAT=rtl` keeps `nn_feat.sv`.
 
 - 2026-10-19 — **Step 18 performance campaign** (`doc/figures/data/perf_qonnx/`,
-  `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/nn_qonnx_c.py` writes the
+  `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/cpu_qonnx.py` writes the
   QONNX network as C (`ae_common/qonnx_w8a8.h`; its arithmetic checked against
   `lib/qonnx_int.py` on 6,262 vectors) and example `ae_qonnx` runs it with
   `extract_features()` on the core alone, bit-exact against RM Q's table (CV32E40P: 57,803
   inference / 161,225 window cycles). `sw/host/campaign_perf.sh` programs a core's build
   and runs `ae_qonnx`, then per RM `ae_coproc[_axi]`, `ae_feat[_axi]`, `coproc_bench[_axi]`,
-  N = 10 each, over Ethernet (XSDB for MicroBlaze-V); `perf_report.py` makes the table and
+  N = 10 each, over Ethernet (XSDB for MicroBlaze-V); `campaign_perf_report.py` makes the table and
   `doc/figures/perf_qonnx_speedup.png`. 460 of 460 runs PASS. Window speed-up F / Q:
   CV32E40P 184x / 194x (APU), Ibex 180x / 190x, PicoRV32 268x / 281x, MicroBlaze-V 221x /
   232x; every core keeps hop 1 at 416 Hz (CPU alone: hop 4-7).
   - The first MicroBlaze-V pass failed every co-processor run (RP decoupled): `socreset`
-    leaves the core held, which `netboard.py run` releases but XSDB does not. The
+    leaves the core held, which `board_net.py run` releases but XSDB does not. The
     campaign now releases it for MicroBlaze-V; re-run, all PASS.
 
 - 2026-10-19 — **Step 18h done: RMs F and Q with Ibex, PicoRV32 and MicroBlaze-V on
@@ -994,7 +994,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     The `custom_ibex` IP only rebuilds when `hw/xilinx/ips/custom_ibex.xci` is removed
     (it depends on the wrapper and `config.tcl`, not on the RTL).
   - **Ibex: first hold after programming** wedged MBUS (every management access an
-    error); one `netboard.py socreset` recovered it, and every later run worked. Not
+    error); one `board_net.py socreset` recovered it, and every later run worked. Not
     traced; PicoRV32 got a `socreset` before its first run as a precaution.
   - **PicoRV32**: `VIO_RESETN_DEFAULT` stays 1 (the config parser asks for 0 only when
     the CSV names PicoRV32; the management controller holds the core during every
@@ -1043,7 +1043,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     stands.
 
 - 2026-10-19 — **Steps 18b-18f done: RMs Q and F, the software, the multi-core bench.**
-  - **18b, RM Q** (`nn_hls_export.py --rm q --qonnx`, hls4ml 1.3.0's ONNX front-end;
+  - **18b, RM Q** (`rm_hls.py --rm q --qonnx`, hls4ml 1.3.0's ONNX front-end;
     qonnx 1.0.0, onnx and onnxruntime added to `~/.venvs/hls4ml` after a dry run showed no
     installed package would change). Two settings: the graph input pinned to
     `fixed<16,2>` (the default `fixed<16,6>` dropped four fraction bits: 235 of 2,166
@@ -1067,7 +1067,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
       DSP48 primitives: no Verilator, not plain RTL).
     - Folding SIMD/PE 7/4, 8/1, 2/4, 8/3; FIFOs depth 2.
     FINN's rtlsim of the stitched design == `lib/qonnx_int.py` on all 6,262 golden vectors.
-  - **18d, RM F** (`nn_finn_export.py`): FINN's single source file with each module
+  - **18d, RM F** (`rm_finn.py`): FINN's single source file with each module
     once, the HLS ROMs and RTL thresholds inlined (no `$readmemh`, no build paths),
     SystemVerilog (`rm_f/finn/finn_design.sv`). `nn_finn/nn_top.sv` streams the
     features into it and does bias, shift, saturation and score with the HLS core's
@@ -1086,7 +1086,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 
 - 2026-10-19 — **Step 18a done: one Brevitas model, exported to QONNX.**
   `~/maintenance_prediction` commit `13e281f` (`lib/qmodel.py`, `lib/qonnx_int.py`,
-  `scripts/export_qonnx.py`; only these files, the owner's uncommitted retrain stays
+  `scripts/fpga_qonnx.py`; only these files, the owner's uncommitted retrain stays
   as it is). Float model: the current `models/daeparam_fhi.pt` (2026-10-16), copied to
   `sw/host/models/daeparam_fhi_2026-10-16.pt`.
   - Layers: weight scales 2^-7, 2^-7, 2^-6, 2^-7; activation exponents -14 (in), -7
@@ -1165,7 +1165,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 - 2026-10-15 — **Step 16 done: the board managed over Ethernet** (kept in
   `hw/xilinx/build_nexys_mgmt/`; logs `doc/figures/data/net_*_nexys_mgmt*`). Everything
   below with no OpenOCD and no hw_server running, the full bitstream loaded once over USB.
-  - **Examples:** `netboard.py run hello_world` (3,328 B loaded and verified in 7 ms,
+  - **Examples:** `board_net.py run hello_world` (3,328 B loaded and verified in 7 ms,
     exit 0); `ae_feat` PASS with A (1,084 cycles per window) and with H (826).
   - **DFX through the ICAP:** 2,756,796 B partial in 1,836 ms (1.50 MB/s, the SPI at
     12.5 MHz; JTAG at 30 MHz: 844 ms), STAT 0x56107dfc (no CRC error), RM_ID read back
@@ -1331,7 +1331,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     - features 654 cycles (CPU 103,410); window 1,086 (A, B) / 1,122 (C) vs 167,234;
     - swap test A → C → B → grey → A with `coproc_loop_feat`: bad = 0 over 1,084,265
       windows.
-  - **UART.** A detached `screen` session held the Nexys UART. `uart_log.py --screen` reads
+  - **UART.** A detached `screen` session held the Nexys UART. `board_uart.py --screen` reads
     the board through that session's log instead of opening the tty a second time.
   - **First board run.** `stage2_feat_eval.sh` stopped (exit 1) after building the loop;
     the cause was not captured, and the same steps by hand passed. The first loop counted
@@ -1410,7 +1410,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
       swaps, `sw/host/board.sh swap`): A → B → greybox → A, **bad = 0**, 906,891
       checked inferences, CPU never reset. `program_hw_devices` 182-189 ms, RP
       decoupled 498-570 ms per swap; greybox answers NN_ERR_NO_RM ~118,300/s.
-  - **Tooling for the evaluation.** `sw/host/uart_log.py` (UART with host time),
+  - **Tooling for the evaluation.** `sw/host/board_uart.py` (UART with host time),
     `sw/host/board.sh` (program / run / start / swap), `scripts/utils/swap_sequence.tcl`
     (a swap sequence with a timeline in one Vivado session), `keep_build.sh` +
     `report_runs.tcl` (keep a build with per-run and Pblock reports),
@@ -1615,7 +1615,7 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
     `ae_opt` on the same bitstream: 103,419 + 63,813 = **167,232**, bit-exact
     (unchanged).
 - 2026-09-24 — **Step 3 done** (simulation).
-  - **Exporter.** `sw/host/nn_rm_export.py` (run with the reference's venv) writes three
+  - **Exporter.** `sw/host/rm_common.py` (run with the reference's venv) writes three
     files per RM: `rm_<x>/nn_weights_pkg.sv`, `hw/sim/coproc_rm/vectors_<x>.txt`
     (regenerate with `make vectors`, not committed) and
     `ae_common/golden_rm_<x>.h`.

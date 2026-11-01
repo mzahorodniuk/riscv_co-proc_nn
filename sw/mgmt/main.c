@@ -2,7 +2,7 @@
 //
 //   TCP 5000  control: requests of 12 bytes {op, arg, len} (u32, little
 //             endian) plus len bytes; answers {status, value, len} plus len
-//             bytes. See OP_* below and sw/host/netboard.py.
+//             bytes. See OP_* below and sw/host/board_net.py.
 //   TCP 5001  the SoC's UART, both ways. Output that arrives while nobody is
 //             connected is kept (the last UART_RING bytes) and sent on connect.
 //

@@ -12,7 +12,7 @@ What FINN builds, and what is left to the RP wrapper (nn_finn/nn_rp.sv):
     MultiThreshold with 65,535 thresholds per channel. The dataflow design ends
     with the last MVAU's accumulator; the scale Mul and the bias Add that are
     left outside the dataflow partition, and the floor/saturation to Q2.14, are
-    done by the wrapper (sw/host/nn_finn_export.py checks that nothing else is
+    done by the wrapper (sw/host/rm_finn.py checks that nothing else is
     left and writes them into rm_f/nn_weights_pkg.sv).
   - FINN computes the thresholds of a Quant activation for rounding to nearest
     (ties up), whatever its rounding_mode; the model rounds with FLOOR, so every
@@ -21,7 +21,7 @@ What FINN builds, and what is left to the RP wrapper (nn_finn/nn_rp.sv):
     the MVAUs: 255 thresholds per output in parallel comparators would cost tens
     of thousands of LUTs.
 
-Outputs in build/out/ (bind-mounted, read on the host by nn_finn_export.py):
+Outputs in build/out/ (bind-mounted, read on the host by rm_finn.py):
   parent.onnx, dataflow.onnx      the model around and inside the partition
   finn_design.v                   the stitched design as one Verilog file
   *.dat                           memory initialisation the design reads

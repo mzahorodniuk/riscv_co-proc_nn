@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
-"""Statistics of a repeatability campaign (campaign_dram.sh; the co-processor
-campaign of doc/REPEATABILITY.md was run with the since removed campaign_coproc.sh).
+"""Statistics of a repeatability campaign: <dir>/<test>/run_NN.log, one run each.
 
-    python3 sw/host/campaign_stats.py <campaign dir> [--md out.md] [--csv out.csv]
+    python3 sw/host/campaign_stats.py <dir> [--md out.md] [--csv out.csv]
 
-Every <campaign dir>/<test>/run_NN.log is one run (UART log with host time, or a
-Vivado log for the JTAG DDR3 test). From each run it takes:
-  - the RESULT line (PASS / FAIL / DONE) and the number of windows with a mismatch;
-  - every "label : <number> cycles|us|x" line, named after its section ("---"
-    heading) when the program prints the same label in two sections;
-  - every "label  <number> cycles/op|cycles/access" line (coproc_bench, mem_lat);
-  - ddr_memtest's write and read+check cycles per region and its error count;
-  - "scores matching : a / b" and the per-window min / max (ae_ride);
-and, from <test>/swap.log and <test>/loop_feat.log, the partial load and decouple
-times per swap and the monitor's ok / bad totals.
-
-Per test: runs, pass rate; per metric: n, mean, sample std, min, max, median and
-the 95% confidence interval of the mean (Student t, n-1 degrees of freedom).
+Per run: RESULT, mismatching windows, every "label : N cycles|us|x" and
+"label  N cycles/op" line; swap.log / loop_feat.log give swap times and the
+monitor's ok / bad. Per metric: n, mean, std, min, max, median, 95 % CI.
+campaign_perf_report.py uses parse_run() and stats().
 """
 import argparse
 import csv
@@ -34,13 +24,9 @@ T95 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
 
 RE_TS = re.compile(r"^\d{13} ")
 RE_COLON = re.compile(r"^(.*?\S)\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*(cycles|us|x)\b")
-RE_PER = re.compile(r"^(.*?\S)\s{2,}(-?[0-9]+(?:\.[0-9]+)?) (cycles/op|cycles/access)")
-RE_MEMTEST = re.compile(r"write (\d+) cycles, read\+check (\d+) cycles")
-RE_MATCH = re.compile(r"^(.*?\S)\s*:\s*(\d+) / (\d+)")
-RE_RESULT = re.compile(r"RESULT: (?:DDR3 )?([A-Z]+)")
+RE_PER = re.compile(r"^(.*?\S)\s{2,}(-?[0-9]+(?:\.[0-9]+)?) (cycles/op)")
+RE_RESULT = re.compile(r"RESULT: ([A-Z]+)")
 RE_MISMATCH = re.compile(r"mismatch=(\d+)")
-RE_MINMAX = re.compile(r"\(min (\d+), max (\d+)")
-RE_ERRORS = re.compile(r"DDR3 memtest (PASS|FAIL) \((\d+) errors\)")
 
 
 def t95(n):
@@ -52,7 +38,7 @@ def t95(n):
 
 def parse_run(path):
     """metric -> value, result, windows with a mismatch"""
-    m, result, mism, section, region = {}, None, 0, "", 0
+    m, result, mism, section = {}, None, 0, ""
     for raw in open(path, errors="replace"):
         line = RE_TS.sub("", raw.rstrip("\r\n")).strip()
         if line.startswith("---"):
@@ -64,35 +50,16 @@ def parse_run(path):
         x = RE_MISMATCH.search(line)
         if x and int(x.group(1)) != 0:
             mism += 1
-        e = RE_ERRORS.search(line)
-        if e:
-            m["memtest errors"] = float(e.group(2))
-            result = e.group(1)
-        t = RE_MEMTEST.search(line)
-        if t:
-            region += 1
-            m[f"region {region} write [cycles]"] = float(t.group(1))
-            m[f"region {region} read+check [cycles]"] = float(t.group(2))
-            continue
         c = RE_COLON.match(line)
         if c:
             key = f"{c.group(1)} [{c.group(3)}]"
             if key in m and section:
                 key = f"{section}: {key}"
             m[key] = float(c.group(2))
-            mm = RE_MINMAX.search(line)
-            if mm:
-                m[f"{c.group(1)}, min window [{c.group(3)}]"] = float(mm.group(1))
-                m[f"{c.group(1)}, max window [{c.group(3)}]"] = float(mm.group(2))
             continue
         p = RE_PER.match(line)
         if p:
             m[f"{p.group(1)} [{p.group(3)}]"] = float(p.group(2))
-            continue
-        s = RE_MATCH.match(line)
-        if s:
-            m[f"{s.group(1)} [matching]"] = float(s.group(2))
-            m[f"{s.group(1)} [total]"] = float(s.group(3))
     return m, result, mism
 
 

@@ -34,7 +34,6 @@
 #define PLIC_UART_INTERRUPT       4 // UART    (From PBUS)
 #define PLIC_HLS_INTERRUPT        5 // HLS     (From HLS core) [HPC only]
 #define PLIC_CDMA_INTERRUPT       6 // CDMA    (From DMA IP)
-#define PLIC_SENS_INTERRUPT       7 // Sensor DRDY: a sample is ready (step 19) [embedded only]
 
 // TODO: import from config
 // Maximum number of interrupt sources

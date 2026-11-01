@@ -6,7 +6,7 @@
 #   make vectors     re-export both RMs (needs the hls4ml venv and the Python reference's)
 #
 # vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
-# weight packages come from sw/host/nn_hls_export.py and nn_finn_export.py.
+# weight packages come from sw/host/rm_hls.py and rm_finn.py.
 
 SHELL := /bin/bash
 
@@ -48,9 +48,9 @@ lint:
 		| grep -E '^%(Error|Warning)' || true
 
 vectors:
-	$(HLS_PY) $(ROOT)/sw/host/nn_hls_export.py --rm q
+	$(HLS_PY) $(ROOT)/sw/host/rm_hls.py --rm q
 	@# RM F from the last FINN build (hw/xilinx/finn/run.sh, Docker, about 15 minutes)
-	$(REF_PY) $(ROOT)/sw/host/nn_finn_export.py --rm f
+	$(REF_PY) $(ROOT)/sw/host/rm_finn.py --rm f
 
 clean:
 	rm -rf $(BUILD)

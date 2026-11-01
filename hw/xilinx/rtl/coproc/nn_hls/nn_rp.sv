@@ -4,7 +4,7 @@
 //              nnh() (RTL in rm_<x>/hls/, RM Q), or the FINN design behind
 //              its stream adapter nn_finn/nn_top.sv (RM F); this file only
 //              connects it to the RP ports. rm_<x>/nn_weights_pkg.sv
-//              (sw/host/nn_hls_export.py, nn_finn_export.py) gives RM_ID, the CRC
+//              (sw/host/rm_hls.py, rm_finn.py) gives RM_ID, the CRC
 //              and the shape INFO reports. Results are those of the generator's
 //              reference (the HLS C model, or the QONNX integer model); RDO 32..
 //              (latent) answers NN_ERR_ARG (N_LAT = 0) and INFO CAPS reports

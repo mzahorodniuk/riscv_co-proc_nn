@@ -1,29 +1,24 @@
 #!/bin/bash
-# Description: Board steps for the Stage 2 evaluation, one per call, with the
-#              UART captured by uart_log.py (host time on every line).
-#              Source settings.sh (and Vivado's settings64.sh) first.
+# Description: Board steps over USB-JTAG, one per call; the UART is logged by
+#              board_uart.py. Source settings.sh (and Vivado's settings64.sh) first.
 #
-#   board.sh program <bitstream> [probes.ltx]   full bitstream (stops OpenOCD first)
-#   board.sh run <example> <log> [timeout_s]    OpenOCD up, GDB load + run to
-#                                                _exit_wfi_*, UART until RESULT:
-#   board.sh start <example> <log> [timeout_s]  load and leave running (gdb_start),
-#                                                stop OpenOCD, log UART in the
-#                                                background until RESULT: (PID in <log>.pid)
-#   board.sh swap <kept build> <dwell_s> <tck_hz> <log> <rm>...
-#                                                partials of <kept build> (a, b, c,
-#                                                grey), in order (swap_sequence.tcl)
+#   board.sh program <bitstream> [probes.ltx]   full bitstream
+#   board.sh run <prog> <log> [timeout_s]       load, run to _exit_wfi_*, log UART until RESULT:
+#   board.sh start <prog> <log> [timeout_s]     load and leave running, UART in background
+#   board.sh swap <kept build> <dwell_s> <tck_hz> <log> <rm>...   partials (q, f, grey) in order
 #   board.sh openocd_stop
 #
-#   UART_SCREEN=<session>: read the UART through that screen session (one that is
-#   already attached to it) instead of opening the tty (uart_log.py --screen).
-#   EXAMPLES=<dir>: take the programs from another tree (e.g. Stage 1's).
-#   UNTIL=<text>: the line that ends a run (default "RESULT:").
+#   <prog>: an ELF, or an example name (<example>/bin/<example>.elf).
+#   UART_SCREEN=<session>  read the UART through that screen session
+#   EXAMPLES=<dir>         take the examples from another tree
+#   UNTIL=<text>           line that ends a run (default "RESULT:")
 set -e
 XIL=${SIMPLYV_ROOT_DIR}/hw/xilinx
 HERE=$(dirname $(realpath $0))
 # Programs come from this script's tree (settings.sh may be another worktree's)
 EXAMPLES=${EXAMPLES:-$(realpath $HERE/../SoC/examples)}
 UNTIL=${UNTIL:-RESULT:}
+elf_of() { case $1 in *.elf) realpath $1 ;; *) echo $EXAMPLES/$1/bin/$1.elf ;; esac; }
 OCD_LOG=/tmp/claude_openocd_${XILINX_JTAG_SERIAL}.log
 
 # PIDs of the processes named $1 that were started for this board: their
@@ -83,20 +78,22 @@ program)
 run)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-300} &
+    python3 $HERE/board_uart.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-300} &
     ul=$!
     sleep 1
-    (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1 || true
+    elf=$(elf_of $2)
+    (cd $XIL && timeout ${4:-300} make gdb_run EXAMPLE=$(basename $elf .elf) ELF_PATH=$elf) > $log.gdb 2>&1 || true
     wait $ul
     grep -E "_exit_wfi_ok|_exit_wfi_error" $log.gdb | tail -1
     ;;
 start)
     openocd_up
     log=$(realpath -m $3)
-    python3 $HERE/uart_log.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-600} &
+    python3 $HERE/board_uart.py ${UART_SCREEN:+--screen $UART_SCREEN} --out $log --until "$UNTIL" --timeout ${4:-600} &
     echo $! > $log.pid
     sleep 1
-    (cd $XIL && make gdb_start EXAMPLE=$2 ELF_PATH=$EXAMPLES/$2/bin/$2.elf) > $log.gdb 2>&1
+    elf=$(elf_of $2)
+    (cd $XIL && make gdb_start EXAMPLE=$(basename $elf .elf) ELF_PATH=$elf) > $log.gdb 2>&1
     openocd_stop
     ;;
 swap)

@@ -1,20 +1,30 @@
-// Shared integer-autoencoder kernel.
+// Shared integer-autoencoder kernel: the CPU's feature extraction and the
+// CPU's copy of the step-18 network, used by ae_ride, ae_bench and ae_loop.
 //
-// Extracted verbatim from ae_opt/src/main.c so that ae_opt (golden-window
-// baseline) and the co-processor examples (ae_coproc, ae_feat: the CPU cost
-// baseline in the same run) execute the *same* compute and remain comparable
-// cycle for cycle. Changing anything here changes the
-// Stage 1 baseline -- re-verify ae_opt bit-exactly against golden.h afterwards.
+// extract_features() is the Stage 1 kernel. The machine is memory bound
+// (single-port BRAM shared by fetch and data), so it is shaped for fewer
+// memory accesses, not less arithmetic:
+//   1. one fused pass over the window, reading win[i][0..2] contiguously and
+//      computing all nine accumulators at once (624 loads instead of 1,872);
+//   2. sqrt(V[a]) computed once, for both the std and the correlations;
+//   3. the fused loop unrolled twice, to amortise loop control.
+// It is noinline: inlined at -O2, its nine accumulators spill into the
+// caller. Integer addition is exact and associative, so the fused order
+// cannot change the result.
 //
-// The optimisation notes that justify this shape live in ae_opt/src/main.c.
+// qn_infer() is the Brevitas QONNX model of RMs F and Q (qonnx_w8a8.h), one
+// int32 multiply-accumulate per weight: the CPU-only baseline of ae_bench, and
+// the scores ae_bench and ae_loop expect from the RM.
 
 #ifndef AE_KERNEL_H
 #define AE_KERNEL_H
 
 #include <stdint.h>
 
-#include "weights_i12.h"
 #include "golden.h"
+#include "qonnx_w8a8.h"
+
+#define AE_FEAT_SHIFT 14   // features are Q2.14
 
 #define N_SAMP       AE_WINDOW
 #define N_FEAT       AE_N_FEAT
@@ -65,17 +75,7 @@ static int32_t div_n(int64_t v)
     return        (int32_t)(-((-v * RECIP_N + half) >> RECIP_SHIFT));
 }
 
-static int32_t rshift_round(int64_t v, int shift)
-{
-    const int64_t half = (int64_t)1 << (shift - 1);
-    if (v >= 0) return (int32_t)(( v + half) >> shift);
-    return        (int32_t)(-((-v + half) >> shift));
-}
-
 static int16_t feat[N_FEAT];
-static int16_t in0[AE_L0_IN];
-static int16_t a0[AE_L0_OUT], a1[AE_L1_OUT], a2[AE_L2_OUT];
-static int16_t recon[AE_L3_OUT];
 
 ////////////////////////////////////////
 //  fused single-pass feature extract //
@@ -157,49 +157,39 @@ static __attribute__((noinline)) void extract_features(const int16_t win[][3])
 }
 
 ////////////////////////////////
-//  inference                 //
+//  QONNX network (CPU)       //
 ////////////////////////////////
 
-static void layer_i(const int16_t *w, const int32_t *b, const int32_t *m,
-                    const int16_t *in, int16_t *out,
-                    int n_in, int n_out, int relu, int clamp)
+static int16_t qn_h0[QN_L0_OUT], qn_h1[QN_L1_OUT], qn_h2[QN_L2_OUT], qn_out[QN_L3_OUT];
+
+// y = clip(b + w x >> sh, lo, hi); sh < 0 shifts left
+static void qn_layer(const int8_t *w, const int32_t *b, int n_in, int n_out, const int16_t *x,
+                     int16_t *y, int sh, int32_t lo, int32_t hi)
 {
     for (int o = 0; o < n_out; o++) {
-        const int16_t *wr = w + (unsigned)o * n_in;
         int32_t acc = b[o];
-        for (int i = 0; i < n_in; i++)
-            acc += (int32_t)in[i] * (int32_t)wr[i];
-        if (relu && acc < 0) acc = 0;
-        int32_t y = rshift_round((int64_t)acc * m[o], AE_REQUANT_SHIFT);
-        if (clamp) {
-            if (y >  AE_ACT_QMAX) y =  AE_ACT_QMAX;
-            if (y < -AE_ACT_QMAX) y = -AE_ACT_QMAX;
-        }
-        out[o] = (int16_t)y;
+        const int8_t *wr = w + o * n_in;
+        for (int i = 0; i < n_in; i++) acc += (int32_t)x[i] * wr[i];
+        int32_t v = sh >= 0 ? acc >> sh : (int32_t)((uint32_t)acc << -sh);
+        y[o] = (int16_t)(v < lo ? lo : v > hi ? hi : v);
     }
 }
 
-static __attribute__((noinline)) void infer(void)
+// feat[] -> qn_out[]
+static __attribute__((noinline)) void qn_infer(void)
 {
-    for (int i = 0; i < N_FEAT; i++) {
-        int32_t c = rshift_round((int64_t)feat[i] * AE_IN_SCALE_RECIP_Q30, 30);
-        if (c >  AE_ACT_QMAX) c =  AE_ACT_QMAX;
-        if (c < -AE_ACT_QMAX) c = -AE_ACT_QMAX;
-        in0[i] = (int16_t)c;
-    }
-    layer_i(ae_qw0, ae_qb0, ae_qm0, in0, a0, AE_L0_IN, AE_L0_OUT, AE_L0_RELU, 1);
-    layer_i(ae_qw1, ae_qb1, ae_qm1, a0,  a1, AE_L1_IN, AE_L1_OUT, AE_L1_RELU, 1);
-    layer_i(ae_qw2, ae_qb2, ae_qm2, a1,  a2, AE_L2_IN, AE_L2_OUT, AE_L2_RELU, 1);
-    layer_i(ae_qw3, ae_qb3, ae_qm3, a2, recon, AE_L3_IN, AE_L3_OUT, AE_L3_RELU, 0);
+    qn_layer(qn_w0, qn_b0, QN_L0_IN, QN_L0_OUT, feat, qn_h0, QN_L0_SH, QN_L0_LO, QN_L0_HI);
+    qn_layer(qn_w1, qn_b1, QN_L1_IN, QN_L1_OUT, qn_h0, qn_h1, QN_L1_SH, QN_L1_LO, QN_L1_HI);
+    qn_layer(qn_w2, qn_b2, QN_L2_IN, QN_L2_OUT, qn_h1, qn_h2, QN_L2_SH, QN_L2_LO, QN_L2_HI);
+    qn_layer(qn_w3, qn_b3, QN_L3_IN, QN_L3_OUT, qn_h2, qn_out, QN_L3_SH, QN_L3_LO, QN_L3_HI);
 }
 
-// Mean absolute reconstruction error over the 21 features.
-// Call after extract_features() + infer().
-static inline int32_t ae_score(void)
+// sum |qn_out - feat| over the 21 features: the score, as the RMs compute it
+static inline int32_t cpu_score(void)
 {
     int32_t score = 0;
     for (int i = 0; i < N_FEAT; i++) {
-        int32_t d = (int32_t)recon[i] - (int32_t)feat[i];
+        int32_t d = (int32_t)qn_out[i] - (int32_t)feat[i];
         score += d < 0 ? -d : d;
     }
     return score;

@@ -231,7 +231,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="56" text-anchor="middle" class="t">Host PC</text>
 
     <rect x="22" y="84" width="146" height="62" rx="9" class="b-item"/>
-    <text x="95" y="107" text-anchor="middle" class="t">uart_log.py</text>
+    <text x="95" y="107" text-anchor="middle" class="t">board_uart.py</text>
     <text x="95" y="124" text-anchor="middle" class="s">UART lines + host time</text>
     <text x="95" y="138" text-anchor="middle" class="s">RESULT: … per program</text>
 
@@ -252,7 +252,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="420" text-anchor="middle" class="s">→ STAGE2_RESULTS.md</text>
 
     <rect x="22" y="605" width="146" height="110" rx="9" class="b-stat"/>
-    <text x="95" y="628" text-anchor="middle" class="t">netboard.py</text>
+    <text x="95" y="628" text-anchor="middle" class="t">board_net.py</text>
     <text x="95" y="645" text-anchor="middle" class="s">run · uart · swap</text>
     <text x="95" y="660" text-anchor="middle" class="s">peek/poke · hold · reset</text>
     <text x="95" y="675" text-anchor="middle" class="s">campaign_perf.sh</text>
@@ -470,22 +470,14 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="window">
   <h2>One window, end to end</h2>
-  <p class="lede">What <a href="../sw/SoC/examples/ae_feat/src/main.c">ae_feat/main.c</a> does per golden window. Every <code>NN_OP</code> is one APU instruction (or one NNCTL access with <code>-DNN_BACKEND_AXI</code>). A result with bit 31 set is an error answered by the shim, so a missing or hung RM never blocks the core.</p>
+  <p class="lede">What <a href="../sw/SoC/examples/ae_bench/src/main.c">ae_bench</a> does per golden window with <code>FEAT=hls</code> (<code>ae_score_window()</code> in <a class="mono" href="../sw/SoC/examples/ae_common/ae_window.h">ae_window.h</a>; ae_ride and ae_loop score their windows the same way). With <code>FEAT=cpu</code> the core runs <code>extract_features()</code> on the window instead, then sends the 21 features: WRF2 ×11, RUN, WAIT. Every <code>NN_OP</code> is one APU instruction (or one NNCTL access with <code>BACKEND=axi</code>). A result with bit 31 set is an error answered by the shim, so a missing or hung RM never blocks the core.</p>
   <div class="steps">
     <div class="step"><h4>Copy raw samples</h4><p>CPU writes <code>int16[208][3]</code> into NNMEM over MBUS (port A).</p><span class="op c">store → 0x50000</span></div>
     <div class="step"><h4>Clear</h4><p>RM resets its feature accumulators.</p><span class="op">FCLR</span></div>
     <div class="step"><h4>Accumulate</h4><p>RM reads the window itself over NNMEM port B; <code>nn_feat</code> (the HLS kernel <code>feat_top</code>, II = 1) sums x, x², x·y.</p><span class="op">FWIN addr, 208</span></div>
     <div class="step"><h4>Finalise + infer</h4><p>21 Q2.14 features → network runs in the background, recon + score written to <code>dst</code>.</p><span class="op">FFIN 1, dst</span></div>
     <div class="step"><h4>Wait</h4><p>Blocks (bounded by the shim timeout) and returns the anomaly score.</p><span class="op">WAIT → score</span></div>
-    <div class="step"><h4>Check</h4><p>Compare with <code>golden_rm_x.h</code> picked by <code>INFO RM_ID</code>/<code>CRC</code>; <code>STAT</code> gives cycles.</p><span class="op c">printf → UART</span></div>
-  </div>
-  <p class="lede" style="margin-top:22px">A streamed window (Strategy 2), as <a href="../sw/SoC/examples/ae_sensor/src/main.c">ae_sensor/main.c</a> does it: no copy, the samples arrive one by one from the sensor at 416 Hz and the core handles each one in its interrupt handler. Measured in step 19 through the sensor emulator (since removed): every ride at hop 104 and hop 1 bit-exact; 2,932 cycles per sample, 6.1 % / 8.7 % of the core.</p>
-  <div class="steps">
-    <div class="step"><h4>DRDY</h4><p>The sensor has a new sample; DRDY stays high until it is read.</p><span class="op c">PLIC line 7 → claim</span></div>
-    <div class="step"><h4>Read</h4><p><code>sens_read_xyz()</code>: CS low, <code>0xA8</code> + 6 bytes through the Quad SPI, CS high; DRDY clears.</p><span class="op c">PBUS 0x20800</span></div>
-    <div class="step"><h4>Store</h4><p><code>sens_ring_put()</code>: 3 × int16 into the ring at 6·idx, and the mirror ring for odd hops.</p><span class="op c">store → 0x50000 / 0x53000</span></div>
-    <div class="step"><h4>Every hop</h4><p><code>nn_ring_window()</code>: the window ending here, in one or two pieces if it wraps.</p><span class="op">FCLR · FWIN ×1-2</span></div>
-    <div class="step"><h4>Score</h4><p>Features + network in the RP, score back; reported once a second.</p><span class="op">FFIN 1 · WAIT</span></div>
+    <div class="step"><h4>Check</h4><p>Compare with the core's own score of the window (<code>qn_infer()</code>); <code>STAT</code> gives cycles.</p><span class="op c">printf → UART</span></div>
   </div>
 </section>
 
@@ -588,7 +580,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="mgmt">
   <h2>Management over Ethernet</h2>
-  <p class="lede">Step 16. Once the full bitstream is loaded (over USB-JTAG), the board runs without the USB link: the management controller serves two TCP ports through the W5500, on its own clock and reset, so SoC resets and RP swaps leave the connection up. Host side: <a class="mono" href="../sw/host/netboard.py">sw/host/netboard.py</a>. Point-to-point link, no authentication.</p>
+  <p class="lede">Step 16. Once the full bitstream is loaded (over USB-JTAG), the board runs without the USB link: the management controller serves two TCP ports through the W5500, on its own clock and reset, so SoC resets and RP swaps leave the connection up. Host side: <a class="mono" href="../sw/host/board_net.py">sw/host/board_net.py</a>. Point-to-point link, no authentication.</p>
   <div class="two">
     <div>
       <div class="card">
@@ -620,7 +612,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     </div>
     <div class="layers">
       <div class="layer stat">
-        <div class="lh">netboard.py</div>
+        <div class="lh">board_net.py</div>
         <div class="chips">
           <span class="chip">info</span><span class="chip">run ELF</span><span class="chip">load ELF</span><span class="chip">uart</span>
           <span class="chip">swap PARTIAL.bit</span><span class="chip">swap_sequence</span><span class="chip">rm</span>
@@ -651,21 +643,21 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <div class="lane"><div class="lane-h">Networks → RMs</div>
       <div class="flow">
         <div class="fbox"><b>Float model</b><span>models/daeparam_fhi_2026-10-16.pt</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Brevitas QAT</b><span>~/maintenance_prediction scripts/export_qonnx.py</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Brevitas QAT</b><span>~/maintenance_prediction scripts/fpga_qonnx.py</span></div><span class="arrow">→</span>
         <div class="fbox"><b>QONNX</b><span>models/qonnx/daeparam_fhi_w8a8.qonnx</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>HLS RM</b><span>nn_hls_export.py (hls4ml, QONNX) + hls/nn_top.cpp → rm_q/hls/*.v</span></div>
-        <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → nn_finn_export.py → rm_f/finn</span></div>
+        <div class="fbox rp"><b>HLS RM</b><span>rm_hls.py (hls4ml, QONNX) + hls/nn_top.cpp → rm_q/hls/*.v</span></div>
+        <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → rm_finn.py → rm_f/finn</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Features</div>
       <div class="flow">
         <div class="fbox"><b>C++ kernel</b><span>hls/feat/feat_top.cpp · feat_top_tb.cpp</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Vitis HLS</b><span>nn_hls_export.py --feat · csim vs fvectors_q.txt · WIN II = 1</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Vitis HLS</b><span>rm_hls.py --feat · csim vs fvectors_q.txt · WIN II = 1</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>feature unit</b><span>coproc/feat_hls/feat_top*.v + nn_feat_hls.sv</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Goldens</div>
       <div class="flow">
         <div class="fbox"><b>Integer reference</b><span>lib/qonnx_int.py (QONNX), in the export scripts</span></div><span class="arrow">→</span>
-        <div class="fbox core"><b>SW tables</b><span>ae_common/golden_rm_{q,f}.h · nn_rm_table.h</span></div>
+        <div class="fbox core"><b>Testbench tables</b><span>hw/sim/coproc_soc/fw/golden_rm_{q,f}.h · nn_rm_table.h</span></div>
         <div class="fbox"><b>Sim vectors</b><span>hw/sim/coproc_rm/vectors_x.txt</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">SoC config</div>
@@ -701,13 +693,13 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="fbox"><b>board.sh program</b><span>full .bit</span></div><span class="arrow">→</span>
         <div class="fbox core"><b>board.sh run</b><span>OpenOCD + GDB load .elf, UART log</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>board.sh swap</b><span>decouple → partial .bit → recouple</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Results</b><span>stage2_collect.py · stage2_plots.py</span></div>
+        <div class="fbox"><b>Results</b><span>campaign_perf.sh · campaign_perf_report.py</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Run, Ethernet</div>
       <div class="flow">
         <div class="fbox"><b>board.sh program</b><span>full .bit, once over USB</span></div><span class="arrow">→</span>
-        <div class="fbox core"><b>netboard.py run</b><span>load + verify .elf, UART over TCP, _exit_code</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>netboard.py swap</b><span>partial .bit → ICAP, RM_ID back</span></div>
+        <div class="fbox core"><b>board_net.py run</b><span>load + verify .elf, UART over TCP, _exit_code</span></div><span class="arrow">→</span>
+        <div class="fbox rp"><b>board_net.py swap</b><span>partial .bit → ICAP, RM_ID back</span></div>
       </div></div>
   </div>
 </section>
@@ -715,26 +707,24 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="sw">
   <h2>Software side</h2>
-  <p class="lede">The programs share one header, <a class="mono" href="../sw/SoC/examples/ae_common/nn_coproc.h">nn_coproc.h</a>, which gives the same <code>NN_OP(op, a, b)</code> over either back end. The <code>*_axi</code> example folders hold no code: they rebuild the APU example's sources with a different flag.</p>
+  <p class="lede">The programs share one header, <a class="mono" href="../sw/SoC/examples/ae_common/nn_coproc.h">nn_coproc.h</a>, which gives the same <code>NN_OP(op, a, b)</code> over either back end. Each program is built per <code>FEAT=hls|cpu</code> (features on the RP or on the core, <a class="mono" href="../sw/SoC/examples/ae_common/ae_window.h">ae_window.h</a>) and <code>BACKEND=apu|axi</code>, into <code>bin/&lt;program&gt;_&lt;feat&gt;_&lt;backend&gt;.elf</code>.</p>
   <div class="two">
     <div class="layers">
       <div class="layer">
         <div class="lh">Programs · sw/SoC/examples/</div>
         <div class="chips">
-          <span class="chip">ae_opt <small>(CPU only)</small></span>
-          <span class="chip">ae_coproc</span><span class="chip">ae_feat</span>
-          <span class="chip">ae_qonnx <small>(CPU only)</small></span><span class="chip">ae_ride_coproc</span>
-          <span class="chip">ae_sensor <small>(Quad SPI)</small></span>
-          <span class="chip">coproc_bench</span><span class="chip">coproc_loop</span><span class="chip">coproc_loop_feat</span>
-          <span class="chip a">ae_coproc_axi</span><span class="chip a">ae_feat_axi</span><span class="chip a">coproc_bench_axi</span><span class="chip a">coproc_loop_axi</span><span class="chip a">coproc_loop_feat_axi</span>
+          <span class="chip">ae_ride <small>fault test over whole rides</small></span>
+          <span class="chip">ae_bench <small>cycle counts, CPU baseline, cost per op</small></span>
+          <span class="chip">ae_loop <small>swap monitor</small></span>
+          <span class="chip a">FEAT=hls | cpu</span><span class="chip a">BACKEND=apu | axi</span>
         </div>
       </div>
       <div class="down">▼</div>
       <div class="layer">
         <div class="lh">Shared · examples/ae_common/</div>
         <div class="chips">
-          <span class="chip k">nn_coproc.h</span><span class="chip">ae_kernel.h <small>CPU reference: extract_features, infer</small></span>
-          <span class="chip">golden.h · golden_rm_{q,f}.h</span><span class="chip">nn_rm_table.h</span><span class="chip">weights_i12.h · weights_f32.h <small>CPU baseline</small></span>
+          <span class="chip k">nn_coproc.h</span><span class="chip">ae_window.h <small>one window, either FEAT</small></span><span class="chip">ae_kernel.h <small>CPU reference: extract_features, qn_infer</small></span>
+          <span class="chip">golden.h <small>8 raw windows</small></span><span class="chip">qonnx_w8a8.h <small>CPU network</small></span>
         </div>
       </div>
       <div class="down">▼ NN_OP(op, a, b)</div>
@@ -755,7 +745,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="lh">Runtime · sw/SoC/</div>
         <div class="chips">
           <span class="chip">common/startup.s <small>_exit_code</small></span><span class="chip">common/ld/*.ld</span>
-          <span class="chip">lib/simplyv <small>clint, plic, tim, gpio</small></span><span class="chip">sens.h <small>Quad SPI</small></span><span class="chip">nn_ring.h <small>ring + window</small></span><span class="chip">lib/tinyio <small>printf</small></span>
+          <span class="chip">lib/simplyv <small>clint, plic, tim, gpio</small></span><span class="chip">lib/tinyio <small>printf</small></span>
         </div>
       </div>
     </div>
@@ -826,18 +816,18 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <li><details open><summary><span class="node">SoC/</span> <span class="desc">runs on the RISC-V</span></summary>
             <ul>
               <li class="leaf"><span class="node">common/</span> <span class="desc">startup.s, ld/, config.mk</span></li>
-              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers (sens.h: Quad SPI sensor reads; nn_ring.h), printf</span></li>
-              <li class="leaf"><span class="node">examples/ae_*, coproc_*</span> <span class="tag stat">stage 2</span> <span class="desc">+ ae_common/ shared headers</span></li>
+              <li class="leaf"><span class="node">lib/simplyv/, lib/tinyio/</span> <span class="desc">drivers, printf</span></li>
+              <li class="leaf"><span class="node">examples/ae_ride, ae_bench, ae_loop</span> <span class="tag stat">stage 2</span> <span class="desc">+ ae_common/ shared headers</span></li>
               <li class="leaf desc">hello_world, echo, blinky, interrupts, …: upstream examples</li>
             </ul></details></li>
           <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">management firmware: W5500 driver, TCP servers (PicoRV32)</span></li>
           <li><details open><summary><span class="node">host/</span> <span class="desc">runs on the PC</span></summary>
             <ul>
-              <li class="leaf"><span class="node">nn_arch.py, nn_train_arch.py, nn_eval_models.py</span> <span class="desc">model research (float shapes, evaluation)</span></li>
-              <li class="leaf"><span class="node">nn_hls_export.py, nn_finn_export.py</span> <span class="desc">networks → RMs + goldens (nn_rm_export.py: their shared helpers); nn_hls_export.py --feat: the feature kernel</span></li>
-              <li class="leaf"><span class="node">board.sh, campaign_perf.sh, uart_log.py</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
-              <li class="leaf"><span class="node">netboard.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
-              <li class="leaf"><span class="node">stage2_collect.py, stage2_plots.py</span> <span class="desc">reports → results doc</span></li>
+              <li class="leaf"><span class="node">rm_arch.py, nn_eval_models.py</span> <span class="desc">model research (layer chains, RM A's detection quality)</span></li>
+              <li class="leaf"><span class="node">rm_hls.py, rm_finn.py</span> <span class="desc">networks → RMs + goldens (rm_common.py: their shared helpers); rm_hls.py --feat: the feature kernel</span></li>
+              <li class="leaf"><span class="node">board.sh, board_uart.py, ae_ride.sh</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
+              <li class="leaf"><span class="node">board_net.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
+              <li class="leaf"><span class="node">campaign_perf.sh, campaign_perf_report.py, campaign_stats.py</span> <span class="desc">performance campaign → speed-up tables</span></li>
             </ul></details></li>
         </ul></details></li>
       <li class="leaf"><span class="node">doc/</span> <span class="desc">STAGE2_PLAN.md (plan + log), STAGE2_RESULTS.md, figures/</span></li>

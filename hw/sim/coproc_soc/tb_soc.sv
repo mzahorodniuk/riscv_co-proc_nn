@@ -37,6 +37,8 @@ module tb_soc;
 
   int unsigned stall_pct = 0;
   initial begin
+    $dumpfile("wave.fst");
+    $dumpvars(0, tb_soc);
     if (!$value$plusargs("stall=%d", stall_pct)) stall_pct = 0;
     repeat (5) @(posedge clk);
     rst_n = 1'b1;

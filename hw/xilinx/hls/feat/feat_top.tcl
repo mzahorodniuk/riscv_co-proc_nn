@@ -1,5 +1,5 @@
 # Description: Vitis HLS synthesis of the feature-extraction kernel feat_top()
-#              (step 15 stage 2) into Verilog. Run by sw/host/nn_hls_export.py
+#              (step 15 stage 2) into Verilog. Run by sw/host/rm_hls.py
 #              --feat from hw/xilinx/hls/build/feat, or by hand:
 #
 #                [FEAT_FVECTORS=<fvectors file>] vitis_hls -f feat_top.tcl

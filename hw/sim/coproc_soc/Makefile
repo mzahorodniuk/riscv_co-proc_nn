@@ -84,7 +84,7 @@ FW_ELF  := $(BUILD)/fw_$(TAG).elf
 FW_HEX  := $(BUILD)/fw_$(TAG).hex
 RUN_DIR := $(BUILD)/run_$(CORE)_$(NN_RM)
 
-VFLAGS := --binary --timing -j 0 -Wno-fatal -Wno-WIDTH -Wno-CASEINCOMPLETE -Wno-UNOPTFLAT \
+VFLAGS := --binary --timing --trace-fst --trace-structs -j 0 -Wno-fatal -Wno-WIDTH -Wno-CASEINCOMPLETE -Wno-UNOPTFLAT \
           -Wno-COMBDLY -Wno-ASCRANGE -Wno-UNSIGNED -Wno-MULTIDRIVEN -Wno-LATCH -Wno-MODDUP \
           -Wno-PINMISSING -Wno-IMPLICIT -Wno-SELRANGE -Wno-UNPACKED \
           --top-module tb_soc $(CORE_DEF) $(CORE_INC)
@@ -111,7 +111,7 @@ $(SIM): $(CORE_DEP) $(SRC)
 	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD)/obj_$(CORE)_$(NN_RM) $(CORE_SRC) $(SRC) \
 		> $(BUILD)/verilator_$(CORE)_$(NN_RM).log 2>&1 || (tail -40 $(BUILD)/verilator_$(CORE)_$(NN_RM).log; false)
 
-$(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard $(AE_COMMON)/*.h)
+$(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard fw/*.h) $(wildcard $(AE_COMMON)/*.h)
 	mkdir -p $(BUILD)
 	$(RV_PREFIX)gcc -march=$(MARCH) -mabi=ilp32 -O2 -nostartfiles -static -I$(AE_COMMON) $(FW_DEF) \
 		-T fw/link.ld -o $@ fw/crt0.S fw/main.c

@@ -1,6 +1,6 @@
 # Description: Vitis HLS synthesis of nn_top() (nn_top.cpp + the hls4ml network
 #              nnh.cpp) into Verilog for an hls4ml network RM (step 15). Run by
-#              sw/host/nn_hls_export.py --synth from the build directory:
+#              sw/host/rm_hls.py --synth from the build directory:
 #
 #                NNH_FW=<firmware dir> NNH_FEATS=<features> NNH_EXPECTED=<expected> \
 #                vitis_hls -f nn_top.tcl
