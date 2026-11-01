@@ -513,7 +513,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
             <li class="leaf"><span class="node">axi_clock_converter_wrapper</span> <span class="desc">MGMT_MASTER 50 → 20 MHz (xlnx_axi_d32_clock_converter); xpm_cdc for hold, decouple, status</span></li>
             <li><details open><summary><span class="node">rv_socket</span> <span class="tag core">cpu</span> <span class="file"><a href="../hw/xilinx/rtl/rv_socket.sv">rv_socket.sv</a></span></summary>
               <ul>
-                <li class="leaf"><span class="node">custom_cv32e40p</span> <span class="desc">patched core: custom-0 → APU → <code>coproc_*</code> ports (or, by <code>CORE_SELECTOR</code>, Ibex, PicoRV32, MicroBlaze-V: NNCTL only)</span> <span class="file"><a href="../hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch">units/custom_cv32e40p/assets/simplyv_coproc_apu.patch</a></span></li>
+                <li class="leaf"><span class="node">custom_cv32e40p</span> <span class="desc">patched core: custom-0 → APU → <code>coproc_*</code> ports (or, by <code>CORE_SELECTOR</code>, Ibex, PicoRV32, MicroBlaze-V: NNCTL only)</span> <span class="file"><a href="https://github.com/mzahorodniuk/cv32e40p/tree/simplyv-v1.8.3-coproc1">fork mzahorodniuk/cv32e40p @ simplyv-v1.8.3-coproc1</a></span></li>
                 <li class="leaf"><span class="node">custom_axi_from_mem ×2</span> <span class="desc">instr / data OBI → AXI masters on MBUS, behind a quiesce gate (core reset only with nothing outstanding)</span></li>
                 <li class="leaf"><span class="node">custom_rv32_dbg_bscane</span> <span class="desc">JTAG debug module (GDB via OpenOCD)</span></li>
               </ul></details></li>
@@ -795,7 +795,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <ul>
           <li><details><summary><span class="node">units/</span> <span class="desc">cores and custom IPs, packaged into ips/</span></summary>
             <ul>
-              <li class="leaf"><span class="node">custom_cv32e40p/</span> <span class="desc">core + assets/simplyv_coproc_apu.patch, cv32e40p_fpga_clock_gate.sv</span></li>
+              <li class="leaf"><span class="node">custom_cv32e40p/</span> <span class="desc">core cloned from the fork (co-processor commits) + cv32e40p_fpga_clock_gate.sv</span></li>
               <li class="leaf"><span class="node">custom_rv32_dbg_bscane/</span> <span class="desc">debug module</span></li>
               <li class="leaf"><span class="node">custom_clint/, custom_rv_plic/, custom_axi_from_mem/</span></li>
               <li class="leaf desc">custom_ibex, custom_picorv32, custom_cv64a6(_ara), custom_hls_conv_hbus: other profiles</li>

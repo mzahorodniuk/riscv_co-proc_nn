@@ -268,7 +268,10 @@ exactly the static SoC the co-processor is added to.
 
 **The patch.** `hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch`, applied in
 `fetch_sources.sh` after the copy loop with `patch -p1 --batch --forward -d rtl`. The
-script exits on failure (CRC-32 precedent in `~/Simply-V`). It changes:
+script exits on failure (CRC-32 precedent in `~/Simply-V`). Since 2026-11-01 the same
+change is three commits in the fork `mzahorodniuk/cv32e40p` (tag
+`simplyv-v1.8.3-coproc1`), which `fetch_sources.sh` clones; the patch file is gone (§6).
+It changes:
 
 | File | Change |
 |---|---|
@@ -822,6 +825,17 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 ---
 
 ## 6. Log
+
+- 2026-11-01 — **The core patch moved into a fork.** `simplyv_coproc_apu.patch` is now
+  three commits on `cv32e40p_v1.8.3` in `github.com/mzahorodniuk/cv32e40p` (branch
+  `simplyv-coproc`, tag `simplyv-v1.8.3-coproc1`): COPROC ports, the jalr stall, the
+  custom-0 decode. Each commit lints clean with Verilator at `COPROC=1`.
+  - `fetch_sources.sh` clones the tag; the patch step is gone. It now removes a stale
+    clone first (a failed `git clone` used to fall back to it silently) and stops if
+    `cv32e40p_top.sv` has no `COPROC`. `coproc_soc` copies the clone without patching.
+  - **Checks:** the fetched `rtl/` is byte-identical to the old patched one, with the
+    same `rtl.flist`; `coproc_soc all-cores` PASS (16 runs: 3 cores, APU and AXI, RMs
+    q f, stall 0 and 30). No bitstream rebuilt: the RTL is unchanged.
 
 - 2026-10-20 — **Step 20, second round: the sensor emulator and RM H removed.**
   - **Emulator:** `rtl/sens/` (`sens_emu.sv`, `sens_emu_regs.sv`), its MBUS range

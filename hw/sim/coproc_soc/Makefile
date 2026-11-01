@@ -11,9 +11,9 @@
 #
 # CORE   cv32e40p | ibex | picorv32 (default cv32e40p)
 # NN_RM  q f (hw/sim/rm_files.mk; default q)
-# The CV32E40P is an APU-patched copy of the pristine upstream clone that
-# fetch_sources.sh leaves in hw/units/custom_cv32e40p/cv32e40p (build/core/),
-# so this does not depend on whether hw/units/custom_cv32e40p/rtl is patched.
+# The CV32E40P is a copy (build/core/) of the clone of the Simply-V fork
+# (co-processor commits on v1.8.3) that fetch_sources.sh leaves in
+# hw/units/custom_cv32e40p/cv32e40p.
 
 SHELL := /bin/bash
 
@@ -96,14 +96,13 @@ run: $(SIM) $(FW_HEX)
 	cd $(RUN_DIR) && $(abspath $(SIM)) +firmware=$(abspath $(FW_HEX)) +stall=$(STALL) | tee run_$(PATH_SEL)_$(STALL).log
 	grep -q "RESULT: PASS" $(RUN_DIR)/run_$(PATH_SEL)_$(STALL).log
 
-# Patched CV32E40P sources, in rtl.flist order (the simulation-only files are
-# dropped, except the clock-gate model)
+# CV32E40P sources from the fork's clone (the co-processor commits are already
+# in), in rtl.flist order (the simulation-only files are dropped, except the
+# clock-gate model)
 CV_UNIT  := $(UNITS)/custom_cv32e40p
-CV_PATCH := $(CV_UNIT)/assets/simplyv_coproc_apu.patch
-$(BUILD)/core/core.flist: $(CV_UNIT)/rtl.flist $(CV_PATCH)
+$(BUILD)/core/core.flist: $(CV_UNIT)/rtl.flist
 	rm -rf $(BUILD)/core && mkdir -p $(BUILD)/core/rtl
 	for f in $$(grep '^/' $(CV_UNIT)/rtl.flist | grep -v 'tb_wrapper\|tracer'); do cp $$f $(BUILD)/core/rtl/; done
-	patch -p1 --batch --forward -d $(BUILD)/core/rtl < $(CV_PATCH)
 	for f in $$(grep '^/' $(CV_UNIT)/rtl.flist | grep -v 'tb_wrapper\|tracer'); do \
 		echo $(abspath $(BUILD))/core/rtl/$$(basename $$f); done > $@
 

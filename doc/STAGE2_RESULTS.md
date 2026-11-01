@@ -75,7 +75,9 @@ JTAG while the CPU keeps running.
 
 - **CPU.** CV32E40P (RV32IMC, 4 stages, 20 MHz), patched to expose the APU as a co-processor
   port: `custom-0` instructions (R-type, `op = funct7[5:0]`) are dispatched there, and the
-  result is written back to `rd` (`hw/units/custom_cv32e40p/assets/simplyv_coproc_apu.patch`).
+  result is written back to `rd` (three commits on v1.8.3 in the fork
+  `mzahorodniuk/cv32e40p`, tag `simplyv-v1.8.3-coproc1`, fetched by
+  `hw/units/custom_cv32e40p/fetch_sources.sh`).
   Any other core reaches the same co-processor over the bus (NNCTL), shown here with Ibex.
 - **Memory.** BRAM only (no DDR3 in Stage 2): 64 KiB for code and data, and NNMEM, a
   32 KiB true dual-port BRAM the CPU and the co-processor share (port A on MBUS, port B

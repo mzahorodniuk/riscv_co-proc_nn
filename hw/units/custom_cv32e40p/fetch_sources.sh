@@ -12,11 +12,14 @@ IP_NAME=$( basename $(dirname $( realpath ${BASH_SOURCE[0]} ) ))
 # Create rtl dir
 mkdir rtl
 
-# clone repo (Release v1.8.3 Jul 15 2024)
-GIT_URL=https://github.com/openhwgroup/cv32e40p.git
-GIT_TAG=cv32e40p_v1.8.3
+# clone repo: Simply-V fork of Release v1.8.3 (Jul 15 2024) with the co-processor
+# commits on top (COPROC: APU on coproc_* ports, custom-0 decode, jalr stall)
+GIT_URL=https://github.com/mzahorodniuk/cv32e40p.git
+GIT_TAG=simplyv-v1.8.3-coproc1
 CLONE_DIR=cv32e40p
 printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Cloning source repository${NC}\n"
+# A stale clone (e.g. of upstream) would be used silently, so start fresh
+rm -rf ${CLONE_DIR}
 git clone ${GIT_URL} -b ${GIT_TAG} --depth 1 ${CLONE_DIR}
 cd ${CLONE_DIR};
 
@@ -64,10 +67,9 @@ printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Swap in the FPGA clock gate${NC}\n"
 rm -f rtl/cv32e40p_sim_clock_gate.sv
 cp assets/cv32e40p_fpga_clock_gate.sv rtl/
 
-# Simply-V co-processor: expose the APU as ports and decode custom-0 to it
-printf "${YELLOW}[FETCH_SOURCES $IP_NAME] Apply the co-processor APU patch${NC}\n"
-if ! patch -p1 --batch --forward -d rtl < assets/simplyv_coproc_apu.patch; then
-    printf "${RED}[FETCH_SOURCES $IP_NAME] simplyv_coproc_apu.patch does not apply${NC}\n"
+# The Simply-V co-processor (COPROC) must come with the fork
+if ! grep -q "parameter COPROC" rtl/cv32e40p_top.sv; then
+    printf "${RED}[FETCH_SOURCES $IP_NAME] rtl/cv32e40p_top.sv has no COPROC: not the Simply-V fork${NC}\n"
     exit 1
 fi
 
