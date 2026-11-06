@@ -15,3 +15,6 @@ backup*
 # Sigasi IDE project
 .sigasi/
 project.sigasi
+
+# LiteEth generator venv (hw/xilinx/liteeth/Makefile)
+hw/xilinx/liteeth/.venv

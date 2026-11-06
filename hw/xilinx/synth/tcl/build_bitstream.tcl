@@ -43,6 +43,12 @@ source $::env(XILINX_SYNTH_TCL_ROOT)/add_xilinx_sources.tcl
 # Load constraints
 import_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/$::env(XILINX_PROJECT_NAME).xdc
 import_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/$::env(BOARD).xdc
+# Management pins: the W5500 on Pmod JA, or the on-board PHY (MGMT_LITEETH)
+if { [info exists mgmt_liteeth] && $mgmt_liteeth } {
+    import_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/$::env(BOARD)-liteeth.xdc
+} elseif { [info exists mgmt_eth] && $mgmt_eth } {
+    import_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/$::env(BOARD)-w5500.xdc
+}
 
 # Import IPS
 puts "\[INFO\] Importing IPs: $::env(IP_LIST_XCI)"
@@ -80,8 +86,9 @@ close $fp
 # Parse for critical warnings. The summary table gives each critical rule
 # ("| ASSIGN-2 | CRITICAL WARNING | ..."); the detail rows give the file of
 # each finding. Findings in third-party RTL taken as is (lint_waived_files:
-# the management controller's PicoRV32, step 16) do not stop the build.
-set lint_waived_files [list picorv32.v]
+# the management controller's PicoRV32, step 16; the generated LiteEth core
+# of MGMT_LITEETH) do not stop the build.
+set lint_waived_files [list picorv32.v liteeth_core.v]
 set lines [split $file_data "\n"]
 set substring "CRITICAL WARNING"
 set line_cnt 0
@@ -217,7 +224,7 @@ report_timing_summary                                                     -file 
 # Memory map of the management controller's firmware RAM, for updatemem
 # (hw/xilinx/mgmt/fw_update.sh: new firmware without a new implementation).
 # The .rpt name has keep_build.sh copy it with the reports.
-if { [info exists mgmt_eth] && $mgmt_eth } {
+if { [info exists mgmt_eth] && $mgmt_eth && !$mgmt_liteeth } {
     source $::env(XILINX_ROOT)/mgmt/write_mmi.tcl
     mgmt_write_mmi $report_dir/mgmt_ram.mmi.rpt
 }

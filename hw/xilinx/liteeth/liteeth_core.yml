@@ -1,0 +1,21 @@
+# LiteEth core for the Etherbone bring-up (make gen -> gen/liteeth_core.v)
+# The Nexys A7's LAN8720 RMII PHY; the FPGA drives its 50 MHz REFCLK.
+
+# PHY
+phy:     LiteEthPHYRMII
+vendor:  xilinx
+toolchain: vivado
+
+# Core
+core:     udp
+clk_freq: 50e6
+
+mac_address: 0x020000500014
+ip_address:  192.168.50.20
+
+# Etherbone (bus access over UDP), as an AXI-Lite master ("mmap")
+etherbone:      True
+etherbone_port: 1234
+# Records are buffered whole (store-and-forward) before they reach the bus: a
+# record longer than this deadlocks the receive path. 256 = 255 words + base.
+etherbone_buffer_depth: 256

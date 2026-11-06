@@ -1,0 +1,6 @@
+# LiteEth core generator, pinned (make gen installs these into .venv)
+migen @ git+https://github.com/m-labs/migen@e19524c963a8342952840983047557707fbe0b6a
+litex @ git+https://github.com/enjoy-digital/litex@2026.08
+liteiclink @ git+https://github.com/enjoy-digital/liteiclink@2026.08
+liteeth @ git+https://github.com/enjoy-digital/liteeth@2026.08
+pyyaml

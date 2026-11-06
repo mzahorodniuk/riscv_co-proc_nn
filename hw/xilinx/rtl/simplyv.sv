@@ -89,11 +89,23 @@ module simplyv (
         output logic [GPIO_OUT_WIDTH -1 : 0]  gpio_out_o
         `ifdef MGMT_ETH
         ,
+          `ifdef MGMT_LITEETH
+        // On-board LAN8720A RMII PHY (management over LiteEth Etherbone)
+        output logic                        eth_refclk_o,
+        output logic                        eth_rstn_o,
+        output logic                        eth_mdc_o,
+        inout  wire                         eth_mdio_io,
+        input  logic                        eth_crsdv_i,
+        input  logic [1:0]                  eth_rxd_i,
+        output logic                        eth_txen_o,
+        output logic [1:0]                  eth_txd_o
+          `else
         // W5500 on Pmod JA (management controller, step 16)
         input  logic                        ja_miso_i,
         output logic                        ja_mosi_o,
         output logic                        ja_cs_n_o,
         output logic                        ja_sclk_o
+          `endif
         `endif
         `ifdef SENS_JB
         ,
@@ -807,6 +819,34 @@ module simplyv (
     // core held (quiesced and in reset)
     assign mgmt_status = {4'b0, mgmt_core_hold & core_quiesced, nn_decouple, ~vio_resetn, nn_decoupled};
 
+  `ifdef MGMT_LITEETH
+    // The same block with the on-board PHY and a LiteEth core in place of
+    // the CPU, firmware and W5500 (eth_mgmt_top.sv), and the PHY's clocks
+    logic clk_eth, clk_eth_locked;
+
+    eth_rmii_clk eth_clk_u (
+        .clk50_i      ( clk_MBUS_50MHz ),
+        .clk_eth_o    ( clk_eth        ),
+        .locked_o     ( clk_eth_locked ),
+        .eth_refclk_o ( eth_refclk_o   )
+    );
+
+    eth_mgmt_top #(
+        .ID_WIDTH ( MBUS_ID_WIDTH   ),
+        .UART_DIV ( 50_000_000 / 9600 )
+    ) mgmt_u (
+        .clk            ( clk_MBUS_50MHz    ),
+        .rst_n          ( rstn_MBUS_50MHz   ),
+        .clk_eth        ( clk_eth           ),
+        .clk_eth_locked ( clk_eth_locked    ),
+        .eth_rstn_o     ( eth_rstn_o        ),
+        .eth_mdc_o      ( eth_mdc_o         ),
+        .eth_mdio_io    ( eth_mdio_io       ),
+        .eth_crsdv_i    ( eth_crsdv_i       ),
+        .eth_rxd_i      ( eth_rxd_i         ),
+        .eth_txen_o     ( eth_txen_o        ),
+        .eth_txd_o      ( eth_txd_o         ),
+  `else
     mgmt_top #(
         .FW_HEX   ( "mgmt_fw.mem"   ),
         .ID_WIDTH ( MBUS_ID_WIDTH   ),
@@ -818,13 +858,14 @@ module simplyv (
         .spi_mosi_o  ( ja_mosi_o         ),
         .spi_cs_n_o  ( ja_cs_n_o         ),
         .spi_miso_i  ( ja_miso_i         ),
+        .aux_o       (                   ),
+  `endif
         .uart_tap_i  ( uart_tx_o         ),
         .uart_inj_o  ( mgmt_uart_inj     ),
         .core_hold_o ( mgmt_core_hold_50 ),
         .soc_reset_o ( mgmt_soc_reset    ),
         .decouple_o  ( mgmt_decouple_50  ),
         .led_o       (                   ),
-        .aux_o       (                   ),
         .status_i    ( mgmt_status_50    ),
         .m_axi_awid      ( mgmt_50_axi_awid      ),
         .m_axi_awaddr    ( mgmt_50_axi_awaddr    ),

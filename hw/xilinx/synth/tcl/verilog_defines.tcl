@@ -21,7 +21,13 @@ if { "$::env(SIMPLYV_PROFILE)" == "hpc" } {
 if { [info exists ::env(MGMT_ETH)] } { set mgmt_eth $::env(MGMT_ETH) } else {
     set mgmt_eth [expr { "$::env(BOARD)" == "Nexys-A7-100T-Master" }]
 }
+# MGMT_LITEETH=1: the same management block over the on-board Ethernet port,
+# with a LiteEth Etherbone core in place of the PicoRV32, firmware and W5500
+# (rtl/mgmt/eth_mgmt_top.sv; implies MGMT_ETH)
+set mgmt_liteeth [expr { [info exists ::env(MGMT_LITEETH)] && $::env(MGMT_LITEETH) == 1 }]
+if { $mgmt_liteeth } { set mgmt_eth 1 }
 if { $mgmt_eth } { lappend verilog_defines MGMT_ETH=1 }
+if { $mgmt_liteeth } { lappend verilog_defines MGMT_LITEETH=1 }
 
 # The sensor (embedded): the core reads it through the AXI Quad SPI on PBUS,
 # on Pmod JB on the Nexys A7-100T unless SENS_JB=0.

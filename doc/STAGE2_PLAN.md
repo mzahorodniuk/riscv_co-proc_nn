@@ -806,6 +806,41 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
 - **Simulation:** `make -C hw/sim/mgmt` (the firmware on the controller against a W5500
   model), `make -C hw/sim/mgmt SPI=10000` at 25 MHz SCLK.
 
+#### LiteEth variant (`MGMT_LITEETH=1`, branch `nexys-liteeth`)
+
+The same management block on the board's own RJ45 (LAN8720A RMII PHY) with a generated
+LiteEth core in place of the PicoRV32, its firmware and the W5500: MAC, ARP, IP, ICMP,
+UDP and Etherbone (bus access over UDP) in hardware. `rtl/mgmt/eth_mgmt_top.sv` keeps
+`mgmt_top`'s control ports and CPU address map (system registers, `mgmt_uart`, the
+ICAP, `mgmt_axi` onto MBUS), so `simplyv.sv` wires both alike; Etherbone is the bus
+master. `192.168.50.20`, UDP 1234 (not .10: both builds can share the subnet).
+
+```bash
+# Build: the default DFX design with the LiteEth block; no sw/mgmt firmware needed
+MGMT_LITEETH=1 DFX=1 XILINX_PROJECT_BUILD_DIR=$PWD/hw/xilinx/build_nexys_liteeth make -C hw/xilinx
+E="python3 sw/host/board_eb.py"            # board_net.py's commands, over Etherbone
+$E info | $E run <elf> --out log | $E uart | $E swap <partial.bit> | $E peek/poke | $E speed
+make -C hw/xilinx/liteeth gen              # regenerate gen/liteeth_core.v (pinned LiteX 2026.08)
+make -C hw/xilinx/liteeth sim_mgmt         # eth_mgmt_top: frames in, MBUS, ICAP, UART loopback
+make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth_bringup_*)
+```
+
+- **Address map additions:** ICAP write window `0x1000_1000`–`0x1000_1FFF` and SINK
+  window `0x1000_2000`–`0x1000_2FFF` (Etherbone write records use incrementing
+  addresses, so one register cannot take a stream). ID reads `"MGEB"`.
+- **On the host now:** the core-hold handshake, the ICAP load with decouple and the STAT
+  readback, the UART polling (`board_eb.py`; `sw/mgmt/main.c` did these on the board).
+- **LiteEth limits found in simulation:** a record is buffered whole before it reaches
+  the bus, so `etherbone_buffer_depth: 256` (the default 16 hangs on any write record of
+  17+ words); one record per packet, at most 255 words. A record with both writes and
+  reads hangs the port until the FPGA is reprogrammed (the record receiver never pops
+  the return address): `board_eb.py` sends them as separate packets and acknowledges
+  each MBUS write record with a read.
+- **Clocking:** an MMCM cascaded from `clk_50` makes the PHY's 50 MHz REF_CLK (ODDR to
+  D5) and the core's RMII clock 54° behind it (`rtl/mgmt/eth_rmii_clk.sv`); RMII I/O
+  timing against the forwarded clock in `Nexys-A7-100T-Master-liteeth.xdc`. The W5500
+  pins moved to `Nexys-A7-100T-Master-w5500.xdc`; `build_bitstream.tcl` imports one.
+
 ---
 
 ## 5. Repository rules
@@ -1721,3 +1756,29 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
   `settings.sh` now sets `XILINX_JTAG_SERIAL` per board. `open_hw_manager.tcl`
   (used by `program_bitstream`, `program_partial` and the VIO targets) and
   `openocd.cfg` use it, and `GDB_PORT` selects OpenOCD's GDB port.
+- 2026-11-06 — **LiteEth management block in the full design** (branch
+  `nexys-liteeth`, `MGMT_LITEETH=1 DFX=1`, the section "LiteEth variant" above).
+  First the standalone bring-up in `hw/xilinx/liteeth` (LiteEth core alone 2,339 LUT,
+  2,676 FF), then the same core inside `eth_mgmt_top` in place of `mgmt_top`.
+  `make -C hw/xilinx/liteeth sim_mgmt` passes (ping, registers, a 255-word MBUS record
+  written and read back, ICAP window in order and bit-swapped, UART loopback, SINK).
+  Full DFX build (`build_nexys_liteeth`, about 1 h 40 min), compared with
+  `build_nexys_step20` (W5500):
+
+  ```
+                     LiteEth (mgmt_u)          W5500 (mgmt_u)
+  mgmt_u             3,730 LUT  3,604 FF       2,142 LUT  1,549 FF
+                     2.5 BRAM36                8 BRAM36
+    of which         liteeth_core 2,703 / 2,725    picorv32 1,047 / 524, mgmt_spi 260 / 331
+  Whole design       31,192 LUT  27,384 FF     29,607 LUT  25,329 FF
+                     35.5 BRAM36  2 MMCM       41 BRAM36  1 MMCM
+  WNS +1.192 ns  WHS +0.024 ns, 0 failing endpoints; pr_verify: impl_f and impl_grey
+  compatible with impl_1
+  RMII (eth_refclk <-> clk_eth_mmcm): in setup +3.717 / hold +0.888,
+                                      out setup +11.560 / hold +0.933
+  ```
+
+  Critical warnings: the waived INFER-2 in the generated `liteeth_core.v` (added to
+  `lint_waived_files` next to `picorv32.v`), plus the ones `build_nexys_step20` already
+  has (the Master XDC's 16 switches and LEDs against 4-bit GPIO ports, three IP clock
+  XDCs). Not yet on the board.

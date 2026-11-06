@@ -63,7 +63,16 @@ set src_file_list [ list \
 # mgmt_top's RAM is initialised from (sw/mgmt, built by the top Makefile).
 # The image is a .mem file: added to the project as a Memory File, synthesis
 # finds it by name ($readmemh("mgmt_fw.mem")) from its run directory.
-if { [info exists mgmt_eth] && $mgmt_eth } {
+if { [info exists mgmt_liteeth] && $mgmt_liteeth } {
+    # LiteEth variant: the generated core (hw/xilinx/liteeth, make gen), no firmware
+    lappend src_file_list \
+        $::env(XILINX_ROOT)/liteeth/gen/liteeth_core.v \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_uart.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/mgmt_axi.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/eth_rmii_clk.sv \
+        $::env(XILINX_ROOT)/rtl/mgmt/eth_mgmt_top.sv
+    puts "\[MGMT\] management over LiteEth Etherbone (on-board PHY)"
+} elseif { [info exists mgmt_eth] && $mgmt_eth } {
     set mgmt_fw $::env(SIMPLYV_ROOT_DIR)/sw/mgmt/build/mgmt_fw.mem
     if { ![file exists $mgmt_fw] } {
         puts stderr "ERROR: $mgmt_fw missing: make -C sw/mgmt"
