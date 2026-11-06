@@ -1781,4 +1781,20 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
   Critical warnings: the waived INFER-2 in the generated `liteeth_core.v` (added to
   `lint_waived_files` next to `picorv32.v`), plus the ones `build_nexys_step20` already
   has (the Master XDC's 16 switches and LEDs against 4-bit GPIO ports, three IP clock
-  XDCs). Not yet on the board.
+  XDCs).
+
+  On the board (cable in the Nexys RJ45, host `enp2s0`, `fpga-mgmt` profile unchanged;
+  the link comes up about 1 s after programming):
+
+  ```
+  ping 192.168.50.20                 0.52 ms average, no loss
+  info / icapreg 0x0C / rm           ID "MGEB", IDCODE 13631093, RM_ID 4e4e0071
+  run hello_world.elf                3,328 B loaded and verified, "Hello World!", 0.2 s
+  speed 4                            7.54 MB/s into the SINK window (W5500: 1.49)
+  swap rm_f / rm_q partial           2,756,796 B in 410 / 383 ms, 6.7-7.2 MB/s
+                                     (W5500: 1,836 ms, 1.50 MB/s), STAT 56107dfc
+  run ae_bench_hls_axi.elf (on Q)    RESULT: PASS, window speed-up 220x
+  ```
+
+  ELF loads stay near 1.3-1.4 MB/s: every MBUS record of 255 words waits for its
+  read acknowledgement (one round trip per kilobyte).
