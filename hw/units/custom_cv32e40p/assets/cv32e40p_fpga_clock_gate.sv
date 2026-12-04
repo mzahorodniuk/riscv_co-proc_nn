@@ -1,6 +1,4 @@
-// FPGA replacement for cv32e40p_sim_clock_gate.sv (simulation-only; its header
-// forbids ASIC and FPGA synthesis). No clock-gating primitive exists in
-// fabric, so this is a plain pass-through, as PULP does for Xilinx targets.
+// FPGA replacement for cv32e40p_sim_clock_gate.sv: a plain pass-through.
 
 module cv32e40p_clock_gate (
     input  logic clk_i,

@@ -6,35 +6,35 @@
 
 
 
-assign MBUS_clk = clk_MBUS_20MHz;
-assign MBUS_rstn = rstn_MBUS_20MHz;
+assign MBUS_clk = clk_MBUS_40MHz;
+assign MBUS_rstn = rstn_MBUS_40MHz;
 
 logic PBUS_clk;
 assign PBUS_clk = clk_MBUS_10MHz;
 logic PBUS_rstn;
 assign PBUS_rstn = rstn_MBUS_10MHz;
 logic BRAM_0_clk;
-assign BRAM_0_clk = clk_MBUS_20MHz;
+assign BRAM_0_clk = clk_MBUS_40MHz;
 logic BRAM_0_rstn;
-assign BRAM_0_rstn = rstn_MBUS_20MHz;
+assign BRAM_0_rstn = rstn_MBUS_40MHz;
 logic DMmem_clk;
-assign DMmem_clk = clk_MBUS_20MHz;
+assign DMmem_clk = clk_MBUS_40MHz;
 logic DMmem_rstn;
-assign DMmem_rstn = rstn_MBUS_20MHz;
+assign DMmem_rstn = rstn_MBUS_40MHz;
 logic CLINT_clk;
-assign CLINT_clk = clk_MBUS_20MHz;
+assign CLINT_clk = clk_MBUS_40MHz;
 logic CLINT_rstn;
-assign CLINT_rstn = rstn_MBUS_20MHz;
+assign CLINT_rstn = rstn_MBUS_40MHz;
 logic PLIC_clk;
-assign PLIC_clk = clk_MBUS_20MHz;
+assign PLIC_clk = clk_MBUS_40MHz;
 logic PLIC_rstn;
-assign PLIC_rstn = rstn_MBUS_20MHz;
+assign PLIC_rstn = rstn_MBUS_40MHz;
 logic NNMEM_0_clk;
-assign NNMEM_0_clk = clk_MBUS_20MHz;
+assign NNMEM_0_clk = clk_MBUS_40MHz;
 logic NNMEM_0_rstn;
-assign NNMEM_0_rstn = rstn_MBUS_20MHz;
+assign NNMEM_0_rstn = rstn_MBUS_40MHz;
 logic NNCTL_0_clk;
-assign NNCTL_0_clk = clk_MBUS_20MHz;
+assign NNCTL_0_clk = clk_MBUS_40MHz;
 logic NNCTL_0_rstn;
-assign NNCTL_0_rstn = rstn_MBUS_20MHz;
+assign NNCTL_0_rstn = rstn_MBUS_40MHz;
 

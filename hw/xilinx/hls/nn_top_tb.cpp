@@ -1,11 +1,9 @@
 // Description: C model run of nn_top() over a list of feature vectors. Used two
 //              ways:
-//                - built with g++ by sw/host/rm_hls.py, it produces the
-//                  expected recon and score of every vector (the reference the
-//                  RTL, the testbench and the board compare against exactly);
+//                - built with g++ by sw/host/rm_q_hls.py, it produces the
+//                  expected recon and score of every vector;
 //                - as the Vitis HLS C-simulation testbench (nn_top.tcl), with
-//                  the g++ results as the expected file, it checks that the
-//                  synthesised C gives the same answers.
+//                  the g++ results as the expected file.
 //
 // Usage: nn_top_tb <features.txt> <out.txt> [expected.txt]
 //   features.txt  "<n>" then n lines of 21 int16 Q2.14 features

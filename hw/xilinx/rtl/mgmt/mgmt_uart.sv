@@ -2,8 +2,7 @@
 //              RX listens to the SoC's UART TX line and queues the bytes for
 //              the network; TX sends network bytes towards the SoC's UART RX
 //              (the top ANDs it with the USB-UART line, both idle high).
-//              The baud divider (clk cycles per bit) is a register, so the
-//              same block serves the SoC's 9600 baud and a faster console.
+//              The baud divider (clk cycles per bit) is a register.
 //
 //              Bus registers (word offsets in addr):
 //                0 DIV    RW  [15:0] clk cycles per bit

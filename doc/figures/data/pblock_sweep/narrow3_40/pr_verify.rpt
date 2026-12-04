@@ -1,0 +1,41 @@
+Command: pr_verify -full_check -initial /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_1/simplyv_routed.dcp -additional {/home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_f/simplyv_routed.dcp /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_grey/simplyv_routed.dcp} -file /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_sweep/runs/narrow3_40/pr_verify.rpt
+Tue Nov 17 08:36:08 2026
+
+INFO: [Constraints 18-1020] PR Verify Summary:
+DCP1: /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_1/simplyv_routed.dcp
+  Number of reconfigurable modules compared = 1
+  Number of partition pins compared         = 191
+  Number of static tiles compared           = 6820
+  Number of static sites compared           = 7450
+  Number of static cells compared           = 41377
+  Number of static routed nodes compared    = 543443
+  Number of static routed pips compared     = 507927
+
+DCP2: /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_f/simplyv_routed.dcp
+  Number of reconfigurable modules compared = 1
+  Number of partition pins compared         = 191
+  Number of static tiles compared           = 6820
+  Number of static sites compared           = 7450
+  Number of static cells compared           = 41377
+  Number of static routed nodes compared    = 543443
+  Number of static routed pips compared     = 507927
+INFO: [Vivado 12-3253] PR_VERIFY: check points /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_1/simplyv_routed.dcp and /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_f/simplyv_routed.dcp are compatible
+INFO: [Constraints 18-1020] PR Verify Summary:
+DCP1: /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_1/simplyv_routed.dcp
+  Number of reconfigurable modules compared = 1
+  Number of partition pins compared         = 191
+  Number of static tiles compared           = 6820
+  Number of static sites compared           = 7450
+  Number of static cells compared           = 41377
+  Number of static routed nodes compared    = 543443
+  Number of static routed pips compared     = 507927
+
+DCP2: /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_grey/simplyv_routed.dcp
+  Number of reconfigurable modules compared = 1
+  Number of partition pins compared         = 191
+  Number of static tiles compared           = 6820
+  Number of static sites compared           = 7450
+  Number of static cells compared           = 41377
+  Number of static routed nodes compared    = 543443
+  Number of static routed pips compared     = 507927
+INFO: [Vivado 12-3253] PR_VERIFY: check points /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_1/simplyv_routed.dcp and /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base/simplyv.runs/impl_grey/simplyv_routed.dcp are compatible

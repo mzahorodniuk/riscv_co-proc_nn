@@ -1,0 +1,28 @@
+1794790230259 
+1794790230318 === AE cycle counts, co-processor, features on the RP, APU (custom-0) ===
+1794790230354 RM_ID 0x4e4e0071  caps 0x00000003
+1794790230356 
+1794790230461 --- averages over 8 windows ---
+1794790230508 raw window into NNMEM (CPU copy)  : 5171 cycles
+1794790230557 features, co-processor            : 559 cycles
+1794790230608 FFIN 0 job (STAT)                 : 162 cycles
+1794790230657 window, co-processor              : 671 cycles
+1794790230707 FFIN 1 job (STAT)                 : 293 cycles
+1794790230760 features, CPU only                : 103850 cycles
+1794790230814 inference, CPU only               : 57908 cycles
+1794790230865 window, CPU only                  : 161758 cycles
+1794790230912 feature speed-up                  : 185.77x
+1794790230960 window speed-up                   : 241.07x
+1794790231005 same, with the NNMEM copy         : 27.68x
+1794790231007 
+1794790231046 --- cost per op, APU (custom-0) ---
+1794790231113 empty loop (reference)                           1.87 cycles/op
+1794790231181 BRAM load                                       13.79 cycles/op
+1794790231248 BRAM store                                       7.85 cycles/op
+1794790231319 NNCTL register load (ARG_A)                     13.85 cycles/op
+1794790231384 NNCTL register store (ARG_A)                     7.25 cycles/op
+1794790231451 APU  INFO 0 (answered by the shim)              10.25 cycles/op
+1794790231521 APU  INFO 1 (round trip through the RP)         14.90 cycles/op
+1794790231586 APU  WRF2                                        6.87 cycles/op
+1794790231589 
+1794790231603 RESULT: PASS

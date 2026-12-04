@@ -5,7 +5,7 @@
 #     make [FEAT=hls|cpu] [BACKEND=apu|axi] [CORE=...]
 #                           -> bin/ae_ride_<FEAT>_<BACKEND>.elf
 #     make chunks [HOP=1]   rides -> NNMEM chunks + GDB script + references,
-#                           into run_hop<HOP>/ (sw/host/ae_ride.py export)
+#                           into run_hop<HOP>/ (sw/host/ae_ride_ref.py export)
 #     make run [HOP=1] [GDB_PORT=3004] [FEAT=...] [BACKEND=...]
 #                           GDB loads the ELF and feeds the chunks through an
 #                           OpenOCD already listening on GDB_PORT
@@ -16,7 +16,7 @@
 #   BACKEND=apu: custom-0 instructions (CV32E40P only); axi: loads and stores
 #             to NNCTL, for any core.
 #
-#   sw/host/ae_ride.sh does chunks + run with the UART logged and the board's
+#   sw/host/ae_ride_run.sh does chunks + run with the UART logged and the board's
 #   report compared with the reference's.
 
 #########
@@ -76,9 +76,8 @@ LIB_INC_LIST     = $(LIB_INC_TINYIO) $(LIB_INC_SIMPLYV)
 
 include $(SW_ROOT)/SoC/common/config.mk
 
-# Integer-only, but 64-bit accumulators need libgcc's __muldi3 / __divdi3.
-# Those are ordinary integer helpers, not soft-float. The shared LDFLAGS pass
-# -nostdlib, which excludes libgcc, so add it back for the correct multilib.
+# 64-bit accumulators need libgcc's __muldi3 / __divdi3. The shared LDFLAGS
+# pass -nostdlib, which excludes libgcc, so add it back for the correct multilib.
 LIBGCC   := $(shell $(CC) -march=$(ARCH) -mabi=$(ABI) -print-libgcc-file-name)
 LDFLAGS  += $(LIBGCC)
 
@@ -90,11 +89,12 @@ include $(SW_ROOT)/SoC/common/Makefile
 
 HOP      ?= 1
 REF_ROOT ?= $(HOME)/maintenance_prediction
+ML_ENV   ?= $(HOME)/.venvs/ml
 RUN_DIR  ?= run_hop$(HOP)
 GDB_PORT ?= 3004
 
 chunks:
-	$(REF_ROOT)/.venv/bin/python $(SW_ROOT)/host/ae_ride.py export --hop $(HOP) \
+	$(ML_ENV)/bin/python $(SW_ROOT)/host/ae_ride_ref.py export --hop $(HOP) \
 		--ref $(REF_ROOT) --out $(RUN_DIR)
 
 run: bin/$(PROGRAM_NAME).elf

@@ -1,27 +1,22 @@
-"""FINN build of the step-18 network (RM F): the Brevitas QONNX model
+"""FINN build of the network (RM F): the Brevitas QONNX model
 (sw/host/models/qonnx/, power-of-two scales, FLOOR) to a stitched dataflow
 design, kept as plain Verilog for the reconfigurable partition.
 
-Runs inside the FINN v0.10.1 Docker container (Vivado and Vitis HLS 2022.2);
+Runs inside the FINN v0.10.1 Docker container;
 use hw/xilinx/finn/run.sh, not this file directly.
 
 What FINN builds, and what is left to the RP wrapper (nn_finn/nn_rp.sv):
   - The input Quant (Q2.14, 16 bit) is removed: the features enter as INT16
     codes, followed by Mul(2^-14), which streamlining absorbs.
-  - The output Quant (Q2.14, 16 bit) is removed too: FINN would make it a
-    MultiThreshold with 65,535 thresholds per channel. The dataflow design ends
+  - The output Quant (Q2.14, 16 bit) is removed too. The dataflow design ends
     with the last MVAU's accumulator; the scale Mul and the bias Add that are
     left outside the dataflow partition, and the floor/saturation to Q2.14, are
-    done by the wrapper (sw/host/rm_finn.py checks that nothing else is
-    left and writes them into rm_f/nn_weights_pkg.sv).
+    done by the wrapper.
   - FINN computes the thresholds of a Quant activation for rounding to nearest
     (ties up), whatever its rounding_mode; the model rounds with FLOOR, so every
-    threshold is moved up by half a step (exact, the steps are powers of two).
-  - Thresholds are standalone layers (RTL, binary search) instead of being inside
-    the MVAUs: 255 thresholds per output in parallel comparators would cost tens
-    of thousands of LUTs.
+    threshold is moved up by half a step.
 
-Outputs in build/out/ (bind-mounted, read on the host by rm_finn.py):
+Outputs in build/out/ (bind-mounted, read on the host by rm_f_finn.py):
   parent.onnx, dataflow.onnx      the model around and inside the partition
   finn_design.v                   the stitched design as one Verilog file
   *.dat                           memory initialisation the design reads
@@ -104,9 +99,8 @@ def step_strip_io_quant(model: ModelWrapper, cfg):
 
 def step_integer_thresholds(model: ModelWrapper, cfg):
     """The streamlined thresholds are integers already (power-of-two scales), but
-    still typed FLOAT32, which the HW conversion refuses; v0.10.1's
-    RoundAndClipThresholds sets the type only when it changes a value. Give
-    them the input's integer type (minimize_bit_width narrows it later)."""
+    still typed FLOAT32, which the HW conversion refuses. Give
+    them the input's integer type."""
     from finn.transformation.streamline.round_thresholds import RoundAndClipThresholds
     from qonnx.transformation.infer_datatypes import InferDataTypes
     model = model.transform(RoundAndClipThresholds())
@@ -183,7 +177,7 @@ def main():
         step_create_stitched_ip,
         step_export_rtl,
     ]
-    until = os.environ.get("FINN_UNTIL")         # stop after this step (exploring the flow)
+    until = os.environ.get("FINN_UNTIL")         # stop after this step
     if until:
         names = [st if isinstance(st, str) else st.__name__ for st in steps]
         steps = steps[: names.index(until) + 1]

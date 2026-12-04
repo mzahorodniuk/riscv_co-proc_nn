@@ -1,0 +1,78 @@
+[board_uart] /dev/serial/by-id/usb-Digilent_Digilent_USB_Device_210292B065FF-if01-port0 -> /home/misha/riscv_co-processor_nexys/sw/SoC/examples/ae_ride/run_hop104/uart_hls_apu_20261116_014519.log
+chunk 1/52: FHI ride 1
+chunk 2/52: FHI ride 1
+chunk 3/52: FHI ride 2
+chunk 4/52: FHI ride 2
+chunk 5/52: FHI ride 3
+chunk 6/52: FHI ride 3
+chunk 7/52: FHI ride 3
+chunk 8/52: FHI ride 4
+chunk 9/52: FHI ride 4
+chunk 10/52: FHI ride 4
+chunk 11/52: FHI ride 5
+chunk 12/52: FHI ride 5
+chunk 13/52: FHI ride 5
+chunk 14/52: FHI ride 6
+chunk 15/52: FHI ride 6
+chunk 16/52: FHI ride 7
+chunk 17/52: FHI ride 7
+chunk 18/52: FHI ride 8
+chunk 19/52: FHI ride 8
+chunk 20/52: FHI ride 8
+chunk 21/52: FHI ride 9
+chunk 22/52: FHI ride 9
+chunk 23/52: FHI ride 9
+chunk 24/52: FHI ride 10
+chunk 25/52: FHI ride 10
+chunk 26/52: FHI ride 10
+chunk 27/52: FHI-BREAK ride 1
+chunk 28/52: FHI-BREAK ride 1
+chunk 29/52: FHI-BREAK ride 2
+chunk 30/52: FHI-BREAK ride 2
+chunk 31/52: FHI-BREAK ride 3
+chunk 32/52: FHI-BREAK ride 3
+chunk 33/52: FHI-BREAK ride 3
+chunk 34/52: FHI-BREAK ride 4
+chunk 35/52: FHI-BREAK ride 4
+chunk 36/52: FHI-BREAK ride 4
+chunk 37/52: FHI-BREAK ride 5
+chunk 38/52: FHI-BREAK ride 5
+chunk 39/52: FHI-BREAK ride 5
+chunk 40/52: FHI-BREAK ride 6
+chunk 41/52: FHI-BREAK ride 6
+chunk 42/52: FHI-BREAK ride 7
+chunk 43/52: FHI-BREAK ride 7
+chunk 44/52: FHI-BREAK ride 8
+chunk 45/52: FHI-BREAK ride 8
+chunk 46/52: FHI-BREAK ride 8
+chunk 47/52: FHI-BREAK ride 9
+chunk 48/52: FHI-BREAK ride 9
+chunk 49/52: FHI-BREAK ride 9
+chunk 50/52: FHI-BREAK ride 10
+chunk 51/52: FHI-BREAK ride 10
+chunk 52/52: FHI-BREAK ride 10
+Breakpoint 2, _exit_wfi_ok () at /home/misha/riscv_co-processor_nexys/sw/SoC/common/startup.s:223
+set        ride      device    main.py   dev-py  score device / main.py
+FHI           1    0.645105   0.644250   +0.13%  60.786404 / 60.818004
+FHI           2    0.610209   0.611934   -0.28%  62.103750 / 62.037271
+FHI           3    0.619312   0.619466   -0.02%  61.754605 / 61.748741
+FHI           4    0.625689   0.624183   +0.24%  61.512397 / 61.569413
+FHI           5    0.630832   0.629008   +0.29%  61.318385 / 61.387038
+FHI           6    0.750237   0.746166   +0.55%  57.135118 / 57.268335
+FHI           7    0.733300   0.736124   -0.38%  57.693407 / 57.599589
+FHI           8    0.809221   0.798965   +1.28%  55.272407 / 55.587505
+FHI           9    0.714989   0.708907   +0.86%  58.309422 / 58.516928
+FHI          10    0.684043   0.678130   +0.87%  59.380922 / 59.590137
+FHI-BREAK     1    0.979654   0.975070   +0.47%  50.513889 / 50.631109
+FHI-BREAK     2    1.229446   1.221678   +0.64%  44.854197 / 45.011029
+FHI-BREAK     3    0.994748   0.984808   +1.01%  50.131641 / 50.382699
+FHI-BREAK     4    1.161911   1.158032   +0.33%  46.255378 / 46.338521
+FHI-BREAK     5    1.257267   1.253215   +0.32%  44.301357 / 44.381029
+FHI-BREAK     6    1.315452   1.311912   +0.27%  43.188108 / 43.254236
+FHI-BREAK     7    1.273597   1.262543   +0.88%  43.983166 / 44.198055
+FHI-BREAK     8    1.142185   1.135952   +0.55%  46.681307 / 46.817523
+FHI-BREAK     9    1.275038   1.262911   +0.96%  43.955316 / 44.190861
+FHI-BREAK    10    1.406049   1.402266   +0.27%  41.561914 / 41.627355
+
+rides reported by the device: 20 of 20
+RESULT: PASS

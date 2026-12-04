@@ -1,0 +1,30 @@
+1794790283533 
+1794790283588 === AE cycle counts, co-processor, features on the RP, AXI (NNCTL) ===
+1794790283625 RM_ID 0x4e4e0066  caps 0x00000003
+1794790283627 
+1794790283727 --- averages over 8 windows ---
+1794790283779 raw window into NNMEM (CPU copy)  : 5171 cycles
+1794790283829 features, co-processor            : 620 cycles
+1794790283879 FFIN 0 job (STAT)                 : 162 cycles
+1794790283930 window, co-processor              : 781 cycles
+1794790283978 FFIN 1 job (STAT)                 : 342 cycles
+1794790284032 features, CPU only                : 103402 cycles
+1794790284084 inference, CPU only               : 57803 cycles
+1794790284136 window, CPU only                  : 161205 cycles
+1794790284187 feature speed-up                  : 166.77x
+1794790284230 window speed-up                   : 206.40x
+1794790284281 same, with the NNMEM copy         : 27.08x
+1794790284282 
+1794790284313 --- cost per op, AXI (NNCTL) ---
+1794790284380 empty loop (reference)                           1.87 cycles/op
+1794790284448 BRAM load                                       13.79 cycles/op
+1794790284516 BRAM store                                       7.85 cycles/op
+1794790284583 NNCTL register load (ARG_A)                     13.85 cycles/op
+1794790284654 NNCTL register store (ARG_A)                     7.25 cycles/op
+1794790284719 AXI  INFO 0 (2 stores + load)                   30.65 cycles/op
+1794790284786 AXI  INFO 1 (2 stores + load)                   33.65 cycles/op
+1794790284854 AXI  INFO 1, read-issue only (load)             18.93 cycles/op
+1794790284922 AXI  WRF2 (2 stores + load)                     33.31 cycles/op
+1794790284989 AXI  WRF2, write-issued (2 stores)              18.62 cycles/op
+1794790284991 
+1794790285006 RESULT: PASS

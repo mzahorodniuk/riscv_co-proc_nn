@@ -36,7 +36,7 @@ JTAG while the CPU keeps running.
 |---|---|
 | inference, co-processor vs CPU `infer()` (RM A) | **550 vs 64,000 cycles (116x)** |
 | cycles per window (features + inference), vs CPU only / vs Stage 1 | **104,409: 1.60x / 1.69x** |
-| smallest real-time hop at 416 Hz | **3** (CPU only and Stage 1: 4) |
+| smallest real-time hop at 208 Hz | **2** (CPU only and Stage 1: 2) |
 | answers checked, all right | every simulation vector and board run; **`bad = 0` over 33,565,059 checked inferences, across 63 partial reconfigurations with the application running** |
 | networks in the same RP | 3 RMs + greybox: two 21-32-2-32-21 networks and a **21-24-12-3-12-24-21** one, from the same RTL |
 | partial bitstream / load time | 495,067 B / **189 ms at 30 MHz TCK** (852 ms at 5 MHz); RP decoupled 0.5-0.75 s per swap |
@@ -48,7 +48,8 @@ JTAG while the CPU keeps running.
 | **feature extraction in the RP (step 11, Nexys)** | **raw window → score in 1,086 cycles vs 167,234 on the CPU (154x)**; features bit-exact; RP 4,758 LUT, 20 DSP; swap test `bad = 0` over 1,084,265 windows |
 | **step 11 on the Arty A7-35T** | smaller feature unit (same ops, bit-exact): RP with RM A 3,941 LUT, 20 DSP, in a Pblock widened to 1,300 slices; window **1,089 cycles (154x)**, 30/30 runs PASS for A, B, C on both paths; timing met (WNS +14.764, WHS +0.012 ns) |
 | **features from Vitis HLS (step 15 stage 2, Nexys)** | the hand-written feature unit replaced by a C++ kernel behind a thin wrapper: bit-exact on every RM; window with RM A **986 cycles** (RTL unit 1,089); feature unit 2,153 vs 1,169 LUT out of context (Q10) |
-| **the core reads the sensor (step 19, Nexys)** | stock AXI Quad SPI on a DRDY interrupt instead of the custom sensor DMA: all 20 rides bit-exact at hop 104 and hop 1 (416 Hz), core load **8.7 %** at hop 1 (DMA: 3.4 %); design 1,022 LUT smaller (Q13) |
+| **the core reads the sensor (step 19, Nexys)** | stock AXI Quad SPI on a DRDY interrupt instead of the custom sensor DMA: all 20 rides bit-exact at hop 104 and hop 1; core load at 208 Hz **4.4 %** at hop 1 (DMA: 1.7 %); design 1,022 LUT smaller. Re-tested with the STM32 on Pmod JB at 208 Hz (step 20, RM Q and F): 20 of 20 rides, 0 overruns, core load **3.1 % / 4.0 %** at hop 104 / hop 1 (Q13) |
+| **the SoC at 40 MHz (Nexys, Q14)** | main clock 20 → **40 MHz** (Fmax ≈ 41-42 MHz; 50 MHz fails by 5 ns), WNS +1.053 ns; every board test passes with the same cycle counts, so windows/s double (RM Q, APU: **59,613**); the core alone now scores every sample at 208 Hz |
 | repeatability (N = 30, `doc/REPEATABILITY.md`) | every co-processor test 30 times on both boards: all PASS, cycle counts identical in every run |
 
 - **Inference is no longer the problem:** it is 0.5 % of a window. Feature extraction (99.5 %)
@@ -123,6 +124,7 @@ differs: six layers instead of four, a 3-wide latent instead of 2.
 | `build_nexys_feathls` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C, H with the HLS feature unit (`FEAT=hls`), greybox; wide Pblock; sensor DMA | Q10 stage 2: the features from Vitis HLS |
 | `build_nexys_senscpu` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, B, C, H (`FEAT=hls`), greybox; wide Pblock; Quad SPI, no sensor DMA | Q13: the core reads the sensor |
 | `build_nexys_sdma1` (Nexys worktree) | Nexys A7-100T | CV32E40P | A, static (`SDMA=1`) | Q13: the sensor DMA still builds and runs |
+| `build_nexys_40mhz` (branch `nexys-liteeth`) | Nexys A7-100T | CV32E40P at **40 MHz** | Q, F, greybox; LiteEth management, `SENS_JB=1` | Q14: the SoC at 40 MHz |
 
 ---
 
@@ -142,10 +144,10 @@ order.
 | Q7 | **Robustness.** Can any swap, decouple, greybox, timeout or second bus master produce a wrong result or a hang? | swap monitor (`bad` counter); two-master test; testbench fault tests |
 | Q8 | **Cost.** What does each piece of infrastructure cost in area, how full is the Pblock for each RM, does timing close, and how much headroom is left on the 35T and on the 100T? | Vivado reports of every kept build (`stage2_collect.py`) |
 | Q9 | **Feature extraction (step 11).** Can the RP also compute the features from the raw window, bit-exact, and what does that do to the window, the area and the swap behavior? | unit testbench with raw windows; `ae_feat[_axi]` per RM; swap test with `coproc_loop_feat` (Nexys) |
-| Q11 | **Sensor stream (step 17).** Can samples go from a sensor straight into NNMEM, so the CPU never copies a window, and what is left for the CPU per window? | DMA testbench against an AXI memory (`hw/sim/sdma`); `ae_stream` on the board, all 20 rides at hop 104 and hop 1 at 416 Hz through the sensor emulator, fed over Ethernet |
+| Q11 | **Sensor stream (step 17).** Can samples go from a sensor straight into NNMEM, so the CPU never copies a window, and what is left for the CPU per window? | DMA testbench against an AXI memory (`hw/sim/sdma`); `ae_stream` on the board, all 20 rides at hop 104 and hop 1 through the sensor emulator (played at 416 Hz, twice the recording's 208 Hz), fed over Ethernet |
 | Q10 | **Generated network (step 15).** What do accuracy, speed and area become when the network RM is generated by hls4ml + Vitis HLS instead of written by hand? | accuracy gate in the generator; unit testbench against the HLS C model; area sweep out of context; `ae_feat[_axi]` with H; swap test A → H → C → grey → A (Nexys) |
 | Q12 | **One quantised model, two generators, four cores (step 18).** Does a Brevitas QAT model, exported once to QONNX, give bit-exact RMs through both FINN and hls4ml, what do they cost against the hand-written and float-hls4ml RMs, and does the co-processor work the same under every core of the SoC? | integer reference vs QONNX; generator C model / FINN rtlsim vs reference; `coproc_rm`; `coproc_soc` on CV32E40P, Ibex, PicoRV32; DFX build per core; `ae_feat[_axi]`, `ae_coproc[_axi]`, swap tests, `ae_stream` (Nexys) |
-| Q13 | **The core reads the sensor (step 19).** Without the sensor DMA, can the core read every sample itself through a stock AXI Quad SPI on a DRDY interrupt and still score every window in real time, and what does that cost in CPU time and area against the DMA? | `hw/sim/sens_emu`; `ae_stream_cpu` on the board, all 20 rides at hop 104 and hop 1 at 416 Hz through the emulator, fed over Ethernet; Vivado reports of both builds |
+| Q13 | **The core reads the sensor (step 19).** Without the sensor DMA, can the core read every sample itself through a stock AXI Quad SPI on a DRDY interrupt and still score every window in real time, and what does that cost in CPU time and area against the DMA? | `hw/sim/sens_emu`; `ae_stream_cpu` on the board, all 20 rides at hop 104 and hop 1 through the emulator (played at 416 Hz), fed over Ethernet; Vivado reports of both builds |
 
 ---
 
@@ -190,7 +192,7 @@ testbench).
 - `sw/host/stage2_eval.sh <tag> <build> <apu|axi>` runs the whole board sequence on one
   build: control, each RM (A, then C and B loaded as partials), benchmarks, the swap test,
   the TCK sweep and the two-master test.
-- `sw/host/board.sh` does one step (program / run / start / swap); `board_uart.py` records the
+- `sw/host/board_jtag.sh` does one step (program / run / start / swap); `uart_log.py` records the
   UART with the host's time on every line; `hw/xilinx/scripts/utils/swap_sequence.tcl`
   loads a sequence of partials in one Vivado session and prints a timestamp for every
   decouple / programmed / recouple event, so the device log and the host events share one
@@ -226,17 +228,17 @@ integration test fails, so it catches that hazard.
 
 Per window (8 golden windows, 20 MHz; feature extraction always on the CPU):
 
-| Configuration | Feature | Inference | **Total** | vs CPU only | vs Stage 1 | smallest real-time hop at 416 Hz |
+| Configuration | Feature | Inference | **Total** | vs CPU only | vs Stage 1 | smallest real-time hop at 208 Hz |
 |---|---|---|---|---|---|---|
-| CPU only (all-BRAM `ae_opt`) | 103,419 | 63,813 | **167,232** | — | 1.06x | 4 |
-| Stage 1 system (DDR3 + cache) | 106,203 | 70,566 | **176,769** | 0.95x | — | 4 |
-| **Stage 2, RM A, APU** | 103,859 | 550 | **104,409** | **1.60x** | **1.69x** | **3** |
-| Stage 2, RM B, APU | 103,859 | 550 | 104,409 | 1.60x | 1.69x | 3 |
-| Stage 2, RM C, APU | 103,859 | 586 | 104,445 | 1.60x | 1.69x | 3 |
-| Stage 2, RM A, AXI (CV32E40P) | 103,855 | 958 | 104,813 | 1.60x | 1.69x | 3 |
-| Ibex, CPU only (`ae_opt`) | 105,337 | 69,764 | 175,101 | (Ibex's own reference) | 1.01x | 4 |
-| Ibex + RM A, AXI | 105,953 | 940 | 106,893 | 1.65x (vs Ibex's 176,046) | 1.65x | 3 |
-| Nexys A7-100T, RM A, APU / AXI | 103,859 | 550 / 958 | 104,409 / 104,813 | 1.60x | 1.69x | 3 |
+| CPU only (all-BRAM `ae_opt`) | 103,419 | 63,813 | **167,232** | — | 1.06x | 2 |
+| Stage 1 system (DDR3 + cache) | 106,203 | 70,566 | **176,769** | 0.95x | — | 2 |
+| **Stage 2, RM A, APU** | 103,859 | 550 | **104,409** | **1.60x** | **1.69x** | **2** |
+| Stage 2, RM B, APU | 103,859 | 550 | 104,409 | 1.60x | 1.69x | 2 |
+| Stage 2, RM C, APU | 103,859 | 586 | 104,445 | 1.60x | 1.69x | 2 |
+| Stage 2, RM A, AXI (CV32E40P) | 103,855 | 958 | 104,813 | 1.60x | 1.69x | 2 |
+| Ibex, CPU only (`ae_opt`) | 105,337 | 69,764 | 175,101 | (Ibex's own reference) | 1.01x | 2 |
+| Ibex + RM A, AXI | 105,953 | 940 | 106,893 | 1.65x (vs Ibex's 176,046) | 1.65x | 2 |
+| Nexys A7-100T, RM A, APU / AXI | 103,859 | 550 / 958 | 104,409 / 104,813 | 1.60x | 1.69x | 2 |
 
 - **Inference: 116x faster** over the APU (550 cycles vs 64,000 for the CPU's `infer()` in
   the same run), 67x over AXI. The RM itself is busy 391 cycles (A, B) or 427 (C); the rest
@@ -244,9 +246,10 @@ Per window (8 golden windows, 20 MHz; feature extraction always on the CPU):
 - **The window is now bounded by feature extraction:** 99.5 % of the 104,409 cycles. That
   caps the gain at 1.60x (Amdahl) whatever the co-processor does. It is step 11's target
   (feature-extraction ops in the same RP).
-- **Real time.** A window of 104,409 cycles takes 5.2 ms. At 416 Hz a new sample arrives
-  every 2.4 ms, so the system keeps up with a hop of 3 samples (4 before). The deployed hop
-  of 104 has a 48x margin (2.17 samples are needed).
+- **Real time.** A window of 104,409 cycles takes 5.2 ms. At 208 Hz a new sample arrives
+  every 4.8 ms (96,154 cycles), so the system keeps up with a hop of 2 samples, the same
+  hop the CPU alone and Stage 1 reach: at this rate inference on the co-processor alone
+  does not lower the hop. The deployed hop of 104 has a 96x margin (1.09 samples are needed).
 - Through NNMEM (the CPU stores 11 feature words, RUN reads them over port B and writes
   recon + score back), inference costs 1,035 cycles: 11 bus stores cost more than 11
   co-processor instructions. NNMEM pays off once the co-processor reads the raw window
@@ -538,7 +541,7 @@ The static design does not change.
 - **The window is no longer CPU-bound:** 1,086 cycles against 167,232 for `ae_opt` (154x),
   104,409 with inference alone on the co-processor (96x) and 176,769 for Stage 1 (163x).
   Inside the RM, FWIN takes 325 cycles and FFIN 265. RUN takes 391 (A, B) or 427 (C).
-- **Real time.** 1,086 cycles is 54 µs; a sample arrives every 2.4 ms at 416 Hz. A window
+- **Real time.** 1,086 cycles is 54 µs; a sample arrives every 4.8 ms at 208 Hz. A window
   can be scored at every sample (hop 1). That still holds when the CPU first copies the
   window into NNMEM (6,258 cycles).
 - **The copy is now the largest cost** when the samples arrive in the CPU's memory: 5,172
@@ -644,7 +647,7 @@ RM H is RM A's float model (`daeparam_fhi.pt`, 21-32-2-32-21) converted by hls4m
 (post-training `ap_fixed`, 16-bit weights and activations) and synthesised by Vitis HLS
 2024.2 together with a 48-line C++ top that adds the score (`hw/xilinx/hls/nn_top.cpp`).
 The RP wrapper `nn_hls/nn_rp.sv` keeps the ops, NNMEM and the hand-written feature unit;
-stage 2 moves the features into HLS too. Generator: `sw/host/rm_hls.py`.
+stage 2 moves the features into HLS too. Generator: `sw/host/rm_q_hls.py`.
 
 **Correctness.** H is not bit-exact with A: its reference is the C model of `nn_top()`.
 - **Accuracy** (per-ride mean score on the 2,166 dataset windows, healthy max / faulty
@@ -692,7 +695,7 @@ The hand-written `nn_feat.sv` is replaced by a Vitis HLS kernel,
 `hw/xilinx/hls/feat/feat_top.cpp` (a port of `extract_features()`), behind a thin wrapper
 with the same module name and ports (`coproc/feat_hls/nn_feat_hls.sv`), so neither RP
 wrapper changes. `FEAT=hls` (now the default) or `FEAT=rtl` picks the unit in every build
-and bench. A new feature is a C++ edit and `rm_hls.py --feat`.
+and bench. A new feature is a C++ edit and `rm_q_hls.py --feat`.
 
 | Feature unit | `nn_feat.sv` (RTL) | `feat_top` (HLS) |
 |---|---|---|
@@ -727,10 +730,12 @@ the latest window. The core then issues only `FCLR; FWIN (one piece, or two when
 window wraps the ring); FFIN 1; WAIT`. For odd starts the DMA keeps a second copy of the
 ring shifted by one sample, so every window is word-aligned for FWIN. The sensor is the
 built-in emulator, which follows the LSM6DSO register layout; the host fills its FIFO over
-Ethernet (`sw/host/sdma_feed.py`), and the emulator releases one sample every 2.4 ms
-(416 Hz). Each ride restarts the stream, so its windows sit where the reference's do.
+Ethernet (`sw/host/sdma_feed.py`), and the emulator released one sample every 2.4 ms
+(416 Hz, twice the rides' real 208 Hz; the cycle counts do not depend on the rate, and the
+loads below are scaled to 208 Hz). Each ride restarts the stream, so its windows sit where
+the reference's do.
 
-| All 20 rides (FHI + FHI-BREAK), RM A, 416 Hz | hop 104 | hop 1 |
+| All 20 rides (FHI + FHI-BREAK), RM A, played at 416 Hz | hop 104 | hop 1 |
 |---|---|---|
 | samples streamed | 227,344 | 228,515 |
 | windows scored / produced | 2,166 / 2,166 | 224,375 / 224,375 |
@@ -739,7 +744,7 @@ Ethernet (`sw/host/sdma_feed.py`), and the emulator releases one sample every 2.
 | MISSED windows, DMA errors, error answers | 0 | 0 |
 | CPU cycles per window, interrupt handler (max) | **1,646** (1,695) | **1,658** (1,727) |
 | of which the co-processor's ops | 1,125 | 1,138 |
-| CPU load at 416 Hz | 0.03 % | 3.4 % |
+| CPU load at 208 Hz (half the 416 Hz run's 0.03 % / 3.4 %) | 0.02 % | 1.7 % |
 
 - **The copy is gone.** Before, the CPU spent 5,172 cycles copying a window into NNMEM and
   1,086 on the co-processor's ops: 6,258 per window. With the DMA it spends 1,658 in the
@@ -751,7 +756,7 @@ Ethernet (`sw/host/sdma_feed.py`), and the emulator releases one sample every 2.
   Nearly all of it is the 7 SPI bytes at 2.5 MHz. It does not stall the core: the ring
   writes contend only with CPU accesses to NNMEM port A, and FWIN reads port B.
 - **Hop 1 in real time** needs the mirror. The ring keeps a window valid for 1,840 samples
-  (4.4 s) after it is produced; the CPU needed under 1,800 cycles of the 48,077 between
+  (8.8 s) after it is produced; the CPU needed under 1,800 cycles of the 96,154 between
   samples.
 - **Area:** `sdma_top` 1,498 LUT, 1,205 FF, 1 RAMB36 (the emulator's FIFO); the crossbar,
   now 6 × 8, costs another 738 LUT. Timing: WNS +6.555 ns, WHS +0.021 ns in all five runs;
@@ -780,7 +785,7 @@ Every golden result comes from `lib/qonnx_int.py`, an integer forward pass of th
 - **Simulation on three cores** (`hw/sim/coproc_soc`, `make all-cores`): CV32E40P (APU and
   NNCTL), Ibex and PicoRV32 × RMs A, H, Q, F, with and without 30 % grant stalls: 32 of 32 PASS.
 - **Board**: every row below PASS bit-exact; every swap test **bad = 0**; all 20 rides through
-  the sensor DMA (hop 104, 416 Hz) bit-exact on F and Q, MISSED 0.
+  the sensor DMA (hop 104, played at 416 Hz) bit-exact on F and Q, MISSED 0.
 
 **Performance** (20 MHz; window = FWIN + FFIN 1 + WAIT from a raw window in NNMEM;
 CPU = the same core extracting features and inferring alone):
@@ -798,19 +803,19 @@ itself runs 180 cycles (F) or 131 (Q) from RUN to done; the rest is the bus and 
 With the sensor DMA the interrupt handler takes 1,408 (F) / 1,359 (Q) cycles per window,
 against 1,646 with A.
 
-**Speed-up over the core alone** (performance campaign, `sw/host/campaign_perf.sh` +
-`campaign_perf_report.py`, N = 10 runs of every program on every core and RM, **460 of 460 PASS**;
+**Speed-up over the core alone** (performance campaign, `sw/host/campaign_speedup.sh` +
+`campaign_speedup_report.py`, N = 10 runs of every program on every core and RM, **460 of 460 PASS**;
 data and full table in `doc/figures/data/perf_qonnx/`). The baseline is `ae_qonnx`: the
 same QONNX network and the same feature extraction run by the core alone, bit-exact with
 F and Q, so the speed-up compares equal work. Run-to-run spread is under one cycle.
 
-| core | CPU alone: inference / window | path | inference F / Q | window F / Q | windows/s (F / Q) | smallest hop at 416 Hz: CPU → co-processor |
+| core | CPU alone: inference / window | path | inference F / Q | window F / Q | windows/s (F / Q) | smallest hop at 208 Hz: CPU → co-processor |
 |---|---|---|---|---|---|---|
-| CV32E40P | 57,803 / 161,225 | APU | **168x / 196x** | **184x / 194x** | 22,779 / 24,125 | 4 → 1 |
-| CV32E40P | | NNCTL | 78x / 83x | 173x / 183x | 21,459 / 22,650 | 4 → 1 |
-| Ibex | 63,728 / 169,068 | NNCTL | 88x / 94x | 180x / 190x | 21,299 / 22,472 | 4 → 1 |
-| PicoRV32 | 105,486 / 290,660 | NNCTL | 76x / 79x | **268x / 281x** | 18,450 / 19,324 | 7 → 1 |
-| MicroBlaze-V | 78,053 / 219,187 | NNCTL | 85x / 90x | 221x / 232x | 20,121 / 21,164 | 5 → 1 |
+| CV32E40P | 57,803 / 161,225 | APU | **168x / 196x** | **184x / 194x** | 22,779 / 24,125 | 2 → 1 |
+| CV32E40P | | NNCTL | 78x / 83x | 173x / 183x | 21,459 / 22,650 | 2 → 1 |
+| Ibex | 63,728 / 169,068 | NNCTL | 88x / 94x | 180x / 190x | 21,299 / 22,472 | 2 → 1 |
+| PicoRV32 | 105,486 / 290,660 | NNCTL | 76x / 79x | **268x / 281x** | 18,450 / 19,324 | 4 → 1 |
+| MicroBlaze-V | 78,053 / 219,187 | NNCTL | 85x / 90x | 221x / 232x | 20,121 / 21,164 | 3 → 1 |
 
 ![Speed-up per core](figures/perf_qonnx_speedup.png)
 
@@ -824,8 +829,8 @@ F and Q, so the speed-up compares equal work. Run-to-run spread is under one cyc
   table: A 104x / 148x, H 195x / 194x on the CV32E40P APU). F is slower than Q because its
   dataflow pipeline streams the 21 features in 3 beats and the 21 results out in 7, through
   FIFOs, for one window at a time.
-- **Real time.** Alone, no core can score every sample's window at 416 Hz (it would need
-  335-605 % of the core). With the co-processor every core keeps hop 1 at 1.7-2.3 %.
+- **Real time.** Alone, no core can score every sample's window at 208 Hz (it would need
+  168-302 % of the core). With the co-processor every core keeps hop 1 at 0.9-1.1 %.
 
 **Cost** (RP in the wide Pblock, CV32E40P build; out of context for the network alone):
 
@@ -858,7 +863,7 @@ issues `FCLR; FWIN; FFIN 1; WAIT` as before (`ae_stream_cpu`). The emulator stay
 test-only MBUS slave with the DMA's register offsets, so the same host script feeds it.
 Build `build_nexys_senscpu` (with the HLS feature unit).
 
-| All 20 rides (FHI + FHI-BREAK), RM A, 416 Hz | DMA (Q11), hop 104 / hop 1 | **core + Quad SPI**, hop 104 / hop 1 |
+| All 20 rides (FHI + FHI-BREAK), RM A, played at 416 Hz | DMA (Q11), hop 104 / hop 1 | **core + Quad SPI**, hop 104 / hop 1 |
 |---|---|---|
 | windows scored / produced | 2,166 / 2,166; 224,375 / 224,375 | 2,166 / 2,166; 224,375 / 224,375 |
 | rides bit-exact against the integer reference | 20 / 20; 20 / 20 | 20 / 20; 20 / 20 |
@@ -866,7 +871,7 @@ Build `build_nexys_senscpu` (with the HLS feature unit).
 | CPU cycles per sample, handler | – (the DMA: 507 in hardware) | 2,932 |
 | CPU cycles per window, handler | 1,646 / 1,658 | 4,141 / 4,203 |
 | of which the co-processor's ops | 1,125 / 1,138 | 1,023 / 1,035 |
-| core load at 416 Hz | 0.03 % / 3.4 % | **6.1 % / 8.7 %** |
+| core load at 208 Hz (half the 416 Hz run's) | 0.02 % / 1.7 % | **3.1 % / 4.4 %** |
 
 | Area (impl_1, RM A) | DMA (`build_nexys_feathls`) | Quad SPI (`build_nexys_senscpu`) |
 |---|---|---|
@@ -876,7 +881,7 @@ Build `build_nexys_senscpu` (with the HLS feature unit).
 | whole design | 24,315 LUT / 20,268 FF | **23,293 LUT** / 19,940 FF |
 
 - **It keeps up, at hop 1 too**, with every window bit-exact. The handler needs at most
-  4,305 cycles of the 48,077 between samples.
+  4,305 cycles of the 96,154 between samples.
 - **The register path, not the wire, sets the cost.** The 7 bytes take 45 µs (896
   cycles) on the wire, but every Quad SPI register access crosses PBUS's clock and
   protocol converters, about 120 core cycles each (WHO_AM_I: 1,357 cycles for 2 bytes).
@@ -884,8 +889,8 @@ Build `build_nexys_senscpu` (with the HLS feature unit).
   FIFO once it holds all 7 bytes took the handler from 3,628 to 2,932 cycles per sample.
   Moving the Quad SPI to MBUS (20 MHz, no converters) or using its interrupt instead of
   spinning would lower the load further.
-- **Against the DMA** the core spends 2.6x more per window at hop 1 (8.7 % vs 3.4 % of
-  the core), and every sample now interrupts it. In exchange the custom DMA (1,500 LUT)
+- **Against the DMA** the core spends 2.6x more per window at hop 1 (4.4 % vs 1.7 % of
+  the core at 208 Hz), and every sample now interrupts it. In exchange the custom DMA (1,500 LUT)
   is replaced by a stock IP (364 LUT): the design is 1,022 LUT smaller, and only the
   emulator, which a real sensor does not need, is still custom.
 - **DRDY latched.** A sample released while DRDY is still high counts as an overrun
@@ -895,6 +900,87 @@ Build `build_nexys_senscpu` (with the HLS feature unit).
   hop 104, 20 of 20 bit-exact, MISSED 0, 1,522 handler cycles per window).
 - Timing: WNS +6.303 ns, WHS ≥ +0.018 ns, 0 failing endpoints in all five runs;
   `pr_verify` passes.
+
+**Re-test at 208 Hz with the STM32 (step 20, 2026-11-13).** The rides were recorded at
+208 Hz, not 416 Hz as the emulator runs above played them. After step 20 the emulator is
+gone and a Nucleo-F446RE plays the sensor on Pmod JB (`sw/stm32_sensemu`, `ODR_HZ=208`:
+TIM6 at 208.03 Hz, latched DRDY on JB7). `ae_sensor` reads every sample through the Quad
+SPI and scores it on RM Q or RM F (build `build_nexys_liteeth`, `SENS_JB=1`; RM Q in
+`impl_1`, RM F in `impl_f`); `sw/host/sensor_emu_stream.py` streams the 20 rides
+(~1,120 s each run).
+
+| All 20 rides, 208 Hz, STM32 on JB | RM Q, hop 104 | RM Q, hop 1 | RM F, hop 104 | RM F, hop 1 |
+|---|---|---|---|---|
+| samples read / windows scored | 228,515 / 2,166 | 228,515 / 224,375 | 228,515 / 2,166 | 228,515 / 224,375 |
+| rides clean (every sample read once), rate | 20 / 20, 208 Hz | 20 / 20, 208 Hz | 20 / 20, 208 Hz | 20 / 20, 208 Hz |
+| overruns / underruns / error answers | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| healthy max / faulty min (window error) | 0.809 / 0.980 | 0.793 / 0.978 | 0.809 / 0.980 | 0.793 / 0.978 |
+| **core load while streaming** | **3.08 %** | **3.98 %** | **3.08 %** | **4.03 %** |
+| result | PASS | PASS | PASS | PASS |
+
+- The measured loads match the step-19 numbers halved to 208 Hz (3.1 % / 4.4 %): the
+  sample read dominates, and it costs the same per sample at either rate.
+- Logs: `doc/figures/data/ae_sensor_nexys_{q,f}_hop{104,1}_208hz.{log,stream}`.
+
+### Q14 — The SoC at 40 MHz (Nexys A7-100T, LiteEth DFX design, 2026-11-16)
+
+The main clock (MBUS: core, crossbar, memories, the RP) ran at 20 MHz, the SimplyV
+default for embedded boards. `xlnx_clk_wiz` now also has a 40 MHz output (VCO 1000 MHz
+/ 25), selectable as `MBUS_40` (`SIMPLYV_MAIN_CLOCK=MBUS_40 source settings.sh embedded`,
+then `make -C config`); PBUS (UART, Quad SPI, timers, 10 MHz) and the LiteEth block
+(50 MHz) are unchanged. Build `build_nexys_40mhz` (RMs Q, F, greybox).
+
+**Fmax.** Probes with a setup uncertainty on the unchanged 20 MHz clock
+(`synth/constraints/fmax_mbus_{40,50}mhz.xdc`, through `XDC_EXTRA`):
+
+| target | budget | result |
+|---|---|---|
+| 40 MHz | 25 ns | met in all three configurations (RM Q, RM F, greybox), WNS +0.90 ns; `pr_verify` passes |
+| 50 MHz | 20 ns | not met: post-placement WNS −6.0 ns, after physical optimisation −5.1 ns, TNS ≈ −3,300 ns over thousands of endpoints |
+
+The worst paths at 40 MHz: debug module system-bus access → MBUS crossbar → debug memory
+→ core CSRs (~24 ns, 31 levels), then paths inside the core (~21.4 ns) and in RM Q's
+hls4ml network (~21.3 ns). The design's Fmax is about 41-42 MHz; 50 MHz needs register
+slices on the debug module's ports and the crossbar.
+
+**The real 40 MHz build:** clk_40 WNS **+1.053 ns** in `impl_1`, `impl_f` and
+`impl_grey`, WHS ≥ +0.035 ns, 0 failing endpoints; the clock-domain crossings unchanged;
+`pr_verify` passes. Same area (one more MMCM output).
+
+**On the board** (`hw/xilinx/test_nexys_40mhz.sh`, logs in `doc/figures/data/clk40_nexys/`):
+
+| test | 20 MHz (`build_nexys_liteeth`) | **40 MHz (`build_nexys_40mhz`)** |
+|---|---|---|
+| program, ping, ID, IDCODE, RM_ID | ok | ok (0.48 ms, "MGEB", 13631093, 4e4e0071) |
+| `speed 4` into the SINK window | 7.54 MB/s | **8.66 MB/s** |
+| swap RM F / RM Q over ICAP | 410 / 383 ms | **328 / 304 ms** (8.4-9.1 MB/s), STAT 56107dfc |
+| speed-up campaign, N = 10, RM Q and F, 4 programs | 80 of 80 PASS | **80 of 80 PASS** |
+| `ae_sensor`, STM32 on JB, 208 Hz, 20 rides, RM Q / F × hop 104 / 1 | 4 of 4 PASS | **4 of 4 PASS**, 0 overruns, same scores |
+| `ae_ride` hop 104 over JTAG (RM Q) | not re-run | **PASS**, 20 of 20 rides, scores within 1.3 % of `main.py` |
+
+Cycle counts are the same at both clocks (both campaigns on the same bitstream
+generation; reports `campaign_20mhz/` and `campaign_40mhz/`), so every rate doubles:
+
+| CV32E40P | inference / window, cycles | windows/s at 20 MHz | **windows/s at 40 MHz** | smallest hop at 208 Hz |
+|---|---|---|---|---|
+| CPU alone | 57,857 / 161,492 | 124 | **248** | 2 → **1** (core 84 % busy) |
+| RM Q, APU | 292 / 671 | 29,806 | **59,613** | 1 |
+| RM Q, NNCTL | 689 / 732 | 27,322 | **54,645** | 1 |
+| RM F, APU | 341 / 720 | 27,778 | **55,556** | 1 |
+| RM F, NNCTL | 738 / 781 | 25,608 | **51,216** | 1 |
+
+- **The core alone now keeps up with the sensor** at hop 1 (a window per sample), at
+  84 % load; with the co-processor the load at hop 1 is 0.3-0.4 % (0.7-0.8 % at 20 MHz).
+- **Core load while streaming the sensor** drops from 3.08 % / 3.98 % (hop 104 / hop 1)
+  to **2.37 % / 2.82 %**, not to half: the sample read on the Quad SPI (PBUS, 10 MHz)
+  takes the same time at any core clock.
+- These cycle counts are lower than the step 18 table (Q12: window 829 cycles with RM Q,
+  APU) because of the firmware and RTL changes since; the 20 MHz reference run above is the
+  same design and firmware as the 40 MHz one.
+- **40 MHz is now the default** on the Nexys A7-100T (`settings.sh`, MBUS_40;
+  `SIMPLYV_MAIN_CLOCK=MBUS_20` returns to 20 MHz) and the board runs `build_nexys_40mhz`.
+  Results of the earlier sections were measured at 20 MHz; their cycle counts hold at
+  40 MHz, their times halve.
 
 ## 6. Limitations and next steps
 
@@ -929,10 +1015,10 @@ sw/host/stage2_eval.sh arty hw/xilinx/build_x apu     # board sequence, logs to 
 make -C hw/sim/coproc_rm NN_RM=c                 # unit testbench (a, b, c), with the feature ops
 sw/host/stage2_feat_eval.sh s11nexys hw/xilinx/build_x   # step 11 board sequence (Nexys)
 make -C hw/sim/coproc_core run AXI=50 STALL=50   # integration testbench
-~/maintenance_prediction/.venv/bin/python sw/host/nn_eval_models.py --out doc/figures/stage2_models.json
+~/.venvs/ml/bin/python sw/host/nn_eval_models.py --out doc/figures/stage2_models.json
 python3 sw/host/stage2_collect.py "<label>=hw/xilinx/build_x" ... > doc/figures/data/area.json
 N=30 sw/host/campaign_coproc.sh hw/xilinx/build_arty_feat doc/figures/data/campaign/arty_coproc  # repeatability
 python3 sw/host/campaign_stats.py doc/figures/data/campaign/arty_coproc     # see doc/REPEATABILITY.md
-~/maintenance_prediction/.venv/bin/python sw/host/stage2_plots.py
+~/.venvs/ml/bin/python sw/host/stage2_plots.py
 ```
 

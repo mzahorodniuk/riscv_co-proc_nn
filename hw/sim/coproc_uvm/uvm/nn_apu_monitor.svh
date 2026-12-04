@@ -1,4 +1,4 @@
-// Description: Watches the APU pins only (it never talks to the driver) and
+// Description: Watches the APU pins only and
 //              publishes every completed transaction on its analysis port, for
 //              the scoreboard and the coverage collector.
 

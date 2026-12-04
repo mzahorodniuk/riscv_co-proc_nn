@@ -1,10 +1,10 @@
 // Description: Reconfigurable Module of the NN co-processor around a generated
-//              network (steps 15, 18). The network and the score are nn_top: the
+//              network. The network and the score are nn_top: the
 //              Vitis HLS core of hw/xilinx/hls/nn_top.cpp with the hls4ml network
 //              nnh() (RTL in rm_<x>/hls/, RM Q), or the FINN design behind
 //              its stream adapter nn_finn/nn_top.sv (RM F); this file only
 //              connects it to the RP ports. rm_<x>/nn_weights_pkg.sv
-//              (sw/host/rm_hls.py, rm_finn.py) gives RM_ID, the CRC
+//              (sw/host/rm_q_hls.py, rm_f_finn.py) gives RM_ID, the CRC
 //              and the shape INFO reports. Results are those of the generator's
 //              reference (the HLS C model, or the QONNX integer model); RDO 32..
 //              (latent) answers NN_ERR_ARG (N_LAT = 0) and INFO CAPS reports

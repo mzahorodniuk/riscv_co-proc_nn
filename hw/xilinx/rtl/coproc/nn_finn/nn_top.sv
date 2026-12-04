@@ -1,4 +1,4 @@
-// Description: Network and score of a FINN network RM (step 18, RM F), with the
+// Description: Network and score of a FINN network RM (RM F), with the
 //              ports of the Vitis HLS core nn_top (hw/xilinx/hls/nn_top.cpp) that
 //              nn_hls/nn_rp.sv drives, so a FINN RM uses that wrapper unchanged.
 //
@@ -7,7 +7,7 @@
 //              features as an AXI-Stream of FINN_IN_SIMD INT16 elements per beat
 //              and returns the last layer's accumulators, FINN_OUT_PE elements per
 //              beat. What FINN leaves outside its dataflow partition is done here,
-//              from the parameters sw/host/rm_finn.py writes into
+//              from the parameters sw/host/rm_f_finn.py writes into
 //              rm_<x>/nn_weights_pkg.sv:
 //                recon[i] = sat16((acc[i] + FINN_OUT_BIAS[i]) * 2^FINN_OUT_SHIFT)
 //                           (a right shift floors, as the model's output Quant)

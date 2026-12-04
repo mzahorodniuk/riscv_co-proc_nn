@@ -1,8 +1,8 @@
-// Description: Management controller firmware (step 16).
+// Description: Management controller firmware.
 //
 //   TCP 5000  control: requests of 12 bytes {op, arg, len} (u32, little
 //             endian) plus len bytes; answers {status, value, len} plus len
-//             bytes. See OP_* below and sw/host/board_net.py.
+//             bytes. See OP_* below and sw/host/board_w5500.py.
 //   TCP 5001  the SoC's UART, both ways. Output that arrives while nobody is
 //             connected is kept (the last UART_RING bytes) and sent on connect.
 //
@@ -17,7 +17,7 @@
 #define FW_VERSION 1
 #endif
 
-// Network (step 16 plan): point-to-point link to the host's enp2s0
+// Network: point-to-point link to the host's enp2s0
 static const uint8_t mac[6]  = { 0x02, 0x00, 0x00, 0x50, 0x00, 0x10 };
 static const uint8_t ip[4]   = { 192, 168, 50, 10 };
 static const uint8_t mask[4] = { 255, 255, 255, 0 };
@@ -52,7 +52,7 @@ enum { ST_OK = 0, ST_BAD_OP = 1, ST_BAD_LEN = 2, ST_MBUS = 3, ST_ABORT = 4, ST_R
 
 #define CHUNK 4096u
 
-// Socket state checks; the simulation (SIM) cannot wait 125 ms each time
+// Socket state checks
 #ifdef SIM
 #define SERVICE_CYCLES 2000u
 #define SWEEP_PATTERNS 20u
@@ -219,9 +219,8 @@ static uint32_t icap_read_reg(uint32_t reg)
     ICAP_WR = 0x20000000u;
     ICAP_CTRL = ICAP_CTRL_CSIB | ICAP_CTRL_RDWRB;
     ICAP_CTRL = ICAP_CTRL_RDWRB;
-    // The word is on the ICAP's output for cycles 2-4 after CSIB goes low
-    // (measured on the A7-100T; idle 0xffffffdb around it): the hardware
-    // records the first 8 cycles, the middle one is taken
+    // The word is on the ICAP's output for cycles 2-4 after CSIB goes low:
+    // the hardware records the first 8 cycles, the middle one is taken
     uint32_t v = ICAP_REC(3);
     ICAP_CTRL = ICAP_CTRL_CSIB | ICAP_CTRL_RDWRB;
     ICAP_CTRL = ICAP_CTRL_CSIB;
@@ -233,9 +232,7 @@ static uint32_t icap_read_reg(uint32_t reg)
 }
 
 // SPI timing test: 16-byte patterns written to and read back from socket 7's
-// TX buffer (1 KB, plain RAM; the socket is never opened). Its registers are
-// no good for this: the chip drops writes to most of them (DIPR, DHAR,
-// DPORT, MSSR) while the socket is closed.
+// TX buffer (1 KB, plain RAM; the socket is never opened).
 #define TEST_BSB W_STX(7)
 
 static uint32_t spi_test(uint32_t cfg, uint32_t n)
@@ -389,9 +386,7 @@ static void ctl_request(void)
 
 // Every divider and sample point against the patterns, then the fastest
 // divider with at least three passing sample points, sampling in the middle
-// of them. Run at every start: the link is jumper wires, and its timing is
-// whatever the cable makes it. Without a W5500 nothing passes and the
-// setting stays at 6.25 MHz.
+// of them. Without a W5500 nothing passes and the setting stays at 6.25 MHz.
 static void spi_sweep(void)
 {
     uint32_t best_div = 3, best_samp = 2, best_w = 0;
@@ -435,7 +430,7 @@ static void net_init(void)
 }
 
 #ifdef CONSOLE
-// Bring-up pin probe (hw/xilinx/mgmt/mgmt_bringup_top.sv): with CTRL[29]
+// Bring-up pin probe: with CTRL[29]
 // every JA pin is released; with CTRL[28], CTRL[27:16] say which pin is SCLK,
 // MOSI, CS and MISO. Every assignment of four of the eight pins is tried with
 // a VERSIONR read; the ones that give 0x04 are printed, the first one is kept.

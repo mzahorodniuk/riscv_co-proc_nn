@@ -22,7 +22,7 @@ module rv_socket # (
     input  logic                            clk_i,
     input  logic                            rst_ni,        // System-wide reset (also resets core)
     input  logic                            core_resetn_i, // Core-only reset (does not reset DM and other modules)
-    // Quiesce (management controller, step 16): with core_quiesce_i the core's
+    // Quiesce (management controller): with core_quiesce_i the core's
     // new instruction and data requests are held back; core_quiesced_o says
     // none is outstanding any more, so the core can be reset without leaving a
     // half-done AXI transaction behind (its AXI bridges run on rst_ni)
@@ -1568,7 +1568,7 @@ module rv_socket # (
         );
     end : mem_to_axi
     else begin : no_mem_to_axi
-        assign core_quiesced_o = core_quiesce_i;   // not supported: reset at once, as before
+        assign core_quiesced_o = core_quiesce_i;   // not supported: reset at once
     end
 
     ///////////////////////////////////

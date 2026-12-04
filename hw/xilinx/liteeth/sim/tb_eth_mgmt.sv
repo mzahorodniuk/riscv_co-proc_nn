@@ -142,12 +142,8 @@ module tb_eth_mgmt;
         read1(SYS + 8, v);
         check(v[8] == 0, "no MBUS error");
 
-        // Not tested: a record with both writes and reads. LiteEth's record
-        // receiver (RECEIVE_BASE_RET_ADDR) never pops the return-address word,
-        // and such a record wedges the core until reset (seen here with 8
-        // writes + 1 read). board_eb.py sends writes and reads in separate
-        // records: the core takes packets in order, so a read after a write
-        // record acknowledges it.
+        // Not tested: a record with both writes and reads. Such a record
+        // wedges the core until reset.
 
         // ICAP window: one full record, the ICAP model sees each word bit-swapped
         icap_seen.delete();

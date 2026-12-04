@@ -1,0 +1,7 @@
+campaign_fail_checks,campaign_nonpass_lines,campaign_pass_checks,campaign_pass_lines,cycles_F_APU_inference,cycles_F_APU_window,cycles_F_NNCTL_inference,cycles_F_NNCTL_window,cycles_Q_APU_inference,cycles_Q_APU_window,cycles_Q_NNCTL_inference,cycles_Q_NNCTL_window,ping_ok,program_ok,run,runs_F_APU,runs_F_NNCTL,runs_Q_APU,runs_Q_NNCTL,swap_f_host_s_mean,swap_f_mbps_mean,swap_f_ms_mean,swap_f_ms_sd,swap_f_n,swap_q_host_s_mean,swap_q_mbps_mean,swap_q_ms_mean,swap_q_ms_sd,swap_q_n,variant
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,hi3_40,5,5,5,5,0.702,6.83,404.1,13.7,10,0.721,6.75,408.4,9.5,10,hi3
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,low_40,5,5,5,5,0.684,6.82,392.8,8.2,10,0.694,6.81,393.6,11.7,10,low
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,narrow3_40,5,5,5,5,0.602,6.84,324.2,14.9,10,0.609,6.83,324.0,12.6,10,narrow3
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,tall4_40,5,5,5,5,0.819,6.88,504.0,22.2,10,0.852,6.68,518.9,11.4,10,tall4
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,tight2_40,5,5,5,5,0.579,6.97,294.8,14.6,10,0.574,6.84,299.9,10.1,10,tight2
+0,3,40,10,341.0,720.0,738.0,781.0,292.0,671.0,689.0,732.0,True,True,wide_40,5,5,5,5,0.644,7.29,378.9,16.6,10,0.616,7.45,370.4,11.1,10,wide

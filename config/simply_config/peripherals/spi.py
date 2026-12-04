@@ -1,4 +1,4 @@
-# Description: SPI, a Xilinx AXI Quad SPI master on PBUS (embedded, step 19): the
+# Description: SPI, a Xilinx AXI Quad SPI master on PBUS (embedded): the
 #              core reads the sensor through it (standard SPI, one slave select,
 #              16-byte FIFOs). Registers per PG153, 0x00 .. 0x7F.
 

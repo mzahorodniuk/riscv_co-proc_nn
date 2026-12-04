@@ -53,8 +53,7 @@ endif
 
 # Only one RV core (and matching debug bridge) is ever instantiated in rv_socket.sv,
 # selected at elaboration time by CORE_SELECTOR. The remaining core-alternative IPs
-# below are mutually exclusive with it and would be synthesized for nothing -
-# e.g. custom_cv64a6 is by far the heaviest IP in the tree. Skip building them.
+# below are mutually exclusive with it, so skip building them.
 CORE_EXCLUSIVE_IP_LIST = custom_picorv32 custom_cv32e40p custom_ibex custom_cv64a6 custom_cv64a6_ara \
                          xlnx_microblazev_rv32 xlnx_microblazev_rv64 \
                          xlnx_microblaze_debug_module_v xlnx_dual_microblaze_debug_module_v \
@@ -101,7 +100,7 @@ IMPL_STRATEGY      ?= "Performance_ExtraTimingOpt"
 
 # Number of parallel jobs used by Vivado to synthesize each out-of-context IP.
 # Override (e.g. `export IP_SYNTH_JOBS=4`) on machines with fewer cores/less RAM
-# to avoid oversubscription, especially for the heavier cores (e.g. custom_cv64a6).
+# to avoid oversubscription.
 IP_SYNTH_JOBS      ?= 8
 
 # Implementation artifacts

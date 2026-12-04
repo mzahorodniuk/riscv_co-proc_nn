@@ -1,14 +1,12 @@
-// Description: Firmware of the multi-core testbench (step 18): the loaded RM
+// Description: Firmware of the multi-core testbench: the loaded RM
 //              (found by INFO RM_ID + CRC in nn_rm_table.h) through every path a
 //              program uses, against its golden results for the 8 golden windows:
 //                1. WRF2 x 11, RUN 0 -> NNMEM, WAIT        features from the CPU
 //                2. RUN NNMEM -> NNMEM, WAIT               features from NNMEM
 //                3. FCLR, FWIN window, FFIN 1 -> NNMEM, WAIT
 //                                                          raw window from NNMEM
-//              Each checks the score (WAIT, NNMEM word 11, RDO 63) and the
-//              reconstruction (NNMEM words 0-10, RDO 0-20); path 3 also the
-//              features (RDO 64-84). Through the APU (custom-0) or, with
-//              NN_BACKEND_AXI, NNCTL. Returns the number of failures (0 = pass).
+//              Through the APU (custom-0) or, with NN_BACKEND_AXI, NNCTL.
+//              Returns the number of failures (0 = pass).
 
 #include <stdint.h>
 

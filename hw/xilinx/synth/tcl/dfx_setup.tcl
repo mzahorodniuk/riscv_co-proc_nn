@@ -1,8 +1,7 @@
 # Description: Turn the project into a Dynamic Function eXchange (DFX) project
 #              with one Reconfigurable Partition, the NN co-processor's nn_rp
 #              (nn_coproc_u/nn_rp_u). Sourced by build_bitstream.tcl when DFX=1,
-#              after lint and RTL elaboration, with the first RM of NN_RMS in
-#              sources_1 (add_xilinx_sources.tcl added it as NN_RM).
+#              with the first RM of NN_RMS in sources_1.
 #
 #              Reconfigurable Modules: every RM in NN_RMS (default "q f"), plus a
 #              greybox. The first RM is implemented with the static design in
@@ -29,12 +28,12 @@ create_reconfig_module -name rm_${rm_first} -partition_def [get_partition_defs n
 # The other RMs (hls4ml or FINN), each with the HLS feature unit
 proc nn_rm_files { coproc rm } {
     set feat [list {*}[lsort [glob $coproc/feat_hls/*.v]] $coproc/feat_hls/nn_feat_hls.sv]
-    # hls4ml network RM (steps 15, 18): generated Verilog + the nn_hls wrapper
+    # hls4ml network RM: generated Verilog + the nn_hls wrapper
     if { [file isdirectory $coproc/rm_${rm}/hls] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                      {*}[lsort [glob $coproc/rm_${rm}/hls/*.v]] {*}$feat $coproc/nn_hls/nn_rp.sv]
     }
-    # FINN network RM (step 18): the FINN design, its stream adapter nn_top, the nn_hls wrapper
+    # FINN network RM: the FINN design, its stream adapter nn_top, the nn_hls wrapper
     if { [file isdirectory $coproc/rm_${rm}/finn] } {
         return [list $coproc/nn_coproc_pkg.sv $coproc/rm_${rm}/nn_weights_pkg.sv \
                      {*}[lsort [glob $coproc/rm_${rm}/finn/*.sv]] $coproc/nn_finn/nn_top.sv \
@@ -61,7 +60,7 @@ foreach cfg [concat [lrange $rm_list 1 end] grey] {
 }
 set ::dfx_rm_synth_runs [lmap rm $rm_list {string cat rm_${rm}_synth_1}]
 
-# Floorplan: nn_rp_pblock_<device>_<NN_PBLOCK>.xdc (only xc7a100t_wide so far)
+# Floorplan: nn_rp_pblock_<device>_<NN_PBLOCK>.xdc
 if { [info exists ::env(NN_PBLOCK)] && $::env(NN_PBLOCK) ne "" } { set variant $::env(NN_PBLOCK) } else { set variant wide }
 if { ![regexp {^(xc7[a-z]\d+t)} $::env(XILINX_PART_NUMBER) -> device] } {
     error "\[DFX\] no floorplan for part $::env(XILINX_PART_NUMBER)"

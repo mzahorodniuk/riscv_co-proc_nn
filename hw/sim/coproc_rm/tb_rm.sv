@@ -1,15 +1,7 @@
 // Description: Unit testbench of one network RM behind the static shim, driven
 //              through the APU handshake (no core). Checks every vector that
-//              sw/host/rm_common.py wrote for the RM: score, all 21 recon
-//              values and, for dataset windows, the latent. Also covers
-//              the NNMEM source/destination path, error answers and the run
-//              length. Plusargs: +vectors=<file>.
-//
-//              Feature extraction (step 11), with +fvectors=<file>: every raw
-//              window is put in the NNMEM model and run through FCLR; FWIN (whole,
-//              or in two halves); FFIN, alone (features checked with RDO 64+i) or
-//              chained into the network (score and the NNMEM result checked), plus
-//              the error answers of the feature ops.
+//              sw/host/rm_common.py wrote for the RM.
+//              Plusargs: +vectors=<file>, +fvectors=<file> (feature extraction).
 
 module tb_rm;
 

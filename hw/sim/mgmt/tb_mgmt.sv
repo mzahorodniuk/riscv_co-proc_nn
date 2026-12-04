@@ -1,9 +1,7 @@
-// Description: Testbench of the management controller (step 16): the real
+// Description: Testbench of the management controller: the real
 //              firmware (sw/mgmt, SIM build) on mgmt_top against a W5500
 //              model, an AXI memory standing in for MBUS and an ICAPE2 model.
-//              It plays the host: UART bridge both ways (with the backlog
-//              kept while nobody is connected), then every control request,
-//              with transfers larger than the socket buffer.
+//              It plays the host: UART bridge both ways, then every control request.
 
 `timescale 1ns/1ps
 

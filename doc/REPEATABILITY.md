@@ -15,7 +15,7 @@ All programs run at 20 MHz and report `mcycle` counts over the UART.
 
 | | |
 |---|---|
-| drivers | `sw/host/campaign_dram.sh` (Stage 1, since moved to `~/simplyv_ddr_nexys/sw/host/`), `sw/host/campaign_coproc.sh` (co-processor, since removed), both on top of `sw/host/board.sh` |
+| drivers | `sw/host/campaign_dram.sh` (Stage 1, since moved to `~/simplyv_ddr_nexys/sw/host/`), `sw/host/campaign_coproc.sh` (co-processor, since removed), both on top of `sw/host/board_jtag.sh` |
 | statistics | `sw/host/campaign_stats.py`: per test the pass rate; per metric n, mean, sample std, min, max, median, 95 % CI of the mean (Student t, 29 degrees of freedom) |
 | raw data | `doc/figures/data/campaign/<campaign>/<test>/run_NN.log` (UART with host time, `.gdb`, Vivado logs); per campaign `runs.csv` (one row per run and metric) and `stats.md` (every metric) |
 | campaigns | `arty_ddr`, `arty_coproc`, `nexys_coproc` |
@@ -111,4 +111,4 @@ N=30 sw/host/campaign_coproc.sh hw/xilinx/build_arty_feat doc/figures/data/campa
 python3 sw/host/campaign_stats.py doc/figures/data/campaign/arty_coproc --md stats.md --csv runs.csv
 ```
 
-One campaign at a time: both boards share OpenOCD and `hw_server` handling in `board.sh`.
+One campaign at a time: both boards share OpenOCD and `hw_server` handling in `board_jtag.sh`.

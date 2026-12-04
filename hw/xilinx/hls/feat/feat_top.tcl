@@ -1,15 +1,12 @@
 # Description: Vitis HLS synthesis of the feature-extraction kernel feat_top()
-#              (step 15 stage 2) into Verilog. Run by sw/host/rm_hls.py
+#              into Verilog. Run by sw/host/rm_q_hls.py
 #              --feat from hw/xilinx/hls/build/feat, or by hand:
 #
 #                [FEAT_FVECTORS=<fvectors file>] vitis_hls -f feat_top.tcl
 #
 #              C simulation checks every raw window of the file (default
-#              hw/sim/coproc_rm/fvectors_q.txt) against the Python reference's
-#              features first; the RTL lands in feat_top_prj/solution1/syn/verilog.
-#
-#              Settings as nn_top.tcl: Nexys A7-100T part, 50 MHz, active-low reset
-#              (the RP's rst_ni).
+#              hw/sim/coproc_rm/fvectors_q.txt) first; the RTL lands in
+#              feat_top_prj/solution1/syn/verilog.
 
 set hls_dir [file dirname [file normalize [info script]]]
 if { [info exists ::env(FEAT_FVECTORS)] } {

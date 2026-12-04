@@ -132,6 +132,8 @@ section > p.lede { margin: 0 0 18px; color: var(--ink-2); max-width: 800px; }
 .tree ul { margin-left: 9px; padding-left: 16px; border-left: 1px solid var(--line); }
 .tree li { padding: 3px 0; }
 .tree details > summary { cursor: pointer; list-style: none; }
+section > details { margin-top: 18px; }
+section > details > summary { cursor: pointer; font-weight: 600; color: var(--ink-2); margin-bottom: 12px; }
 .tree details > summary::-webkit-details-marker { display: none; }
 .tree details > summary::before { content: "▸"; display: inline-block; width: 14px; color: var(--ink-2); transition: transform .15s; }
 .tree details[open] > summary::before { transform: rotate(90deg); }
@@ -192,7 +194,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 
 <header class="wrap">
   <h1>Stage 2 System Map</h1>
-  <p>Simply-V SoC with the CV32E40P (or Ibex, PicoRV32, MicroBlaze-V) and a DFX neural-network co-processor: how the RTL files fit together, how data moves at run time, and how the software and host tools drive it, over USB-JTAG or over Ethernet through the management controller. Nexys A7-100T; repository <code>riscv_co-processor_nexys</code>, branch <code>nexys</code>, after step 20: the QONNX RMs (hls4ml Q, FINN F) and the greybox, features from Vitis HLS, and the core reading a sensor on Pmod JB through an AXI Quad SPI.</p>
+  <p>Simply-V SoC with the CV32E40P (or Ibex, PicoRV32, MicroBlaze-V) and a DFX neural-network co-processor: how the RTL files fit together, how data moves at run time, and how the software and host tools drive it, over USB-JTAG or over the on-board Ethernet through the LiteEth management block. Nexys A7-100T; repository <code>riscv_co-processor_nexys</code>, branch <code>nexys-liteeth</code>, state of 16 Nov 2026: the QONNX RMs (hls4ml Q, FINN F) and the greybox, features from Vitis HLS, the core reading a sensor on Pmod JB through an AXI Quad SPI at 208 Hz, LiteEth management, and the main clock at 40 MHz.</p>
 </header>
 
 <nav>
@@ -214,7 +216,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="dataflow">
   <h2>System dataflow</h2>
-  <p class="lede">Read it left to right. The host tools reach the board over one USB cable (JTAG + UART) or over Ethernet. On the board, outside the FPGA, sit the W5500 on Pmod JA and the sensor on Pmod JB. Inside the FPGA everything that starts a bus transaction is on the left of MBUS, everything it addresses is on the right, and the co-processor sits behind two of those slaves: NNCTL (requests) and NNMEM (data). Three paths bypass MBUS: the core's APU port (top), NNMEM port B into the Reconfigurable Partition, and the management controller's ICAP and control lines (bottom). The sensor sits behind PBUS (Strategy 2): the core reads each sample through an AXI Quad SPI when the sensor's DRDY raises PLIC line 7, stores it into a ring in NNMEM, and every hop samples issues the window's ops. The reconfigurable partition holds the RMs of the one Brevitas QONNX model, through hls4ml (Q) or FINN (F), or the greybox.</p>
+  <p class="lede">Read it left to right. The host tools reach the board over one USB cable (JTAG + UART) or over Ethernet. On the board, outside the FPGA, sit the Ethernet PHY behind the on-board RJ45 and the sensor on Pmod JB. Inside the FPGA everything that starts a bus transaction is on the left of MBUS, everything it addresses is on the right, and the co-processor sits behind two of those slaves: NNCTL (requests) and NNMEM (data). Three paths bypass MBUS: the core's APU port (top), NNMEM port B into the Reconfigurable Partition, and the management controller's ICAP and control lines (bottom). The sensor sits behind PBUS (Strategy 2): the core reads each sample through an AXI Quad SPI when the sensor's DRDY raises PLIC line 7, stores it into a ring in NNMEM, and every hop samples issues the window's ops. The reconfigurable partition holds the RMs of the one Brevitas QONNX model, through hls4ml (Q) or FINN (F), or the greybox.</p>
 
   <div class="card diagram">
   <svg viewBox="0 0 1120 830" role="img" aria-label="System dataflow: host, board, MBUS masters, crossbar, slaves and NN co-processor">
@@ -231,7 +233,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="56" text-anchor="middle" class="t">Host PC</text>
 
     <rect x="22" y="84" width="146" height="62" rx="9" class="b-item"/>
-    <text x="95" y="107" text-anchor="middle" class="t">board_uart.py</text>
+    <text x="95" y="107" text-anchor="middle" class="t">uart_log.py</text>
     <text x="95" y="124" text-anchor="middle" class="s">UART lines + host time</text>
     <text x="95" y="138" text-anchor="middle" class="s">RESULT: … per program</text>
 
@@ -245,17 +247,17 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="95" y="290" text-anchor="middle" class="s">load .elf into BRAM_0</text>
     <text x="95" y="304" text-anchor="middle" class="s">run, break, inspect</text>
 
-    <text x="95" y="360" text-anchor="middle" class="s">board.sh · campaign_perf.sh</text>
+    <text x="95" y="360" text-anchor="middle" class="s">board_jtag.sh · campaign_speedup.sh</text>
     <text x="95" y="375" text-anchor="middle" class="s">drive the tools above;</text>
     <text x="95" y="390" text-anchor="middle" class="s">logs land in</text>
     <text x="95" y="405" text-anchor="middle" class="m">doc/figures/data/</text>
     <text x="95" y="420" text-anchor="middle" class="s">→ STAGE2_RESULTS.md</text>
 
     <rect x="22" y="605" width="146" height="110" rx="9" class="b-stat"/>
-    <text x="95" y="628" text-anchor="middle" class="t">board_net.py</text>
-    <text x="95" y="645" text-anchor="middle" class="s">run · uart · swap</text>
-    <text x="95" y="660" text-anchor="middle" class="s">peek/poke · hold · reset</text>
-    <text x="95" y="675" text-anchor="middle" class="s">campaign_perf.sh</text>
+    <text x="95" y="628" text-anchor="middle" class="t">board_liteeth.py</text>
+    <text x="95" y="645" text-anchor="middle" class="s">run · uart · swap · rm</text>
+    <text x="95" y="660" text-anchor="middle" class="s">peek/poke · hold · speed</text>
+    <text x="95" y="675" text-anchor="middle" class="s">campaign_speedup.sh</text>
     <text x="95" y="693" text-anchor="middle" class="m">enp2s0 192.168.50.1</text>
 
     <!-- host ↔ board -->
@@ -278,13 +280,13 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="265" y="493" text-anchor="middle" class="s">Pmod JB</text>
     <text x="265" y="508" text-anchor="middle" class="s">STM32 / ST part</text>
     <text x="265" y="524" text-anchor="middle" class="m">0xA8 → X Y Z</text>
-    <text x="265" y="538" text-anchor="middle" class="m">416 Hz · latched</text>
+    <text x="265" y="538" text-anchor="middle" class="m">208 Hz · latched</text>
 
     <rect x="215" y="620" width="100" height="80" rx="9" class="b-stat"/>
-    <text x="265" y="642" text-anchor="middle" class="t">W5500</text>
-    <text x="265" y="658" text-anchor="middle" class="s">Pmod JA</text>
-    <text x="265" y="673" text-anchor="middle" class="s">TCP/IP in hw</text>
-    <text x="265" y="689" text-anchor="middle" class="m">192.168.50.10</text>
+    <text x="265" y="642" text-anchor="middle" class="t">RJ45 · PHY</text>
+    <text x="265" y="658" text-anchor="middle" class="s">LAN8720A</text>
+    <text x="265" y="673" text-anchor="middle" class="s">on board, RMII</text>
+    <text x="265" y="689" text-anchor="middle" class="m">192.168.50.20</text>
 
     <!-- board → FPGA pins -->
     <path d="M315 260 H373" class="w" marker-end="url(#a)"/>
@@ -293,11 +295,11 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="331" y="494" text-anchor="middle" class="lbl">SPI</text>
     <text x="331" y="516" text-anchor="middle" class="lbl">DRDY</text>
     <path d="M315 660 H373" class="w-dash" marker-start="url(#as)" marker-end="url(#as)"/>
-    <text x="331" y="654" text-anchor="middle" class="lbl">SPI</text>
+    <text x="331" y="654" text-anchor="middle" class="lbl">RMII</text>
 
     <!-- ============ FPGA ============ -->
     <rect x="345" y="30" width="765" height="785" rx="14" class="b-fpga"/>
-    <text x="360" y="808" class="lbl">FPGA (Nexys A7-100T) · core, MBUS, co-processor 20 MHz · PBUS 10 MHz · management 50 MHz</text>
+    <text x="360" y="808" class="lbl">FPGA (Nexys A7-100T) · core, MBUS, co-processor 40 MHz · PBUS 10 MHz · management 50 MHz</text>
 
     <!-- UART: PBUS → host (hops over the APU wire) -->
     <path d="M720 84 V70 a6 6 0 0 1 0 -12 V40 H295 V82" class="w" marker-end="url(#a)"/>
@@ -339,14 +341,14 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     <text x="470" y="554" text-anchor="middle" class="s">DRDY handler → NNMEM ring</text>
 
     <rect x="375" y="595" width="190" height="150" rx="12" class="b-stat"/>
-    <text x="387" y="616" class="t" style="font-size:12.5px">mgmt_top · management</text>
+    <text x="387" y="616" class="t" style="font-size:12.5px">eth_mgmt_top · management</text>
     <text x="387" y="631" class="m">rtl/mgmt/ · 50 MHz · CDC</text>
     <rect x="387" y="641" width="80" height="40" rx="7" class="b-item"/>
-    <text x="427" y="658" text-anchor="middle" class="t" style="font-size:12px">PicoRV32</text>
-    <text x="427" y="673" text-anchor="middle" class="s">firmware</text>
+    <text x="427" y="658" text-anchor="middle" class="t" style="font-size:12px">LiteEth</text>
+    <text x="427" y="673" text-anchor="middle" class="s">MAC · IP · UDP</text>
     <rect x="473" y="641" width="80" height="40" rx="7" class="b-item"/>
-    <text x="513" y="658" text-anchor="middle" class="t" style="font-size:12px">mgmt_spi</text>
-    <text x="513" y="673" text-anchor="middle" class="s">W5500 frames</text>
+    <text x="513" y="658" text-anchor="middle" class="t" style="font-size:12px">Etherbone</text>
+    <text x="513" y="673" text-anchor="middle" class="s">bus master</text>
     <rect x="387" y="687" width="80" height="40" rx="7" class="b-item"/>
     <text x="427" y="704" text-anchor="middle" class="t" style="font-size:12px">mgmt_uart</text>
     <text x="427" y="719" text-anchor="middle" class="s">UART tap</text>
@@ -490,19 +492,21 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       <ul class="tree">
         <li><details open><summary><span class="node">simplyv</span> <span class="tag gen">top</span> <span class="file"><a href="../hw/xilinx/rtl/simplyv.sv">rtl/simplyv.sv</a></span></summary>
           <ul>
-            <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz, reset sync (soc_resetn_i: every domain but 50 MHz), xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
+            <li class="leaf"><span class="node">sys_master</span> <span class="desc">clk_wiz (main clock 40 MHz by default, <code>MBUS_40</code>; 20 MHz with <code>SIMPLYV_MAIN_CLOCK=MBUS_20</code>), reset sync (soc_resetn_i: every domain but 50 MHz), xlnx_jtag_axi master</span> <span class="file"><a href="../hw/xilinx/rtl/sys_master.sv">sys_master.sv</a></span></li>
             <li class="leaf"><span class="node">xlnx_vio</span> <span class="tag stat">host</span> <span class="desc">probe0 vio_resetn (core + co-proc), probe1 nn_decouple; each combined with the controller's</span></li>
             <li class="leaf"><span class="node">sensor wiring</span> <span class="tag stat">static</span> <span class="desc"><code>SENS_JB</code>: the Quad SPI (in peripheral_bus) straight to Pmod JB; DRDY (JB7) through a 2-FF synchroniser into the PLIC clock, PLIC line 7</span></li>
             <li class="leaf"><span class="node">xlnx_mbus_crossbar</span> <span class="desc">5 masters → 7 slaves, ports wired by</span> <span class="file"><a href="../hw/xilinx/rtl/generated/interconnects/mbus_interconnect.svinc">generated/…/mbus_interconnect.svinc</a></span></li>
-            <li><details open><summary><span class="node">mgmt_top</span> <span class="tag stat">static · 50 MHz</span> <span class="desc">management controller, <code>MGMT_ETH</code> (on for the Nexys)</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_top.sv">rtl/mgmt/mgmt_top.sv</a></span></summary>
+            <li><details open><summary><span class="node">eth_mgmt_top</span> <span class="tag stat">static · 50 MHz</span> <span class="desc">management block, <code>MGMT_LITEETH=1</code>: the host is the bus master over Etherbone, no CPU, no firmware</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/eth_mgmt_top.sv">rtl/mgmt/eth_mgmt_top.sv</a></span></summary>
               <ul>
-                <li class="leaf"><span class="node">picorv32</span> <span class="desc">RV32I + 32 KB RAM (firmware from <code>mgmt_fw.mem</code>)</span> <span class="file">units/custom_picorv32/rtl/picorv32.v</span></li>
-                <li class="leaf"><span class="node">mgmt_spi</span> <span class="desc">W5500 SPI, 8/32-bit, RX FIFO, route to ICAP; SCLK and MISO sample point set at run time</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_spi.sv">mgmt_spi.sv</a></span></li>
+                <li class="leaf"><span class="node">liteeth_core</span> <span class="tag gen">generated</span> <span class="desc">LiteX 2026.08: RMII MAC, ARP, IP, ICMP, UDP, Etherbone on UDP 1234 (192.168.50.20); records up to 255 words</span> <span class="file">liteeth/gen/liteeth_core.v</span></li>
+                <li class="leaf"><span class="node">eth_rmii_clk</span> <span class="desc">MMCM from clk_50: the PHY's 50 MHz REF_CLK (ODDR) and the RMII clock 54° behind it</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/eth_rmii_clk.sv">eth_rmii_clk.sv</a></span></li>
+                <li class="leaf"><span class="node">system registers</span> <span class="desc">ID "MGEB", CTRL hold / decouple / SoC reset, STATUS, CYCLE, SINK window (rate tests)</span></li>
                 <li class="leaf"><span class="node">mgmt_uart</span> <span class="desc">SoC UART tap, both ways</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_uart.sv">mgmt_uart.sv</a></span></li>
                 <li class="leaf"><span class="node">mgmt_axi</span> <span class="desc">single-beat AXI4 master with timeout</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_axi.sv">mgmt_axi.sv</a></span></li>
-                <li class="leaf"><span class="node">ICAPE2</span> <span class="desc">X32 write, read recorder (first 8 output cycles)</span></li>
+                <li class="leaf"><span class="node">ICAPE2</span> <span class="desc">X32 write through a 4 KB write window, read recorder (first 8 output cycles)</span></li>
               </ul></details></li>
-            <li class="leaf"><span class="node">axi_clock_converter_wrapper</span> <span class="desc">MGMT_MASTER 50 → 20 MHz (xlnx_axi_d32_clock_converter); xpm_cdc for hold, decouple, status</span></li>
+            <li class="leaf"><span class="node">mgmt_top</span> <span class="tag stat">option</span> <span class="desc"><code>MGMT_ETH</code> without <code>MGMT_LITEETH</code>: the step-16 controller, PicoRV32 + firmware + <code>mgmt_spi</code> to the W5500 on Pmod JA, same control ports</span> <span class="file"><a href="../hw/xilinx/rtl/mgmt/mgmt_top.sv">mgmt_top.sv</a></span></li>
+            <li class="leaf"><span class="node">axi_clock_converter_wrapper</span> <span class="desc">MGMT_MASTER 50 → 40 MHz (xlnx_axi_d32_clock_converter); xpm_cdc for hold, decouple, status</span></li>
             <li><details open><summary><span class="node">rv_socket</span> <span class="tag core">cpu</span> <span class="file"><a href="../hw/xilinx/rtl/rv_socket.sv">rv_socket.sv</a></span></summary>
               <ul>
                 <li class="leaf"><span class="node">custom_cv32e40p</span> <span class="desc">patched core: custom-0 → APU → <code>coproc_*</code> ports (or, by <code>CORE_SELECTOR</code>, Ibex, PicoRV32, MicroBlaze-V: NNCTL only)</span> <span class="file"><a href="https://github.com/mzahorodniuk/cv32e40p/tree/simplyv-v1.8.3-coproc1">fork mzahorodniuk/cv32e40p @ simplyv-v1.8.3-coproc1</a></span></li>
@@ -580,8 +584,62 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
 <!-- ================================================================ -->
 <section id="mgmt">
   <h2>Management over Ethernet</h2>
-  <p class="lede">Step 16. Once the full bitstream is loaded (over USB-JTAG), the board runs without the USB link: the management controller serves two TCP ports through the W5500, on its own clock and reset, so SoC resets and RP swaps leave the connection up. Host side: <a class="mono" href="../sw/host/board_net.py">sw/host/board_net.py</a>. Point-to-point link, no authentication.</p>
+  <p class="lede">Once the full bitstream is loaded (over USB-JTAG), the board runs without the USB link. A generated LiteEth core on the board's own RJ45 (LAN8720A PHY, RMII) answers ping and Etherbone on UDP 1234 at 192.168.50.20. Etherbone makes the host a bus master: no CPU and no firmware on the board. The block has its own 50 MHz clock and reset, so SoC resets and RP swaps leave the link up. Host side: <a class="mono" href="../sw/host/board_liteeth.py">sw/host/board_liteeth.py</a>.</p>
   <div class="two">
+    <div>
+      <div class="card">
+        <h3>Etherbone address map</h3>
+        <table>
+          <tr><th>Address</th><th>What</th></tr>
+          <tr><td class="mono">0x1000_0000</td><td>system registers: ID "MGEB", CTRL (core hold, RP decouple, SoC reset, LEDs), STATUS (MBUS error), SCRATCH, CYCLE, BUILD, SINK_N / SINK_SUM</td></tr>
+          <tr><td class="mono">0x1000_0200</td><td>UART tap (<code>mgmt_uart</code>): the SoC UART, polled by the host</td></tr>
+          <tr><td class="mono">0x1000_0300</td><td>ICAP registers: decouple, count, STAT and IDCODE read-back</td></tr>
+          <tr><td class="mono">0x1000_1000</td><td>ICAP write window, 4 KB: every write is one word into the ICAP</td></tr>
+          <tr><td class="mono">0x1000_2000</td><td>SINK window, 4 KB: writes are counted and summed (rate tests)</td></tr>
+          <tr><td class="mono">0x8000_0000</td><td>MBUS window through <code>mgmt_axi</code>: BRAM_0, NNMEM, NNCTL, PBUS</td></tr>
+        </table>
+        <p class="desc" style="margin:10px 0 0">One record per packet, at most 255 words. A record with both writes and reads hangs the port until the FPGA is reprogrammed, so <code>board_liteeth.py</code> sends them apart and follows each MBUS write record with a read.</p>
+      </div>
+      <div class="card">
+        <h3>Measured (build_nexys_liteeth at 20 MHz, build_nexys_40mhz at 40 MHz)</h3>
+        <table>
+          <tr><th>What</th><th>Value</th></tr>
+          <tr><td>Ping</td><td>0.48–0.52 ms, no loss; the link is up about 1 s after programming</td></tr>
+          <tr><td>Host → board rate</td><td>7.54 MB/s at 20 MHz, 8.66 MB/s at 40 MHz (W5500: 1.49 MB/s)</td></tr>
+          <tr><td>Partial bitstream, 2,756,796 B</td><td>410 / 383 ms at 20 MHz, 328 / 304 ms at 40 MHz (W5500: 1,836 ms)</td></tr>
+          <tr><td>Program load</td><td>hello_world 3,328 B in 0.2 s, verified; ELF loads about 1.3 MB/s (one round trip per KB)</td></tr>
+          <tr><td>Area</td><td>3,730 LUT, 3,604 FF, 2.5 BRAM36, 1 MMCM (W5500 controller: 2,142 LUT, 8 BRAM36)</td></tr>
+          <tr><td>Timing</td><td>RMII in setup +3.717 / hold +0.888 ns, out +11.560 / +0.933 ns</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="layers">
+      <div class="layer stat">
+        <div class="lh">board_liteeth.py</div>
+        <div class="chips">
+          <span class="chip">info</span><span class="chip">rm</span><span class="chip">run ELF</span><span class="chip">load ELF</span><span class="chip">uart</span>
+          <span class="chip">swap PARTIAL.bit</span><span class="chip">swap_sequence</span><span class="chip">icapreg</span>
+          <span class="chip">peek / poke</span><span class="chip">hold / release</span><span class="chip">socreset</span><span class="chip">speed</span>
+        </div>
+      </div>
+      <div class="layer">
+        <div class="lh">run ELF</div>
+        <div class="desc">core held (quiesced, then reset) → PT_LOAD segments written and read back over the MBUS window → <code>_exit_code</code> set to running → core released → UART tap polled until <code>_exit_code</code> (written by <code>startup.s</code>) changes; exit status = main's.</div>
+      </div>
+      <div class="layer">
+        <div class="lh">swap PARTIAL.bit</div>
+        <div class="desc">.bit header stripped → decouple → words into the ICAP write window → STAT read back → recouple (RP reset follows) → RM_ID read through NNCTL. The host does what the W5500 controller's firmware did.</div>
+      </div>
+      <div class="layer">
+        <div class="lh">Build and simulate</div>
+        <div class="desc"><code>MGMT_LITEETH=1 DFX=1 make -C hw/xilinx</code>; <code>make -C hw/xilinx/liteeth gen</code> regenerates the core, <code>make -C hw/xilinx/liteeth sim_mgmt</code> checks frames in, MBUS, ICAP and the UART loopback.</div>
+      </div>
+    </div>
+  </div>
+  <details>
+    <summary>The W5500 variant (step 16, <code>MGMT_ETH</code> alone)</summary>
+    <p class="lede">A PicoRV32 controller with firmware serves two TCP ports through the W5500 on Pmod JA (192.168.50.10). Host side: <code>sw/host/board_w5500.py</code>.</p>
+    <div class="two">
     <div>
       <div class="card">
         <h3>TCP 5000: control requests</h3>
@@ -612,7 +670,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
     </div>
     <div class="layers">
       <div class="layer stat">
-        <div class="lh">board_net.py</div>
+        <div class="lh">board_w5500.py</div>
         <div class="chips">
           <span class="chip">info</span><span class="chip">run ELF</span><span class="chip">load ELF</span><span class="chip">uart</span>
           <span class="chip">swap PARTIAL.bit</span><span class="chip">swap_sequence</span><span class="chip">rm</span>
@@ -633,6 +691,7 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       </div>
     </div>
   </div>
+  </details>
 </section>
 
 <!-- ================================================================ -->
@@ -645,13 +704,13 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
         <div class="fbox"><b>Float model</b><span>models/daeparam_fhi_2026-10-16.pt</span></div><span class="arrow">→</span>
         <div class="fbox"><b>Brevitas QAT</b><span>~/maintenance_prediction scripts/fpga_qonnx.py</span></div><span class="arrow">→</span>
         <div class="fbox"><b>QONNX</b><span>models/qonnx/daeparam_fhi_w8a8.qonnx</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>HLS RM</b><span>rm_hls.py (hls4ml, QONNX) + hls/nn_top.cpp → rm_q/hls/*.v</span></div>
-        <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → rm_finn.py → rm_f/finn</span></div>
+        <div class="fbox rp"><b>HLS RM</b><span>rm_q_hls.py (hls4ml, QONNX) + hls/nn_top.cpp → rm_q/hls/*.v</span></div>
+        <div class="fbox rp"><b>FINN RM</b><span>QONNX → hw/xilinx/finn (Docker) → rm_f_finn.py → rm_f/finn</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Features</div>
       <div class="flow">
         <div class="fbox"><b>C++ kernel</b><span>hls/feat/feat_top.cpp · feat_top_tb.cpp</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Vitis HLS</b><span>rm_hls.py --feat · csim vs fvectors_q.txt · WIN II = 1</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Vitis HLS</b><span>rm_q_hls.py --feat · csim vs fvectors_q.txt · WIN II = 1</span></div><span class="arrow">→</span>
         <div class="fbox rp"><b>feature unit</b><span>coproc/feat_hls/feat_top*.v + nn_feat_hls.sv</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Goldens</div>
@@ -662,44 +721,46 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
       </div></div>
     <div class="lane"><div class="lane-h">SoC config</div>
       <div class="flow">
+        <div class="fbox"><b>settings.sh</b><span>main clock MBUS_40 (SIMPLYV_MAIN_CLOCK overrides) into the CSVs</span></div><span class="arrow">→</span>
         <div class="fbox"><b>CSV</b><span>config/configs/embedded/*.csv</span></div><span class="arrow">→</span>
         <div class="fbox"><b>simply_config (Python)</b><span>make config</span></div><span class="arrow">→</span>
         <div class="fbox"><b>RTL includes</b><span>rtl/generated/*.svinc</span></div>
-        <div class="fbox"><b>SW linker / headers</b><span>sw/SoC/common/ld/memory.ld</span></div>
+        <div class="fbox"><b>SW linker / headers</b><span>sw/SoC/common/ld/memory.ld · simplyv_conf.h (MBUS_FREQ_MHz)</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Management</div>
       <div class="flow">
-        <div class="fbox"><b>Firmware</b><span>sw/mgmt (C, rv32i) · make</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>mgmt_fw.mem</b><span>$readmemh at synthesis</span></div>
-        <div class="fbox"><b>Bring-up</b><span>hw/xilinx/mgmt · 2-minute build, console, pin probe</span></div>
-        <div class="fbox"><b>Firmware only</b><span>fw_update.sh · updatemem + mgmt_ram.mmi.rpt</span></div>
+        <div class="fbox"><b>liteeth_core.yml</b><span>hw/xilinx/liteeth · pinned LiteX 2026.08</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>make gen</b><span>gen/liteeth_core.v</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>eth_mgmt_top</b><span>MGMT_LITEETH=1 · liteeth XDC</span></div>
+        <div class="fbox"><b>W5500 option</b><span>sw/mgmt firmware · fw_update.sh</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Verify</div>
       <div class="flow">
         <div class="fbox"><b>One RM vs vectors</b><span>hw/sim/coproc_rm · make NN_RM=q|f</span></div>
         <div class="fbox"><b>HLS C-sim</b><span>hls/nn_top_tb.cpp · hls/feat/feat_top_tb.cpp</span></div>
-        <div class="fbox"><b>Controller + firmware</b><span>hw/sim/mgmt · W5500 model · SPI=</span></div>
+        <div class="fbox"><b>Management block</b><span>hw/xilinx/liteeth · make sim_mgmt</span></div>
         <div class="fbox"><b>Cores + RM</b><span>hw/sim/coproc_soc · CORE= · STALL=</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Bitstreams</div>
       <div class="flow">
-        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="q f" · NN_PBLOCK=wide (defaults) · MGMT_ETH on (Nexys) · CORE_SELECTOR</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>make xilinx DFX=1</b><span>NN_RMS="q f" · NN_PBLOCK=wide (defaults) · MGMT_LITEETH=1 (Nexys) · CORE_SELECTOR</span></div><span class="arrow">→</span>
         <div class="fbox"><b>build_bitstream.tcl</b><span>→ dfx_setup.tcl</span></div><span class="arrow">→</span>
         <div class="fbox mem"><b>impl_1</b><span>static + first RM: full .bit + partial</span></div>
         <div class="fbox rp"><b>impl_&lt;rm&gt;, impl_grey</b><span>reuse static routing: partial .bit each</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Run</div>
       <div class="flow">
-        <div class="fbox"><b>board.sh program</b><span>full .bit</span></div><span class="arrow">→</span>
-        <div class="fbox core"><b>board.sh run</b><span>OpenOCD + GDB load .elf, UART log</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>board.sh swap</b><span>decouple → partial .bit → recouple</span></div><span class="arrow">→</span>
-        <div class="fbox"><b>Results</b><span>campaign_perf.sh · campaign_perf_report.py</span></div>
+        <div class="fbox"><b>board_jtag.sh program</b><span>full .bit</span></div><span class="arrow">→</span>
+        <div class="fbox core"><b>board_jtag.sh run</b><span>OpenOCD + GDB load .elf, UART log</span></div><span class="arrow">→</span>
+        <div class="fbox rp"><b>board_jtag.sh swap</b><span>decouple → partial .bit → recouple</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Results</b><span>campaign_speedup.sh · campaign_speedup_report.py</span></div>
       </div></div>
     <div class="lane"><div class="lane-h">Run, Ethernet</div>
       <div class="flow">
-        <div class="fbox"><b>board.sh program</b><span>full .bit, once over USB</span></div><span class="arrow">→</span>
-        <div class="fbox core"><b>board_net.py run</b><span>load + verify .elf, UART over TCP, _exit_code</span></div><span class="arrow">→</span>
-        <div class="fbox rp"><b>board_net.py swap</b><span>partial .bit → ICAP, RM_ID back</span></div>
+        <div class="fbox"><b>board_jtag.sh program</b><span>full .bit, once over USB</span></div><span class="arrow">→</span>
+        <div class="fbox core"><b>board_liteeth.py run</b><span>load + verify .elf, UART tap, _exit_code</span></div><span class="arrow">→</span>
+        <div class="fbox rp"><b>board_liteeth.py swap</b><span>partial .bit → ICAP window, RM_ID back</span></div><span class="arrow">→</span>
+        <div class="fbox"><b>Tests</b><span>hw/xilinx/test_nexys_40mhz.sh</span></div>
       </div></div>
   </div>
 </section>
@@ -796,14 +857,15 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
                 <ul>
                   <li class="leaf"><span class="node">simplyv.sv, rv_socket.sv, sys_master.sv, pbus.sv, hbus.sv</span></li>
                   <li class="leaf"><span class="node">coproc/</span> <span class="tag stat">stage 2</span> <span class="desc">pkg, top, arb, axi, mem_tdp · nn_hls/ · nn_finn/ · feat_hls/ (HLS feature unit) · rm_q, rm_f</span></li>
-                  <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">mgmt_top, mgmt_spi, mgmt_uart, mgmt_axi</span></li>
+                  <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">eth_mgmt_top, eth_rmii_clk (LiteEth); mgmt_top, mgmt_spi (W5500 option); mgmt_uart, mgmt_axi (both)</span></li>
                   <li class="leaf"><span class="node">generated/</span> <span class="tag gen">generated</span> <span class="desc">interconnect + clock includes</span></li>
                   <li class="leaf"><span class="node">wrappers/, headers/</span></li>
                 </ul></details></li>
               <li class="leaf"><span class="node">hls/</span> <span class="desc">nn_top.cpp/.h, nn_top_tb.cpp, nn_top.tcl, ooc_area.tcl (RM core or feature unit) · feat/ (feature kernel, step 15 stage 2)</span></li>
+              <li class="leaf"><span class="node">liteeth/</span> <span class="tag stat">LiteEth</span> <span class="desc">liteeth_core.yml, gen/ (generated core), sim/ (tb_eth_mgmt)</span></li>
               <li class="leaf"><span class="node">finn/</span> <span class="tag stat">step 18</span> <span class="desc">FINN build of RM F (run.sh, Docker)</span></li>
-              <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">bring-up design (build.tcl, pin probe), write_mmi.tcl, fw_update.sh</span></li>
-              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), senscpu (19), sdma1 (SDMA=1); all of them built before the step 20 clean-up, none matches the current sources</span></li>
+              <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">write_mmi.tcl, fw_update.sh (W5500 controller firmware into a kept build)</span></li>
+              <li class="leaf"><span class="node">build_nexys_*/</span> <span class="tag gen">kept builds</span> <span class="desc">bitstreams, partials, reports, MMI: mgmt (16), sdma (17), qonnx[_ibex|_pico|_mbv] (18), feathls (15 stage 2), senscpu (19), sdma1 (SDMA=1); all of them built before the step 20 clean-up; <b>liteeth</b> (LiteEth, 20 MHz) and <b>40mhz</b> (LiteEth, 40 MHz, the current one) match the current sources</span></li>
               <li class="leaf"><span class="node">ips/</span> <span class="desc">IP configs: common/ (crossbars, BRAM, VIO …), embedded/ (clk_wiz, uartlite, jtag_axi, nnmem, axi_quad_spi)</span></li>
               <li class="leaf"><span class="node">synth/tcl/</span> <span class="desc">build_bitstream.tcl, dfx_setup.tcl, add_xilinx_sources.tcl, add_ila.tcl</span></li>
               <li class="leaf"><span class="node">synth/constraints/</span> <span class="desc">board XDCs + nn_rp_pblock_*.xdc floorplans</span></li>
@@ -823,11 +885,12 @@ footer { color: var(--ink-2); font-size: 12.5px; padding: 40px 0 48px; }
           <li class="leaf"><span class="node">mgmt/</span> <span class="tag stat">step 16</span> <span class="desc">management firmware: W5500 driver, TCP servers (PicoRV32)</span></li>
           <li><details open><summary><span class="node">host/</span> <span class="desc">runs on the PC</span></summary>
             <ul>
-              <li class="leaf"><span class="node">rm_arch.py, nn_eval_models.py</span> <span class="desc">model research (layer chains, RM A's detection quality)</span></li>
-              <li class="leaf"><span class="node">rm_hls.py, rm_finn.py</span> <span class="desc">networks → RMs + goldens (rm_common.py: their shared helpers); rm_hls.py --feat: the feature kernel</span></li>
-              <li class="leaf"><span class="node">board.sh, board_uart.py, ae_ride.sh</span> <span class="desc">board runs over USB (board.sh stops only this board's tools)</span></li>
-              <li class="leaf"><span class="node">board_net.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over Ethernet</span></li>
-              <li class="leaf"><span class="node">campaign_perf.sh, campaign_perf_report.py, campaign_stats.py</span> <span class="desc">performance campaign → speed-up tables</span></li>
+              <li class="leaf"><span class="node">rm_dae_arch.py, nn_eval_models.py</span> <span class="desc">model research (layer chains, RM A's detection quality)</span></li>
+              <li class="leaf"><span class="node">rm_q_hls.py, rm_f_finn.py</span> <span class="desc">networks → RMs + goldens (rm_common.py: their shared helpers); rm_q_hls.py --feat: the feature kernel</span></li>
+              <li class="leaf"><span class="node">board_jtag.sh, uart_log.py, ae_ride_run.sh</span> <span class="desc">board runs over USB (board_jtag.sh stops only this board's tools)</span></li>
+              <li class="leaf"><span class="node">board_liteeth.py</span> <span class="tag stat">LiteEth</span> <span class="desc">board runs over the on-board Ethernet (Etherbone)</span></li>
+              <li class="leaf"><span class="node">board_w5500.py</span> <span class="tag stat">step 16</span> <span class="desc">board runs over the W5500 (MGMT_ETH option)</span></li>
+              <li class="leaf"><span class="node">campaign_speedup.sh, campaign_speedup_report.py, campaign_stats.py</span> <span class="desc">performance campaign → speed-up tables</span></li>
             </ul></details></li>
         </ul></details></li>
       <li class="leaf"><span class="node">doc/</span> <span class="desc">STAGE2_PLAN.md (plan + log), STAGE2_RESULTS.md, figures/</span></li>

@@ -1,7 +1,7 @@
 # Description: Pins and timing of management over the on-board Ethernet port
 #              (MGMT_LITEETH: eth_mgmt_top.sv, eth_rmii_clk.sv), imported by
 #              build_bitstream.tcl. LAN8720A RMII PHY, REF_CLK driven by the
-#              FPGA. Timing as in the bring-up design (hw/xilinx/liteeth).
+#              FPGA.
 
 set_property -dict { PACKAGE_PIN C9  IOSTANDARD LVCMOS33 } [get_ports eth_mdc_o]
 set_property -dict { PACKAGE_PIN A9  IOSTANDARD LVCMOS33 } [get_ports eth_mdio_io]
@@ -36,8 +36,8 @@ set_output_delay -clock eth_refclk -min -1.5 [get_ports {eth_txen_o eth_txd_o[*]
 set_multicycle_path -setup 2 -from [get_clocks eth_refclk] -to $eth_clk_eth
 
 # The core's sys domain is the SoC's 50 MHz; it meets the RMII domain only in
-# the core's CDC FIFOs (as in the core's own .xdc). The RMII MMCM is cascaded
-# from that 50 MHz, so Vivado would otherwise time the crossings.
+# the core's CDC FIFOs. The RMII MMCM is cascaded from that 50 MHz, so Vivado
+# would otherwise time the crossings.
 set eth_clk_sys [get_clocks -of_objects [get_pins -hier -filter {NAME =~ *eth_clk_u/mmcm_u/CLKIN1}]]
 set_clock_groups -asynchronous -group $eth_clk_sys -group [list $eth_clk_eth $eth_clk_ref eth_refclk]
 
@@ -53,7 +53,7 @@ set_max_delay 2 -quiet -from [get_pins -filter {REF_PIN_NAME == C} -of_objects \
 set_false_path -to   [get_ports {eth_rstn_o eth_mdc_o eth_mdio_io}]
 set_false_path -from [get_ports eth_mdio_io]
 
-# The UART tap, as with the W5500 controller: into its clock through its own
-# synchroniser, out on an idle-high line the UART Lite synchronises
+# The UART tap: into its clock through its own synchroniser, out on an
+# idle-high line the UART Lite synchronises
 set_false_path -to   [get_cells -hier -filter {NAME =~ *mgmt_u/uart_u/rx_sync_q_reg[0]}]
 set_false_path -from [get_cells -hier -filter {NAME =~ *mgmt_u/uart_u/tx_sh_q_reg[0]}]

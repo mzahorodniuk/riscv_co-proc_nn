@@ -5,9 +5,7 @@
 # default q): the wrapper nn_hls/nn_rp.sv with the generated rm_<NN_RM>/hls/*.v
 # if the RM has an hls/ directory (hls4ml: q), or with the FINN design
 # rm_<NN_RM>/finn/*.sv and its stream adapter nn_finn/nn_top.sv if it has a
-# finn/ directory (f). Every RM also gets rm_<NN_RM>/nn_weights_pkg.sv and the
-# feature unit (module nn_feat): the Vitis HLS kernel feat_hls/feat_top*.v in
-# its wrapper feat_hls/nn_feat_hls.sv.
+# finn/ directory (f).
 if { [info exists ::env(NN_RM)] } { set nn_rm $::env(NN_RM) } else { set nn_rm q }
 set nn_feat_files [list {*}[lsort [glob $::env(XILINX_ROOT)/rtl/coproc/feat_hls/*.v]] \
                        $::env(XILINX_ROOT)/rtl/coproc/feat_hls/nn_feat_hls.sv]
@@ -58,7 +56,7 @@ set src_file_list [ list \
     $::env(XILINX_ROOT)/rtl/simplyv.sv                                            \
 ]
 
-# Management controller (step 16), with $mgmt_eth from verilog_defines.tcl:
+# Management controller, with $mgmt_eth from verilog_defines.tcl:
 # its RTL, the PicoRV32 fetched by hw/units, and the firmware image that
 # mgmt_top's RAM is initialised from (sw/mgmt, built by the top Makefile).
 # The image is a .mem file: added to the project as a Memory File, synthesis
@@ -94,5 +92,5 @@ add_files -norecurse -fileset [current_fileset] $src_file_list
 # Headers from rtl/headers first: the packaged custom IPs (custom_cv32e40p,
 # custom_clint, ...) bring their own copies of simplyv_axi.svh from when they
 # were built, and Vivado would otherwise take one of those, without macros added
-# since (CONCAT_AXILITE_SLAVES_ARRAY6 for the 6-slave PBUS of step 19)
+# since (CONCAT_AXILITE_SLAVES_ARRAY6 for the 6-slave PBUS)
 set_property include_dirs [list $::env(XILINX_ROOT)/rtl/headers] [current_fileset]

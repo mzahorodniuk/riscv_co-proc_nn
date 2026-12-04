@@ -1,8 +1,5 @@
 // Description: Feature-extraction unit of the network RMs on the Vitis HLS kernel
-//              feat_top (hw/xilinx/hls/feat/feat_top.cpp, step 15 stage 2): a thin
-//              wrapper named and ported as the hand-written nn_feat.sv it replaced
-//              (module nn_feat), so nn_hls/nn_rp.sv instantiates it as before.
-//              The features are the same, bit for bit.
+//              feat_top (hw/xilinx/hls/feat/feat_top.cpp).
 //
 //              Commands to the kernel (op bits CLR 1, WIN 2, FIN 4):
 //                clr_i        noted, and the count reads 0 at once; the clear goes
@@ -21,7 +18,7 @@
 //
 //              The kernel writes each feature as soon as it has it, {index, value}
 //              on an ap_fifo that is never full; the wrapper registers it onto
-//              feat_we_o / feat_idx_o / feat_val_o like nn_feat's.
+//              feat_we_o / feat_idx_o / feat_val_o.
 //
 //              Statics of the kernel have no reset: a clear is pending out of reset.
 

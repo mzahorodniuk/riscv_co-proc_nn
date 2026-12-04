@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Statistics of a repeatability campaign: <dir>/<test>/run_NN.log, one run each.
+"""Statistics of a repeatability campaign (N runs per test).
 
+Usage:
     python3 sw/host/campaign_stats.py <dir> [--md out.md] [--csv out.csv]
 
-Per run: RESULT, mismatching windows, every "label : N cycles|us|x" and
-"label  N cycles/op" line; swap.log / loop_feat.log give swap times and the
-monitor's ok / bad. Per metric: n, mean, std, min, max, median, 95 % CI.
-campaign_perf_report.py uses parse_run() and stats().
+Input:  <dir>/<test>/run_NN.log; swap.log / loop_feat.log for swap times and
+        the monitor's ok / bad
+Parsed: RESULT, mismatching windows, "label : N cycles|us|x", "label  N cycles/op"
+Output: per metric n, mean, std, min, max, median, 95 % CI
+
+campaign_speedup_report.py imports parse_run() and stats() from here.
 """
 import argparse
 import csv

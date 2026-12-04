@@ -1,14 +1,13 @@
 // Description: Management over the on-board Ethernet port (MGMT_LITEETH), in
-//              place of mgmt_top (PicoRV32 + firmware + W5500 on Pmod JA). The
+//              place of mgmt_top. The
 //              generated LiteEth core (hw/xilinx/liteeth/gen/liteeth_core.v:
 //              MAC, ARP, IP, ICMP, UDP, Etherbone) gives the host direct bus
-//              access over UDP: no CPU, no firmware. The bus behind it is
+//              access over UDP. The bus behind it is
 //              mgmt_top's, with mgmt_top's peripherals (system registers,
-//              mgmt_uart, the ICAP, mgmt_axi), so the control ports are the
-//              same and simplyv.sv wires both alike.
+//              mgmt_uart, the ICAP, mgmt_axi).
 //
 //              192.168.50.20, Etherbone on UDP 1234 (liteeth_core.yml).
-//              Host: sw/host/board_eb.py.
+//              Host: sw/host/board_liteeth.py.
 //
 //              Etherbone address map (byte addresses; mgmt_top's CPU map):
 //                0x1000_0000  system registers (below)
@@ -161,8 +160,8 @@ module eth_mgmt_top #(
     assign eth_rstn_o = core_rst_n && !eth_rst;
 
     // AXI-Lite (one access at a time from Etherbone) to a request held until
-    // ack, as the PicoRV32's bus in mgmt_top: the peripherals below are the
-    // same. Etherbone has no error path: an MBUS error sets STATUS[8].
+    // ack, as the PicoRV32's bus in mgmt_top. Etherbone has no error path: an
+    // MBUS error sets STATUS[8].
     logic        mem_valid, mem_ready;
     logic [31:0] mem_addr, mem_wdata, mem_rdata;
     logic [3:0]  mem_wstrb;

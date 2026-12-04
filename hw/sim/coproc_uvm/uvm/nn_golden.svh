@@ -1,5 +1,5 @@
 // Description: The golden vectors of the RM (vectors_<rm>.txt in ../coproc_rm,
-//              from sw/host/rm_hls.py or rm_finn.py): features ->
+//              from sw/host/rm_q_hls.py or rm_f_finn.py): features ->
 //              recon, score. Sequences draw inputs from it, and the scoreboard
 //              looks the outputs of a run up by the features it was given.
 //

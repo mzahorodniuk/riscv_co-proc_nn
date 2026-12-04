@@ -1,16 +1,12 @@
 // Shared integer-autoencoder kernel: the CPU's feature extraction and the
-// CPU's copy of the step-18 network, used by ae_ride, ae_bench and ae_loop.
+// CPU's copy of the network, used by ae_ride, ae_bench and ae_loop.
 //
-// extract_features() is the Stage 1 kernel. The machine is memory bound
-// (single-port BRAM shared by fetch and data), so it is shaped for fewer
-// memory accesses, not less arithmetic:
-//   1. one fused pass over the window, reading win[i][0..2] contiguously and
-//      computing all nine accumulators at once (624 loads instead of 1,872);
+// extract_features() is shaped for fewer memory accesses, not less arithmetic:
+//   1. one fused pass over the window, computing all nine accumulators at once;
 //   2. sqrt(V[a]) computed once, for both the std and the correlations;
-//   3. the fused loop unrolled twice, to amortise loop control.
+//   3. the fused loop unrolled twice.
 // It is noinline: inlined at -O2, its nine accumulators spill into the
-// caller. Integer addition is exact and associative, so the fused order
-// cannot change the result.
+// caller.
 //
 // qn_infer() is the Brevitas QONNX model of RMs F and Q (qonnx_w8a8.h), one
 // int32 multiply-accumulate per weight: the CPU-only baseline of ae_bench, and

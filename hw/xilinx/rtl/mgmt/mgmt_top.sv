@@ -1,11 +1,8 @@
-// Description: Management controller: the board's Ethernet side (step 16).
+// Description: Management controller: the board's Ethernet side.
 //              A PicoRV32 with its own RAM runs the firmware of sw/mgmt, which
 //              drives a WIZnet W5500 on Pmod JA. Through it the host reaches
-//              the SoC's UART, MBUS (load a program, read results, talk to
-//              NNCTL), the core reset, the RP decouple and the ICAP (load a
-//              partial bitstream), all without the USB-JTAG cable.
-//              It runs on its own clock and reset, so SoC resets and RP swaps
-//              leave it (and the network connection) alone.
+//              the SoC's UART, MBUS, the core reset, the RP decouple and the
+//              ICAP. It runs on its own clock and reset.
 //
 //              CPU address map:
 //                0x0000_0000  RAM (RAM_KB), code and data, from FW_HEX
@@ -20,7 +17,7 @@
 //                1 CTRL    RW  [0] core hold (core quiesced, then in reset),
 //                              [1] RP decouple, [2] SoC reset (everything but
 //                              this controller; also resets the MBUS master),
-//                              [15:8] LEDs, [31:16] aux_o (bring-up pin probe)
+//                              [15:8] LEDs, [31:16] aux_o
 //                2 STATUS  R   [7:0] status_i, [8] MBUS error (sticky, a write
 //                              of 1 to bit 8 clears it)
 //                3 SCRATCH RW

@@ -1,9 +1,7 @@
 // Description: NNMEM storage: true dual-port RAM with byte write enables and
 //              one-cycle read latency on both ports, one clock. Port A is the
-//              CPU's (axi_bram_ctrl), port B the NN co-processor's. Written in
-//              the UG901 inference style so that Vivado maps it to block RAM
-//              and the simulation runs the same code. Same-address write/read
-//              across ports: the read returns the old data (read-first).
+//              CPU's (axi_bram_ctrl), port B the NN co-processor's. Same-address
+//              write/read across ports: the read returns the old data (read-first).
 
 module nn_mem_tdp #(
     parameter int unsigned DEPTH = 8192,  // 32-bit words

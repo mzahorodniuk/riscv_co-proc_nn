@@ -1,4 +1,4 @@
-# Description: Firmware of the management controller (step 16).
+# Description: Firmware of the management controller.
 #
 #   make            build/mgmt_fw.hex          (SoC: UART tap on the SoC's UART)
 #   make console    build/mgmt_fw_console.hex  (bring-up: log on the USB-UART)

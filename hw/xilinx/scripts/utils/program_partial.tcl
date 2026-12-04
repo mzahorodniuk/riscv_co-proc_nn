@@ -1,9 +1,8 @@
 # Description: Load a partial bitstream into the NN co-processor's
 #              Reconfigurable Partition while the rest of the SoC keeps running:
 #              decouple (VIO nn_decouple = 1), program the partial bitstream,
-#              recouple. RESET_AFTER_RECONFIG resets the new RM. Prints the file
-#              size and the time program_hw_devices took. Assumes an open
-#              connection to the device (open_hw_manager.tcl).
+#              recouple. Assumes an open connection to the device
+#              (open_hw_manager.tcl).
 # Args:
 #  $1: partial bitstream (<run>/simplyv_nn_coproc_u_nn_rp_u_partial.bit)
 # Env (optional):
@@ -23,8 +22,8 @@ if { [info exists ::env(XILINX_JTAG_FREQ)] && $::env(XILINX_JTAG_FREQ) != "" } {
 }
 set tck [get_property PARAM.FREQUENCY [get_hw_targets $hw_target]]
 
-# The VIO objects must be looked up again after programming: program_hw_devices
-# invalidates them (using the old handle crashes Vivado)
+# The VIO objects must be looked up again after programming (using the old
+# handle crashes Vivado)
 proc nn_set_decouple { hw_device value } {
     set hw_vio   [get_hw_vios -of_objects $hw_device -filter {CELL_NAME=~vio_inst}]
     set hw_probe [get_hw_probes nn_decouple -of_objects $hw_vio]

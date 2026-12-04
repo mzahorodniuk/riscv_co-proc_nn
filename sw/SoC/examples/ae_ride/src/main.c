@@ -1,6 +1,6 @@
 // Description:
-//   The reference's fault test (deep_ae_param_fault_test() in
-//   ~/maintenance_prediction, hop 1) on the NN co-processor: every window of
+//   The reference's fault test (deep_ae_param_fault_test(), hop 1) on the NN
+//   co-processor: every window of
 //   FHI rides 1-10 (healthy) and FHI-BREAK rides 1-10 (faulty), scored from its
 //   raw samples (ae_score_window(), ae_window.h) and printed per ride in the
 //   reference's format ("Average window error" / "Average window score").
@@ -9,7 +9,7 @@
 //   BACKEND=apu|axi: custom-0 instructions or NNCTL.
 //
 //   The 20 rides (228,515 samples, 1.37 MB) do not fit in the 32 KiB NNMEM, so
-//   they arrive in chunks over JTAG: sw/host/ae_ride.py cuts every ride into
+//   they arrive in chunks over JTAG: sw/host/ae_ride_ref.py cuts every ride into
 //   chunks of whole windows, and GDB, stopped at ride_wait_chunk(), restores a
 //   chunk into NNMEM and describes it in ride_ctl. The UART (9,600 baud in the
 //   bitstream) only carries the report.
@@ -22,7 +22,7 @@
 //   where it lies.
 //
 //   The error is the integer score (sum |recon - feat| over the 21 Q2.14
-//   features) / 2^14, averaged over the ride's windows; sw/host/ae_ride.py
+//   features) / 2^14, averaged over the ride's windows; sw/host/ae_ride_ref.py
 //   compare puts it next to the reference's.
 
 #include "simplyv.h"
@@ -169,11 +169,11 @@ int main(void)
     }
 
     if (chunks == 0) {
-        // Started by gdb_run / board.sh run: nothing fed ride_wait_chunk()
+        // Started by gdb_run / board_jtag.sh run: nothing fed ride_wait_chunk()
         printf("\n\rno chunks: the rides come from GDB, which must stop at ride_wait_chunk()\n\r"
                "and load them. Start this program with\n\r"
                "  make -C sw/SoC/examples/ae_ride run GDB_PORT=<port>\n\r"
-               "or sw/host/ae_ride.sh, not with gdb_run.\n\r\n\rRESULT: FAIL\n\r");
+               "or sw/host/ae_ride_run.sh, not with gdb_run.\n\r\n\rRESULT: FAIL\n\r");
         return SIMPLYV_ERROR;
     }
     printf("\n\r%u windows in %u chunks, %u cycles per window%s\n\r", windows, chunks,

@@ -14,8 +14,7 @@ module tb_top;
   nn_apu_if apu_if (.clk(clk));
 
   // Reset is released away from the rising edge: on the edge itself the flops
-  // and the driver race, and the first request can fall in the cycles after reset
-  // where the shim still reports decoupled / no RM
+  // and the driver race
   initial begin
     apu_if.rst_n    = 1'b0;
     apu_if.decouple = 1'b0;

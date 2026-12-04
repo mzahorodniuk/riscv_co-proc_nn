@@ -1,9 +1,7 @@
 // Author: Stefano Mercogliano <stefano.mercogliano@unina.it>
 // Description: Top level wrapper for Ibex CPU.
 //      Ibex CPU is fully functional in 3 configurations: LIGHTWEIGHT, PERFORMANCE and OPENTITAN
-//      Uncomment the appropriate define to select. LIGHTWEIGHT (RV32IMC) is the default here:
-//      on the Arty A7-35T, PERFORMANCE (RV32IMCB, 16 PMP regions; 10,550 LUT for the socket)
-//      does not fit next to the NN co-processor's RP (22,759 LUT needed with RM B).
+//      Uncomment the appropriate define to select. LIGHTWEIGHT (RV32IMC) is the default here.
 
 
 // Import headers

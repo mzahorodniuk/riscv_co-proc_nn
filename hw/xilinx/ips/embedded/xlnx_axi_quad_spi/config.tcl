@@ -1,11 +1,9 @@
 # Import IP
 create_ip -name axi_quad_spi -vendor xilinx.com -library ip -version 3.2 -module_name $::env(IP_NAME)
-# Configure IP: the core's SPI master for the sensor (step 19, pbus.sv).
+# Configure IP: the core's SPI master for the sensor.
 # Standard mode, AXI-Lite, master, one slave select, 16-byte FIFOs, no
 # STARTUPE2. ext_spi_clk is the PBUS clock (10 MHz, same as s_axi_aclk), so
-# SCLK = 10 MHz / 8 = 1.25 MHz, within the sensor contract's 2.5 MHz; a 7-byte
-# sample read takes about 45 us of the 2.4 ms between samples at 416 Hz (the
-# core's ~120-cycle PBUS register accesses dominate it, not the wire).
+# SCLK = 10 MHz / 8 = 1.25 MHz, within the sensor's 2.5 MHz.
 set_property -dict [list                                \
                     CONFIG.C_SPI_MODE {0}               \
                     CONFIG.C_TYPE_OF_AXI4_INTERFACE {0} \

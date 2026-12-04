@@ -1,7 +1,5 @@
 // Description: One APU transaction: the request (op, a, b), the idle cycles
-//              before it, and what came back (result, latency). The constraints
-//              give random traffic the shape of a firmware's: mostly legal ops
-//              with legal arguments, some bad arguments and unsupported ops.
+//              before it, and what came back (result, latency).
 
 class nn_apu_item extends uvm_sequence_item;
 

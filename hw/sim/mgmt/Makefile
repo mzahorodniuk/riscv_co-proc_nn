@@ -1,4 +1,4 @@
-# Description: Verilator test of the management controller (step 16): the
+# Description: Verilator test of the management controller: the
 #              SIM build of sw/mgmt on mgmt_top, against a W5500 model, an AXI
 #              memory and an ICAPE2 model.
 #

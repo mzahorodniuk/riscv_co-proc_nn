@@ -5,8 +5,7 @@
 //              nowhere, into a 4-word RX FIFO, or straight to the ICAP.
 //
 //              SCLK = clk / (2 * (div + 1)). MISO is sampled `samp` cycles
-//              after the cycle that raises SCLK (0 .. 2 * (div + 1)), so the
-//              sample point can be swept on the board for the cable at hand.
+//              after the cycle that raises SCLK (0 .. 2 * (div + 1)).
 //
 //              Bus registers (word offsets in addr):
 //                0 CFG    RW  [3:0] div, [21:16] samp, [24] cs (1 = CS low).

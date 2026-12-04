@@ -1,0 +1,25 @@
+2026-11-16T00:26:54+01:00 cv32e40p software built (CORE=default): ae_bench_cpu_apu ae_bench_cpu_axi ae_bench_hls_apu ae_bench_hls_axi
+2026-11-16T00:27:42+01:00 cv32e40p programmed /home/misha/riscv_co-processor_nexys/hw/xilinx/build_nexys_40mhz/simplyv.runs/impl_1/simplyv.bit, RM_ID RM_ID 80000002
+2026-11-16T00:27:42+01:00 cv32e40p swap to q: ICAP 2756796 bytes (689199 words) in 372 ms (7.41 MB/s), STAT 56107dfc, RM_ID 80000002
+2026-11-16T00:27:50+01:00 cv32e40p q run 01 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:27:57+01:00 cv32e40p q run 02 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:05+01:00 cv32e40p q run 03 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:12+01:00 cv32e40p q run 04 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:19+01:00 cv32e40p q run 05 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:26+01:00 cv32e40p q run 06 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:33+01:00 cv32e40p q run 07 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:40+01:00 cv32e40p q run 08 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:47+01:00 cv32e40p q run 09 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:55+01:00 cv32e40p q run 10 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:28:55+01:00 cv32e40p swap to f: ICAP 2756796 bytes (689199 words) in 382 ms (7.22 MB/s), STAT 56107dfc, RM_ID 4e4e0066
+2026-11-16T00:29:03+01:00 cv32e40p f run 01 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:10+01:00 cv32e40p f run 02 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:17+01:00 cv32e40p f run 03 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:24+01:00 cv32e40p f run 04 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:31+01:00 cv32e40p f run 05 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:38+01:00 cv32e40p f run 06 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:45+01:00 cv32e40p f run 07 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:52+01:00 cv32e40p f run 08 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:29:59+01:00 cv32e40p f run 09 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:30:06+01:00 cv32e40p f run 10 ae_bench_cpu_apu:PASS ae_bench_cpu_axi:PASS ae_bench_hls_apu:PASS ae_bench_hls_axi:PASS
+2026-11-16T00:30:06+01:00 cv32e40p done

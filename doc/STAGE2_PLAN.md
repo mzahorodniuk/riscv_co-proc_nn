@@ -18,7 +18,7 @@ repository `riscv_ddr` (local `~/simplyv_ddr`, remote `stage1` here), commit `34
 ## 1. Target architecture
 
 ```
- STATIC (20 MHz, one clock)                                    RECONFIGURABLE PARTITION (Pblock)
+ STATIC (40 MHz, one clock)                                    RECONFIGURABLE PARTITION (Pblock)
  UART ◄─PBUS─┐                                                  ┌───────────────────────────────┐
  JTAG ─ dbg ─┼─► MBUS ─┬─► BRAM_0 64 KiB (code, stack)          │ nn_rp  (RM_A | RM_B | grey)   │
  CV32E40P ───┘         └─► NNMEM (dual-port BRAM) port A        │  8 × DSP48E1 MAC lanes        │
@@ -203,7 +203,7 @@ per completed step, or per coherent sub-step.
 | 16 | Ethernet management: W5500 on Pmod JA, UART, example start and DFX over the network (Nexys) | `ping`; UART over TCP; `hello_world` and `ae_feat` started over Ethernet only; swap A → H → C → grey → A through ICAP with `coproc_loop_feat`, bad = 0; timing met, `pr_verify` | done |
 | 17 | Sensor DMA: SPI sensor on Pmod JB → NNMEM ring → co-processor on a DMA interrupt (Nexys) | 17a: NNMEM image byte-exact in sim (hop 1/2/104, wrap, mirror), counters, AXI error stops the DMA; 17b: timing met, `pr_verify`, `ae_feat` PASS; 17c: FHI rides through the emulator at hop 104 and 1, scores bit-exact, MISSED = 0; 17d: the same from an STM32 | 17a-17c done; 17d (STM32) waits for the owner's wiring |
 | 18 | Brevitas QAT → QONNX → RM F (FINN) and RM Q (hls4ml), tested on CV32E40P, Ibex, PicoRV32, MicroBlaze-V (Nexys) | 18a: power-of-two/FLOOR QONNX, integer reference == QONNX float64, separation holds; 18b/18d: Q and F exact against the QONNX golden in `coproc_rm`, F == Q; 18f: `coproc_soc` PASS on 3 cores × a/h/f/q; 18g/18h: DFX builds with timing met and `pr_verify`, board matrix PASS, swap bad = 0 | done (results in `STAGE2_RESULTS.md` Q12) |
-| 19 | The core reads the sensor: AXI Quad SPI on PBUS, DRDY on PLIC 7; sensor DMA behind `SDMA=1` (Nexys) | 19a: `make config` clean, `hw/sim/sens_emu` PASS (latched DRDY, OVR, registers), `hw/sim/sdma` still PASS; 19b: software builds, `ae_stream` unchanged; 19c: `SDMA=0` DFX build with timing met and `pr_verify`, `ae_feat` PASS, WHO_AM_I 0x6C over the Quad SPI, all 20 rides at hop 104 and hop 1 (416 Hz) bit-exact with OVR = 0; `SDMA=1` still builds and `ae_stream` PASS | done (2026-10-20, `build_nexys_senscpu`; results in `STAGE2_RESULTS.md` Q13) |
+| 19 | The core reads the sensor: AXI Quad SPI on PBUS, DRDY on PLIC 7; sensor DMA behind `SDMA=1` (Nexys) | 19a: `make config` clean, `hw/sim/sens_emu` PASS (latched DRDY, OVR, registers), `hw/sim/sdma` still PASS; 19b: software builds, `ae_stream` unchanged; 19c: `SDMA=0` DFX build with timing met and `pr_verify`, `ae_feat` PASS, WHO_AM_I 0x6C over the Quad SPI, all 20 rides at hop 104 and hop 1 (played at 416 Hz) bit-exact with OVR = 0; `SDMA=1` still builds and `ae_stream` PASS | done (2026-10-20, `build_nexys_senscpu`; results in `STAGE2_RESULTS.md` Q13) |
 | 20 | Clean-up: only the QONNX RMs (hls4ml Q, FINN F), the greybox and the core's sensor path stay | every remaining simulation PASS (`coproc_rm` q f, `coproc_soc all-cores`, feature csim); Vivado lint of the default design clean; every example builds (CV32E40P, PicoRV32) | done (2026-10-20; no new bitstream yet) |
 
 Steps 12-14 were added by the owner on 2026-09-30, after step 9; they run before
@@ -302,9 +302,9 @@ It changes:
 
 ### Step 3 — Exporter, RM RTL, unit testbench
 
-**Exporter.** `sw/host/rm_common.py`, run with `~/maintenance_prediction/.venv`. It
+**Exporter.** `sw/host/rm_common.py`, run with `~/.venvs/ml`. It
 reuses `build()`/`int_forward()`, plus the `c_array`/`check_against_header` helpers
-from Stage 1's `sw/host/ae_ride.py` (~/simplyv_ddr_nexys).
+from Stage 1's `sw/host/ae_ride_ref.py` (~/simplyv_ddr_nexys).
 - **Writes:**
   - `hw/xilinx/rtl/coproc/rm_<x>/nn_weights_pkg.sv` (localparam arrays, input reciprocal,
     RM_ID, CRC);
@@ -422,7 +422,7 @@ MicroBlaze-V, CVA6) reaches the co-processor over the bus instead.
 
 Shows that the RP holds networks of different shapes, not only different weights.
 
-- **Model.** `sw/host/nn_train_arch.py` trains `rm_arch.DAEArch(21-24-12-3-12-24-21)`:
+- **Model.** `sw/host/nn_train_arch.py` trains `rm_dae_arch.DAEArch(21-24-12-3-12-24-21)`:
   6 layers, a 3-wide latent. Same data and recipe as the reference's DAEParam. The
   exporter quantizes it with the reference's rules (int12 per-row weights, Q30
   multipliers, calibrated activation scales).
@@ -491,7 +491,7 @@ A larger Pblock is acceptable (owner).
 
 - **Tools.** hls4ml 1.3.0 in its own venv `~/.venvs/hls4ml` (Python 3.12, torch 2.14.0
   CPU, numpy, scipy, tqdm, matplotlib); Vitis HLS 2024.2 (`vitis_hls`).
-- **Generator** `sw/host/rm_hls.py` (reuses the writers of `rm_common.py`):
+- **Generator** `sw/host/rm_q_hls.py` (reuses the writers of `rm_common.py`):
   - types: input and output `ap_fixed<16,2>` (= the Q2.14 codes, no input scaling),
     16-bit weights (`AP_RND_CONV`) and activations, integer bits from the dataset;
     accumulators from a no-overflow bound + 6 guard bits;
@@ -517,7 +517,7 @@ A larger Pblock is acceptable (owner).
   roots, a 15-step restoring division for the correlations) and writes each one as soon
   as it has it, `{index, value}` on a second `ap_fifo`. `feat_top_tb.cpp` checks every
   window of `fvectors_a.txt` as one WIN of 208 and as two of 104.
-  `rm_hls.py --feat` runs Vitis HLS and copies the Verilog to
+  `rm_q_hls.py --feat` runs Vitis HLS and copies the Verilog to
   `coproc/feat_hls/`, next to the thin wrapper `nn_feat_hls.sv`: module `nn_feat` with
   `nn_feat.sv`'s ports (so neither `nn_rp.sv` changes), an 8-deep skid FIFO in front of
   the stream, a pending FCLR folded into the next WIN, the feature stream registered onto
@@ -545,7 +545,7 @@ comes over USB-JTAG (later QSPI flash); everything after that goes over Ethernet
   SoC reset and RP decouple (ORed with the VIO, so the USB flow keeps working).
 - **Ports.** TCP 5001: the UART, both ways. TCP 5000: framed commands (memory read/write,
   core hold/release, SoC reset, decouple, ICAP load).
-- **Host.** `sw/host/board_net.py`: `uart`, `run <example>`, `peek`/`poke`, `swap <rm>`,
+- **Host.** `sw/host/board_w5500.py`: `uart`, `run <example>`, `peek`/`poke`, `swap <rm>`,
   `swap_sequence`.
 - **Order.** Standalone bring-up design (ping, SPI rate sweep) → controller in simulation
   → standalone controller on the board → full DFX build with the controller.
@@ -563,7 +563,8 @@ on Pmod JB; the sensor part is not chosen yet, so an STM32 will play it later, s
 the rides of `~/maintenance_prediction`.
 
 - **Sensor contract** (the in-FPGA emulator, the STM32 and a later real part all obey
-  it; LSM6DSO/ISM330 layout, ±2 g = 0.061 mg/LSB ≈ Q2.14, 416 Hz):
+  it; LSM6DSO/ISM330 layout, ±2 g = 0.061 mg/LSB ≈ Q2.14, 208 Hz, the rate the rides were
+  recorded at; the runs of steps 17-19 played them at 416 Hz, twice real time):
   - pins: JB1 CS_n, JB2 MOSI, JB3 MISO, JB4 SCLK, JB7 DRDY (active high, **latched**
     as the LSM6DSO's default: high from a new sample until a read of the output
     registers 0x28..0x2D starts; step 19, it was one pulse per sample in step 17);
@@ -612,7 +613,7 @@ Ethernet and the sensor DMA are reused); both generators; the current (retrained
 and MicroBlaze-V (NNCTL). The owner is away during the step: open questions are decided
 here and logged in §6.
 
-- **Model** (`~/maintenance_prediction`, venv `~/tvm-env`: brevitas 0.13.4, qonnx 0.4.0).
+- **Model** (`~/maintenance_prediction`, venv `~/.venvs/quant`: brevitas 0.13.4, qonnx 0.4.0).
   `lib/qmodel.py` (`QDAEParam`): every scale a power of two, zero point 0, so each
   tensor is a plain fixed-point number for both tools; activations round with FLOOR,
   which QONNX, hls4ml (`AP_TRN`) and FINN agree on (ROUND ties would differ).
@@ -626,7 +627,7 @@ here and logged in §6.
   model, sha256 `d3690fdd…`), `sw/host/models/qonnx/` (`daeparam_fhi_w8a8.qonnx`,
   `qat_state.pt`, `golden_w8a8.npz`). The generators read these committed files, so a
   re-run of the QAT cannot shift a golden.
-- **RM Q.** hls4ml 1.3.0 from the QONNX file (`rm_hls.py --qonnx`), the same
+- **RM Q.** hls4ml 1.3.0 from the QONNX file (`rm_q_hls.py --qonnx`), the same
   `nn_top.cpp` (score) and `nn_hls/nn_rp.sv` as RM H.
 - **RM F.** FINN v0.10.1 (Docker, Vivado/Vitis HLS 2022.2; `~/finn`), build in
   `hw/xilinx/finn/`; FINN's thresholds are moved by half a step for FLOOR. The stitched
@@ -645,14 +646,14 @@ Owner request (2026-10-19): less custom hardware in the sensor path. The sensor 
 through a Xilinx AXI Quad SPI on PBUS when the sensor's DRDY interrupts it, and writes it
 into the same NNMEM ring (same layout and mirror). Every HOP samples it issues
 `FCLR; FWIN; FFIN 1; WAIT` as before. Expected cost at 416 Hz: a few % of the core,
-against step 17's 3.4 % (Q11). Owner decisions: the Quad SPI on PBUS; the emulator
+against step 17's 3.4 % (Q11; at the real 208 Hz both halve). Owner decisions: the Quad SPI on PBUS; the emulator
 stays, as a test-only MBUS slave at 0x70000; the DMA is kept behind a define, off by
 default. Done together with step 15 stage 2 (`FEAT=hls`).
 
 - **Quad SPI** (`hw/xilinx/ips/embedded/xlnx_axi_quad_spi`, axi_quad_spi 3.2): standard
   mode, AXI-Lite, master, one SS, 16-byte FIFOs, no STARTUP; `ext_spi_clk` = the PBUS
   clock (10 MHz), `C_SCK_RATIO` 8 → 1.25 MHz (the emulator oversamples SCLK in the
-  20 MHz clock of another domain; 7 bytes take 45 µs of the 2.4 ms between samples).
+  20 MHz clock of another domain; 7 bytes take 45 µs of the 4.8 ms between samples at 208 Hz).
   PBUS range `SPI` 0x20800 (7 address bits), peripheral class `spi.py`, PBUS 6 masters.
   Its interrupt is not used.
 - **Sensor pins and DRDY** (`simplyv.sv`, without `SDMA`): the Quad SPI goes to Pmod JB
@@ -753,12 +754,12 @@ Known quirks (carried over from Stage 1):
 
 The board is reached at `192.168.50.10` through the W5500 on Pmod JA and the host's
 `enp2s0` (`192.168.50.1/24`, NetworkManager profile `fpga-mgmt`). The full bitstream
-still goes in over USB-JTAG once (`board.sh program`); everything after that can go
+still goes in over USB-JTAG once (`board_jtag.sh program`); everything after that can go
 over Ethernet, with no OpenOCD or hw_server running. There is no authentication: the
 link is point to point.
 
 ```bash
-N="python3 sw/host/board_net.py"
+N="python3 sw/host/board_w5500.py"
 $N info                                   # controller up? SPI setting, CTRL, STATUS
 $N run sw/SoC/examples/ae_feat/bin/ae_feat.elf --out ae_feat.log
                                           # hold the core, load, verify, release, follow
@@ -768,7 +769,7 @@ $N uart --out uart.log                    # the UART (TCP 5001), with the backlo
 nc 192.168.50.10 5001                     # the same, raw, both ways
 $N swap hw/xilinx/build_nexys_mgmt/impl_h/nn_coproc_u_nn_rp_u_rm_h_partial.bit
                                           # ICAP load, decoupled around it; RM_ID after
-$N swap_sequence 30 <partial.bit>...      # like board.sh swap, [SWAP] lines
+$N swap_sequence 30 <partial.bit>...      # like board_jtag.sh swap, [SWAP] lines
 $N peek 0x50000 8 | $N poke 0x50000 1 2   # MBUS words (BRAM_0 0x0, NNMEM 0x50000, NNCTL 0x60000)
 $N rm                                     # RM_ID through NNCTL
 $N hold | $N release                      # core quiesced and held in reset / released
@@ -780,16 +781,16 @@ $N speed 4                                # TCP into the controller, MB/s
 DFX=1 make xilinx                                    # = NN_RMS="q f" NN_PBLOCK=wide
 
 # The feature unit (Vitis HLS kernel, step 15 stage 2)
-python3 sw/host/rm_hls.py --feat           # csim against fvectors_q.txt, Verilog to coproc/feat_hls
+python3 sw/host/rm_q_hls.py --feat           # csim against fvectors_q.txt, Verilog to coproc/feat_hls
 make -C hw/sim/coproc_rm NN_RM=q                  # q or f
 
 # The sensor (step 19): the core reads it on Pmod JB through the Quad SPI
 make -C sw/SoC/examples/ae_sensor [DFLAG="-O2 -g -DHOP=1 -DDURATION_S=60"]
 
 # Step 18: RMs F (FINN) and Q (hls4ml) from the Brevitas QONNX model
-~/tvm-env/bin/python -m scripts.fpga_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
-~/.venvs/hls4ml/bin/python sw/host/rm_hls.py --synth             # RM Q (QONNX, default)
-hw/xilinx/finn/run.sh && ~/maintenance_prediction/.venv/bin/python sw/host/rm_finn.py --rm f
+~/.venvs/quant/bin/python -m scripts.fpga_qonnx --model <pt> --out <dir>   # in ~/maintenance_prediction
+~/.venvs/hls4ml/bin/python sw/host/rm_q_hls.py --synth             # RM Q (QONNX, default)
+hw/xilinx/finn/run.sh && ~/.venvs/ml/bin/python sw/host/rm_f_finn.py --rm f
 make -C hw/sim/coproc_rm NN_RM=f; make -C hw/sim/coproc_soc all-cores  # sim, 3 cores
 CORE_SELECTOR=CORE_IBEX DFX=1 NN_RMS="f q" NN_PBLOCK=wide make xilinx  # other cores
 make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
@@ -799,10 +800,6 @@ make -C sw/SoC lib CORE=picorv32; make -C sw/SoC/examples/<ex> CORE=picorv32
   `hw/xilinx/mgmt/fw_update.sh hw/xilinx/build_nexys_mgmt` writes
   `impl_1/simplyv_fw.bit` (updatemem with the build's `mgmt_ram.mmi.rpt`); program that.
   The partials stay valid.
-- **Bring-up / wiring problems:** `make -C hw/xilinx/mgmt` (2 minutes), program
-  `hw/xilinx/mgmt/build/mgmt_bringup.bit`; its console on the USB-UART at 115200 baud
-  probes the JA pins, sweeps the SPI timing, and takes commands (`r`/`R` register
-  reads, `w`/`W` writes, `t` SPI test, `i` ICAP register; `sw/mgmt/main.c`).
 - **Simulation:** `make -C hw/sim/mgmt` (the firmware on the controller against a W5500
   model), `make -C hw/sim/mgmt SPI=10000` at 25 MHz SCLK.
 
@@ -816,25 +813,38 @@ ICAP, `mgmt_axi` onto MBUS), so `simplyv.sv` wires both alike; Etherbone is the 
 master. `192.168.50.20`, UDP 1234 (not .10: both builds can share the subnet).
 
 ```bash
-# Build: the default DFX design with the LiteEth block; no sw/mgmt firmware needed
-MGMT_LITEETH=1 DFX=1 XILINX_PROJECT_BUILD_DIR=$PWD/hw/xilinx/build_nexys_liteeth make -C hw/xilinx
-E="python3 sw/host/board_eb.py"            # board_net.py's commands, over Etherbone
+# Build: the default DFX design with the LiteEth block at 40 MHz (MBUS_40, the
+# Nexys A7-100T default of settings.sh since 2026-11-16); no sw/mgmt firmware needed.
+# The current bitstreams are build_nexys_40mhz (hw/xilinx/build_nexys_40mhz.sh)
+MGMT_LITEETH=1 DFX=1 VIVADO_JOBS=3 XILINX_PROJECT_BUILD_DIR=$PWD/hw/xilinx/build_nexys_40mhz make -C hw/xilinx
+E="python3 sw/host/board_liteeth.py"            # board_w5500.py's commands, over Etherbone
 $E info | $E run <elf> --out log | $E uart | $E swap <partial.bit> | $E peek/poke | $E speed
 make -C hw/xilinx/liteeth gen              # regenerate gen/liteeth_core.v (pinned LiteX 2026.08)
 make -C hw/xilinx/liteeth sim_mgmt         # eth_mgmt_top: frames in, MBUS, ICAP, UART loopback
-make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth_bringup_*)
+```
+
+```bash
+# 40 MHz is the default (Fmax is about 41-42 MHz, STAGE2_RESULTS.md Q14); firmware
+# takes the clock from MBUS_FREQ_MHz, so rebuild it after a clock change.
+hw/xilinx/test_nexys_40mhz.sh             # every board test of build_nexys_40mhz
+# The earlier 20 MHz design (build_nexys_liteeth, same cycle counts):
+SIMPLYV_MAIN_CLOCK=MBUS_20 source settings.sh embedded && make -C config
+MGMT_LITEETH=1 DFX=1 XILINX_PROJECT_BUILD_DIR=$PWD/hw/xilinx/build_nexys_liteeth make -C hw/xilinx
+# A new shell, or `source settings.sh embedded` + `make -C config`, returns to 40 MHz.
+# Fmax probe without RTL changes: setup uncertainty on the 20 MHz clock
+XDC_EXTRA=$PWD/hw/xilinx/synth/constraints/fmax_mbus_50mhz.xdc ... make -C hw/xilinx
 ```
 
 - **Address map additions:** ICAP write window `0x1000_1000`–`0x1000_1FFF` and SINK
   window `0x1000_2000`–`0x1000_2FFF` (Etherbone write records use incrementing
   addresses, so one register cannot take a stream). ID reads `"MGEB"`.
 - **On the host now:** the core-hold handshake, the ICAP load with decouple and the STAT
-  readback, the UART polling (`board_eb.py`; `sw/mgmt/main.c` did these on the board).
+  readback, the UART polling (`board_liteeth.py`; `sw/mgmt/main.c` did these on the board).
 - **LiteEth limits found in simulation:** a record is buffered whole before it reaches
   the bus, so `etherbone_buffer_depth: 256` (the default 16 hangs on any write record of
   17+ words); one record per packet, at most 255 words. A record with both writes and
   reads hangs the port until the FPGA is reprogrammed (the record receiver never pops
-  the return address): `board_eb.py` sends them as separate packets and acknowledges
+  the return address): `board_liteeth.py` sends them as separate packets and acknowledges
   each MBUS write record with a read.
 - **Clocking:** an MMCM cascaded from `clk_50` makes the PHY's 50 MHz REF_CLK (ODDR to
   D5) and the core's RMII clock 54° behind it (`rtl/mgmt/eth_rmii_clk.sv`); RMII I/O
@@ -863,6 +873,46 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
 
 ## 6. Log
 
+- 2026-11-16 — **40 MHz is the default.** `settings.sh` picks MBUS_40 on the Nexys
+  A7-100T (MBUS_20 on the other boards; `SIMPLYV_MAIN_CLOCK` still overrides), the
+  configs are regenerated (`MBUS_FREQ_MHz 40`, `MAIN_CLOCK_FREQ_MHZ 40`, the MBUS ranges
+  of `memory_map.csv`), and the library, `hello_world`, `ae_sensor` and `ae_loop` are
+  rebuilt for it. The board runs `build_nexys_40mhz`; `build_nexys_liteeth` stays as the
+  20 MHz design. Results measured earlier at 20 MHz keep their cycle counts.
+
+- 2026-11-16 — **The SoC at 40 MHz.** The main clock was 20 MHz only because SimplyV
+  sets `MAIN_CLOCK_DOMAIN,MBUS_20` for embedded boards. `xlnx_clk_wiz` got a 40 MHz output
+  (CLKOUT4, /25), `sys_master.sv` a `40` case with its reset synchroniser, `env.py`
+  `MBUS_40`; `settings.sh` keeps MBUS_20 unless `SIMPLYV_MAIN_CLOCK` names another, and
+  then also moves the main-clock ranges of `config_mbus.csv` (PBUS stays at MBUS_10).
+  `build_bitstream.tcl`: `VIVADO_JOBS` (`launch_runs -jobs`, default 1) and `XDC_EXTRA`
+  (extra constraint files). `ae_sensor` / `ae_loop` take the core clock from
+  `MBUS_FREQ_MHz`; `campaign_speedup_report.py --mhz`.
+  - Fmax probes (setup uncertainty on clk_20): 40 MHz met (+0.90 ns), 50 MHz not
+    (−5.1 ns after physopt). Worst path: debug module SBA → crossbar → DM memory → CSRs.
+  - `build_nexys_40mhz`: WNS +1.053 ns in all three runs, WHS ≥ +0.035 ns, `pr_verify`
+    passes.
+  - **Board** (`hw/xilinx/test_nexys_40mhz.sh`): program, ping 0.48 ms, IDs, Hello
+    World, Etherbone 8.66 MB/s, swaps 328 / 304 ms; campaign N = 10, RM Q and F, 80 of 80
+    PASS with the same cycle counts as a 20 MHz run of `build_nexys_liteeth` (80 of 80),
+    so windows/s double (RM Q APU 59,613); `ae_sensor` RM Q / F × hop 104 / 1 all PASS,
+    20 of 20 rides, 0 overruns, core load 2.37 % / 2.82 %; `ae_ride` hop 104 PASS.
+    Data `doc/figures/data/clk40_nexys/`; results `STAGE2_RESULTS.md` Q14.
+  - The default stays 20 MHz (configs regenerated, identical to before).
+
+- 2026-11-13 — **The sensor rate corrected to 208 Hz.** The rides were recorded at
+  208 Hz; the Nucleo, the docs and every real-time figure said 416 Hz. Data, models,
+  goldens, weights and bitstreams unchanged. `sw/stm32_sensemu` `ODR_HZ=208` (flashed);
+  `campaign_speedup_report.py` `CLK / 208` (perf tables regenerated: C_s = 96,154 cycles,
+  every co-processor core at hop 1, CPU alone hop 2-4). In `maintenance_prediction`,
+  `get_slice_envelope` now says `fs = 208, fc = 52` (same Wn = 0.5, same coefficients).
+  - **Board** (`build_nexys_liteeth`, `ae_sensor`, STM32 on JB): RM Q and RM F at hop 104
+    and hop 1, all 20 rides at 208 Hz, 0 overruns, rides separated, PASS in all four;
+    core load 3.08 % / 3.98 % (Q), 3.08 % / 4.03 % (F). Logs
+    `doc/figures/data/ae_sensor_nexys_*_208hz.*`; results in `STAGE2_RESULTS.md` Q13.
+  - The step 17-19 logs (played at 416 Hz) stay as the raw record; their loads are
+    quoted halved for 208 Hz.
+
 - 2026-11-01 — **The core patch moved into a fork.** `simplyv_coproc_apu.patch` is now
   three commits on `cv32e40p_v1.8.3` in `github.com/mzahorodniuk/cv32e40p` (branch
   `simplyv-coproc`, tag `simplyv-v1.8.3-coproc1`): COPROC ports, the jalr stall, the
@@ -884,7 +934,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     `ae_sensor`: WHO_AM_I, then on every DRDY read the sample and store it into the ring,
     every `HOP` samples score the window, one line per second, `DURATION_S` seconds.
     Not run: it needs a sensor on Pmod JB.
-  - **RM H:** `rm_h/`, `golden_rm_h.h`, its vectors; `rm_hls.py` keeps only the
+  - **RM H:** `rm_h/`, `golden_rm_h.h`, its vectors; `rm_q_hls.py` keeps only the
     QONNX path (RM Q by default; the float-model path, hls4ml's post-training
     quantisation, is gone). Defaults now `NN_RMS="q f"`; `coproc_soc all-cores` runs Q
     and F.
@@ -943,12 +993,13 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     `add_xilinx_sources.tcl` now sets `rtl/headers` as the include directory.
   - **Board, over Ethernet** (the full bitstream over USB once; a `socreset` before the
     first load): `hello_world` exit 0; `ae_feat` / `ae_feat_axi` PASS with A; WHO_AM_I
-    0x6C through the Quad SPI. `ae_stream_cpu`, all 20 rides at 416 Hz through the
+    0x6C through the Quad SPI. `ae_stream_cpu`, all 20 rides played at 416 Hz through the
     emulator: **hop 104** 2,166 / 2,166 windows, **hop 1** 224,375 / 224,375, 20 of 20
     rides bit-exact in both, OVR 0, no sample lost, no error answer.
   - **CPU cost.** Handler 2,932 cycles per sample, 4,141 / 4,203 per window (hop 104 /
     hop 1, of which 1,023 / 1,035 the co-processor's ops); core load **6.1 % / 8.7 %**
-    against the DMA's 0.03 % / 3.4 %. Each Quad SPI register access costs about 120 core
+    against the DMA's 0.03 % / 3.4 % at 416 Hz (3.1 % / 4.4 % and 0.02 % / 1.7 % at the
+    real 208 Hz). Each Quad SPI register access costs about 120 core
     cycles through PBUS's clock and protocol converters, so the sample read is bound by
     its ~16 accesses, not by the 45 µs on the wire. The first version (inhibit around
     each transfer, SR polled per byte) took 3,628 cycles per sample; checked on the board
@@ -991,23 +1042,23 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     Ethernet, `coproc_loop_feat`: **bad = 0** over 1,757,811 windows; 5 error answers, each
     in the second of a recouple (as in 18g). The first load after programming hit an MBUS
     error; one `socreset` fixed it (as with Ibex in 18h).
-  - The `board_net.py run` of the loop held the controller's command port, so the first
+  - The `board_w5500.py run` of the loop held the controller's command port, so the first
     swap sequence was refused; the loop now goes `load` + `uart` (port 5001).
   - `FEAT` defaults to `hls` since; `FEAT=rtl` keeps `nn_feat.sv`.
 
 - 2026-10-19 — **Step 18 performance campaign** (`doc/figures/data/perf_qonnx/`,
-  `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/cpu_qonnx.py` writes the
+  `STAGE2_RESULTS.md` Q12). A fair CPU baseline first: `sw/host/cpu_baseline_header.py` writes the
   QONNX network as C (`ae_common/qonnx_w8a8.h`; its arithmetic checked against
   `lib/qonnx_int.py` on 6,262 vectors) and example `ae_qonnx` runs it with
   `extract_features()` on the core alone, bit-exact against RM Q's table (CV32E40P: 57,803
-  inference / 161,225 window cycles). `sw/host/campaign_perf.sh` programs a core's build
+  inference / 161,225 window cycles). `sw/host/campaign_speedup.sh` programs a core's build
   and runs `ae_qonnx`, then per RM `ae_coproc[_axi]`, `ae_feat[_axi]`, `coproc_bench[_axi]`,
-  N = 10 each, over Ethernet (XSDB for MicroBlaze-V); `campaign_perf_report.py` makes the table and
+  N = 10 each, over Ethernet (XSDB for MicroBlaze-V); `campaign_speedup_report.py` makes the table and
   `doc/figures/perf_qonnx_speedup.png`. 460 of 460 runs PASS. Window speed-up F / Q:
   CV32E40P 184x / 194x (APU), Ibex 180x / 190x, PicoRV32 268x / 281x, MicroBlaze-V 221x /
-  232x; every core keeps hop 1 at 416 Hz (CPU alone: hop 4-7).
+  232x; every core keeps hop 1 at 208 Hz (CPU alone: hop 2-4).
   - The first MicroBlaze-V pass failed every co-processor run (RP decoupled): `socreset`
-    leaves the core held, which `board_net.py run` releases but XSDB does not. The
+    leaves the core held, which `board_w5500.py run` releases but XSDB does not. The
     campaign now releases it for MicroBlaze-V; re-run, all PASS.
 
 - 2026-10-19 — **Step 18h done: RMs F and Q with Ibex, PicoRV32 and MicroBlaze-V on
@@ -1031,7 +1082,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     The `custom_ibex` IP only rebuilds when `hw/xilinx/ips/custom_ibex.xci` is removed
     (it depends on the wrapper and `config.tcl`, not on the RTL).
   - **Ibex: first hold after programming** wedged MBUS (every management access an
-    error); one `board_net.py socreset` recovered it, and every later run worked. Not
+    error); one `board_w5500.py socreset` recovered it, and every later run worked. Not
     traced; PicoRV32 got a `socreset` before its first run as a precaution.
   - **PicoRV32**: `VIO_RESETN_DEFAULT` stays 1 (the config parser asks for 0 only when
     the CSV names PicoRV32; the management controller holds the core during every
@@ -1067,7 +1118,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
       windows; load 935-971 ms, decoupled 1,307-1,411 ms.
     - Loop rate (windows/s, APU / AXI): F 7,432 / 6,632, Q 7,672 / 6,816, H 7,768 /
       6,888, A 7,792 / 6,976.
-  - **Sensor DMA, all 20 rides at hop 104, 416 Hz** (`ae_stream`, `sdma_feed.py`):
+  - **Sensor DMA, all 20 rides at hop 104, played at 416 Hz** (`ae_stream`, `sdma_feed.py`):
     F and Q **PASS bit-exact**, 20 of 20 report lines equal to the QONNX reference,
     MISSED 0, no error answer; interrupt handler 1,408 (F) / 1,359 (Q) cycles per
     window, of which 907 / 858 the co-processor's ops (A in step 17c: 1,646 / 1,125).
@@ -1080,7 +1131,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     stands.
 
 - 2026-10-19 — **Steps 18b-18f done: RMs Q and F, the software, the multi-core bench.**
-  - **18b, RM Q** (`rm_hls.py --rm q --qonnx`, hls4ml 1.3.0's ONNX front-end;
+  - **18b, RM Q** (`rm_q_hls.py --rm q --qonnx`, hls4ml 1.3.0's ONNX front-end;
     qonnx 1.0.0, onnx and onnxruntime added to `~/.venvs/hls4ml` after a dry run showed no
     installed package would change). Two settings: the graph input pinned to
     `fixed<16,2>` (the default `fixed<16,6>` dropped four fraction bits: 235 of 2,166
@@ -1104,7 +1155,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
       DSP48 primitives: no Verilator, not plain RTL).
     - Folding SIMD/PE 7/4, 8/1, 2/4, 8/3; FIFOs depth 2.
     FINN's rtlsim of the stitched design == `lib/qonnx_int.py` on all 6,262 golden vectors.
-  - **18d, RM F** (`rm_finn.py`): FINN's single source file with each module
+  - **18d, RM F** (`rm_f_finn.py`): FINN's single source file with each module
     once, the HLS ROMs and RTL thresholds inlined (no `$readmemh`, no build paths),
     SystemVerilog (`rm_f/finn/finn_design.sv`). `nn_finn/nn_top.sv` streams the
     features into it and does bias, shift, saturation and score with the HLS core's
@@ -1150,7 +1201,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     The committed version there (`dee4da3`) is: it equals `weights_i12.h` and reproduces
     the golden windows. Kept as `sw/host/models/daeparam_fhi_rm_a.pt`; exports use
     `--model` with it.
-  - **Board, all 20 rides at 416 Hz, Ethernet only:** hop 104, 2,166 windows; hop 1
+  - **Board, all 20 rides played at 416 Hz, Ethernet only:** hop 104, 2,166 windows; hop 1
     (mirror), 224,375 windows. Every ride bit-exact against the integer reference, and
     every report line equal to the export's. MISSED 0, no DMA error, no error answer,
     FIFO never below 173.
@@ -1192,8 +1243,8 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     the default samp is 4; a stale RX byte left by the pass-through is dropped.
   - PERIOD timer: 10 samples in 30,500 cycles at 3,000. An MBUS error (ring outside
     the memory) sets STATUS.err, stops the DMA (no further writes), EN clears it.
-  - One sample takes the DMA 507 cycles (530 with the mirror; max 571), 1.1% of the
-    416 Hz period; nearly all of it is the 7 SPI bytes at 2.5 MHz.
+  - One sample takes the DMA 507 cycles (530 with the mirror; max 571), 0.5 % of the
+    208 Hz period; nearly all of it is the 7 SPI bytes at 2.5 MHz.
   - Two RTL mutations (one wrong byte strobe; MISSED counted wrongly) both fail.
 
 - 2026-10-15 — **Step 17 planned: sensor DMA** (section 3). Sub-steps 17a-17c now;
@@ -1202,7 +1253,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
 - 2026-10-15 — **Step 16 done: the board managed over Ethernet** (kept in
   `hw/xilinx/build_nexys_mgmt/`; logs `doc/figures/data/net_*_nexys_mgmt*`). Everything
   below with no OpenOCD and no hw_server running, the full bitstream loaded once over USB.
-  - **Examples:** `board_net.py run hello_world` (3,328 B loaded and verified in 7 ms,
+  - **Examples:** `board_w5500.py run hello_world` (3,328 B loaded and verified in 7 ms,
     exit 0); `ae_feat` PASS with A (1,084 cycles per window) and with H (826).
   - **DFX through the ICAP:** 2,756,796 B partial in 1,836 ms (1.50 MB/s, the SPI at
     12.5 MHz; JTAG at 30 MHz: 844 ms), STAT 0x56107dfc (no CRC error), RM_ID read back
@@ -1255,7 +1306,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     with A (window 1,084 / 1,143 cycles) and H (826 / 885; step 15: 823 / 882, FFIN +3);
     swap test A → H → C → greybox → A, 30 s apart, 30 MHz TCK, `coproc_loop_feat`:
     **bad = 0** over 930,793 windows, err = 0; load 844 ms, decoupled 1,109-1,114 ms.
-  - **`board.sh`** now stops only this board's OpenOCD and hw_server (by the
+  - **`board_jtag.sh`** now stops only this board's OpenOCD and hw_server (by the
     `XILINX_JTAG_SERIAL` in their environment), so a session on the Arty is left alone.
 
 - 2026-10-11 — **Step 15, stage 1 done on the Nexys: RM H, the network from hls4ml**
@@ -1368,7 +1419,7 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
     - features 654 cycles (CPU 103,410); window 1,086 (A, B) / 1,122 (C) vs 167,234;
     - swap test A → C → B → grey → A with `coproc_loop_feat`: bad = 0 over 1,084,265
       windows.
-  - **UART.** A detached `screen` session held the Nexys UART. `board_uart.py --screen` reads
+  - **UART.** A detached `screen` session held the Nexys UART. `uart_log.py --screen` reads
     the board through that session's log instead of opening the tty a second time.
   - **First board run.** `stage2_feat_eval.sh` stopped (exit 1) after building the loop;
     the cause was not captured, and the same steps by hand passed. The first loop counted
@@ -1444,17 +1495,17 @@ make -C hw/xilinx/liteeth sim | lint | all # the standalone bring-up design (eth
       inference 550 (RM busy 391) = 104,409 cycles/window. NNMEM: 105,013 + 1,035.
       Same as steps 4 and 5.
     - Swap test (`coproc_loop` running, OpenOCD stopped, 30 MHz TCK, 10 s between
-      swaps, `sw/host/board.sh swap`): A → B → greybox → A, **bad = 0**, 906,891
+      swaps, `sw/host/board_jtag.sh swap`): A → B → greybox → A, **bad = 0**, 906,891
       checked inferences, CPU never reset. `program_hw_devices` 182-189 ms, RP
       decoupled 498-570 ms per swap; greybox answers NN_ERR_NO_RM ~118,300/s.
-  - **Tooling for the evaluation.** `sw/host/board_uart.py` (UART with host time),
-    `sw/host/board.sh` (program / run / start / swap), `scripts/utils/swap_sequence.tcl`
+  - **Tooling for the evaluation.** `sw/host/uart_log.py` (UART with host time),
+    `sw/host/board_jtag.sh` (program / run / start / swap), `scripts/utils/swap_sequence.tcl`
     (a swap sequence with a timeline in one Vivado session), `keep_build.sh` +
     `report_runs.tcl` (keep a build with per-run and Pblock reports),
     `sw/host/stage2_collect.py` (area and timing from the reports).
   - `open_hw_manager.tcl` needs the probe file of the build that is on the board
     (the VIO decouple probe): with a kept build, pass `XILINX_BITSTREAM` and
-    `XILINX_PROBE_LTX` (`board.sh` does).
+    `XILINX_PROBE_LTX` (`board_jtag.sh` does).
 - 2026-09-24 — Stage 2 planned with the owner (decisions in §1).
   - **Repository.** New repository from upstream `board/arty-a7` `f2cca54`, plus Stage 1's
     build fixes, A7-35T retarget and CDMA removal (tree identical to Stage 1 `f1b8022`

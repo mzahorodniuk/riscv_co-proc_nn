@@ -1,0 +1,75 @@
+1794585931037 
+1794585931037 === Live sensor rides (Quad SPI, DRDY) scored on the co-processor, APU (custom-0) ===
+1794585931037 RM_ID 0x4e4e0066  caps 0x00000003
+1794585931037 sensor: WHO_AM_I 0x6c
+1794585931237 hop 1, ring 2048 samples, mirror, 20 rides (1-10 healthy), ride gap 300 ms
+1794585931237 waiting for the stream (sw/host/sensor_emu_stream.py)
+1794585981712 Test FHI
+1794585981712 ride 1: 10185 samples, 9978 windows, 208 Hz
+1794585981712 1 Average window error: 0.665431
+1794585981712 Average window score: 60.044502
+1794586032192 ride 2: 10292 samples, 10085 windows, 208 Hz
+1794586032192 2 Average window error: 0.631842
+1794586032192 Average window score: 61.280433
+1794586087684 ride 3: 11340 samples, 11133 windows, 208 Hz
+1794586087684 3 Average window error: 0.630582
+1794586087684 Average window score: 61.327798
+1794586156984 ride 4: 14223 samples, 14016 windows, 208 Hz
+1794586156984 4 Average window error: 0.627787
+1794586156984 Average window score: 61.433112
+1794586216875 ride 5: 12287 samples, 12080 windows, 208 Hz
+1794586217075 5 Average window error: 0.622955
+1794586217076 Average window score: 61.616007
+1794586261948 ride 6: 9149 samples, 8942 windows, 208 Hz
+1794586261948 6 Average window error: 0.749569
+1794586261948 Average window score: 57.156936
+1794586303013 ride 7: 8352 samples, 8145 windows, 208 Hz
+1794586303013 7 Average window error: 0.751106
+1794586303213 Average window score: 57.106773
+1794586360498 ride 8: 11755 samples, 11548 windows, 208 Hz
+1794586360698 8 Average window error: 0.792767
+1794586360698 Average window score: 55.779684
+1794586422391 ride 9: 12665 samples, 12458 windows, 208 Hz
+1794586422391 9 Average window error: 0.701490
+1794586422391 Average window score: 58.772021
+1794586490692 ride 10: 13995 samples, 13788 windows, 208 Hz
+1794586490692 10 Average window error: 0.677765
+1794586490692 Average window score: 59.603089
+1794586542977 Test FHI-BREAK
+1794586543177 ride 11: 10711 samples, 10504 windows, 208 Hz
+1794586543177 11 Average window error: 0.978393
+1794586543177 Average window score: 50.546079
+1794586580233 ride 12: 7539 samples, 7332 windows, 208 Hz
+1794586580233 12 Average window error: 1.202556
+1794586580436 Average window score: 45.401787
+1794586658357 ride 13: 16050 samples, 15843 windows, 208 Hz
+1794586658357 13 Average window error: 0.997452
+1794586658357 Average window score: 50.063771
+1794586725261 ride 14: 13705 samples, 13498 windows, 208 Hz
+1794586725261 14 Average window error: 1.160933
+1794586725261 Average window score: 46.276301
+1794586787966 ride 15: 12861 samples, 12654 windows, 208 Hz
+1794586787966 15 Average window error: 1.245814
+1794586787966 Average window score: 44.527287
+1794586822221 ride 16: 6911 samples, 6704 windows, 208 Hz
+1794586822221 16 Average window error: 1.307157
+1794586822221 Average window score: 43.343390
+1794586869694 ride 17: 9665 samples, 9458 windows, 208 Hz
+1794586869694 17 Average window error: 1.279723
+1794586869694 Average window score: 43.864978
+1794586929381 ride 18: 12217 samples, 12010 windows, 208 Hz
+1794586929381 18 Average window error: 1.154737
+1794586929381 Average window score: 46.409367
+1794586988275 ride 19: 12078 samples, 11871 windows, 208 Hz
+1794586988275 19 Average window error: 1.264018
+1794586988275 Average window score: 44.169255
+1794587049570 ride 20: 12535 samples, 12328 windows, 208 Hz
+1794587049570 20 Average window error: 1.404944
+1794587049571 Average window score: 41.581008
+1794587049571 
+1794587049571 228515 samples, 224375 windows, error answers 0, other interrupts 0
+1794587049571 CPU load while streaming: 4.032164 %
+1794587049771 healthy max 0.792767, faulty min 0.978393, margin +0.185626
+1794587049771 rides separated
+1794587049771 
+1794587049771 RESULT: PASS

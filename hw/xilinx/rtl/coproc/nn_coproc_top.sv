@@ -155,9 +155,7 @@ module nn_coproc_top
   assign shim_info = {NN_SHIM_MAGIC, NN_SHIM_VERSION, 6'b0, rm_present, decouple_q};
 
   // Requests are always granted, except in the RESET_CYCLES after a timeout or
-  // decouple, where the core waits for a bounded time. While decoupled (which
-  // can last for a whole reconfiguration) every request is answered at once, so
-  // the pipeline and the debugger never wait on the RP.
+  // decouple. While decoupled every request is answered at once.
   assign apu_gnt_o = !(state_q == RESET && !decouple_q);
 
   always_comb begin
@@ -173,8 +171,7 @@ module nn_coproc_top
           // Leave through RESET once coupled again, so the RM starts clean
           if (apu_req_i) begin
             rvalid_d = 1'b1;
-            result_d = (apu_op_i == NN_OP_INFO && apu_a_i == NN_INFO_SHIM) ? shim_info :
-                                                                             NN_ERR_DECOUPLED;
+            result_d = (apu_op_i == NN_OP_INFO && apu_a_i == NN_INFO_SHIM) ? shim_info : NN_ERR_DECOUPLED;
           end
           state_d = RESET;
           cnt_d   = '0;
@@ -218,8 +215,7 @@ module nn_coproc_top
           cnt_d = '0;
           if (apu_req_i) begin
             rvalid_d = 1'b1;
-            result_d = (apu_op_i == NN_OP_INFO && apu_a_i == NN_INFO_SHIM) ? shim_info :
-                                                                             NN_ERR_DECOUPLED;
+            result_d = (apu_op_i == NN_OP_INFO && apu_a_i == NN_INFO_SHIM) ? shim_info : NN_ERR_DECOUPLED;
           end
         end else if (cnt_q == CNT_W'(RESET_CYCLES)) begin
           state_d = IDLE;

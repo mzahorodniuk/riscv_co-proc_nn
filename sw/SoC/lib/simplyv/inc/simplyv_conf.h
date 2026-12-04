@@ -32,20 +32,20 @@
 #define _peripheral_PLIC_end    (0x0000000008000000u)
 
 // Clock Frequencies in MHz
-#define MBUS_FREQ_MHz (20u)
+#define MBUS_FREQ_MHz (40u)
 #define PBUS_FREQ_MHz (10u)
-#define BRAM_0_FREQ_MHz (20u)
-#define DMmem_FREQ_MHz (20u)
+#define BRAM_0_FREQ_MHz (40u)
+#define DMmem_FREQ_MHz (40u)
 #define UART_FREQ_MHz (10u)
 #define GPIOOUT_FREQ_MHz (10u)
 #define GPIOIN_FREQ_MHz (10u)
 #define TIM_0_FREQ_MHz (10u)
 #define TIM_1_FREQ_MHz (10u)
 #define SPI_FREQ_MHz (10u)
-#define CLINT_FREQ_MHz (20u)
-#define NNMEM_0_FREQ_MHz (20u)
-#define NNCTL_0_FREQ_MHz (20u)
-#define PLIC_FREQ_MHz (20u)
+#define CLINT_FREQ_MHz (40u)
+#define NNMEM_0_FREQ_MHz (40u)
+#define NNCTL_0_FREQ_MHz (40u)
+#define PLIC_FREQ_MHz (40u)
 
 // Enabled devices, sorted alphabetically
 #define CLINT_IS_ENABLED 1

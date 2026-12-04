@@ -1,0 +1,4 @@
+head 3520f489de3c6b7a506caa2f2f04a15e3341e560
+branch nexys-liteeth
+diff sha1 a4219b03800580018c46c966511b6e0ac40c4fd0
+base synth from build_nexys_40mhz (2026-11-15 23:51:36.963984132 +0100)

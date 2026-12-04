@@ -16,7 +16,7 @@ if { "$::env(SIMPLYV_PROFILE)" == "hpc" } {
     exit 1
 }
 
-# Management controller over Ethernet (step 16): on the Nexys A7-100T unless
+# Management controller over Ethernet: on the Nexys A7-100T unless
 # MGMT_ETH=0 (sources in add_xilinx_sources.tcl)
 if { [info exists ::env(MGMT_ETH)] } { set mgmt_eth $::env(MGMT_ETH) } else {
     set mgmt_eth [expr { "$::env(BOARD)" == "Nexys-A7-100T-Master" }]

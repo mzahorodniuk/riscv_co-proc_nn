@@ -1,5 +1,4 @@
-// Description: Prototype of the HLS feature-extraction kernel (feat_top.cpp, step 15
-//              stage 2).
+// Description: Prototype of the HLS feature-extraction kernel (feat_top.cpp).
 
 #ifndef FEAT_TOP_H
 #define FEAT_TOP_H

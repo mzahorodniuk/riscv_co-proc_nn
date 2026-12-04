@@ -26,7 +26,7 @@
 #ifndef DURATION_S
 #define DURATION_S 300
 #endif
-#define CYCLES_PER_S (20u * 1000u * 1000u)
+#define CYCLES_PER_S (MBUS_FREQ_MHz * 1000u * 1000u)   // core clock (simplyv_conf.h)
 
 int main(void) {
   simplyv_init();

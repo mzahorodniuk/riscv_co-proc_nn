@@ -1,0 +1,15 @@
+PING 192.168.50.20 (192.168.50.20) 56(84) bytes of data.
+64 bytes from 192.168.50.20: icmp_seq=1 ttl=128 time=0.265 ms
+64 bytes from 192.168.50.20: icmp_seq=2 ttl=128 time=0.538 ms
+64 bytes from 192.168.50.20: icmp_seq=3 ttl=128 time=0.355 ms
+64 bytes from 192.168.50.20: icmp_seq=4 ttl=128 time=0.535 ms
+64 bytes from 192.168.50.20: icmp_seq=5 ttl=128 time=0.458 ms
+64 bytes from 192.168.50.20: icmp_seq=6 ttl=128 time=0.533 ms
+64 bytes from 192.168.50.20: icmp_seq=7 ttl=128 time=0.534 ms
+64 bytes from 192.168.50.20: icmp_seq=8 ttl=128 time=0.512 ms
+64 bytes from 192.168.50.20: icmp_seq=9 ttl=128 time=0.533 ms
+64 bytes from 192.168.50.20: icmp_seq=10 ttl=128 time=0.533 ms
+
+--- 192.168.50.20 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 9232ms
+rtt min/avg/max/mdev = 0.265/0.479/0.538/0.090 ms

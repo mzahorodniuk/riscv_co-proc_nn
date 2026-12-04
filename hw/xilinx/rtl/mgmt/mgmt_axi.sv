@@ -1,8 +1,7 @@
 // Description: The management CPU's window onto MBUS: each CPU load or store
 //              becomes one single-beat AXI4 transaction. A transaction that
 //              gets no answer within TIMEOUT cycles is answered to the CPU
-//              with an error (so a held or hung bus cannot stall the
-//              management firmware), and its late response is drained before
+//              with an error, and its late response is drained before
 //              the next one starts. Responses other than OKAY are errors.
 
 module mgmt_axi #(

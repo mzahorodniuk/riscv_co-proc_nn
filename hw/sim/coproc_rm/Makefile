@@ -1,12 +1,12 @@
 # Description: Verilator unit test of one network RM (an hls4ml or FINN RM with
 #              the HLS feature unit) behind the static shim.
 #
-#   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml (step 18)
-#   make NN_RM=f     RM F: the same network through FINN (nn_finn/nn_top.sv + rm_f/finn/*.v)
+#   make NN_RM=q     RM Q: the Brevitas QONNX network through hls4ml
+#   make NN_RM=f     RM F: the same network through FINN
 #   make vectors     re-export both RMs (needs the hls4ml venv and the Python reference's)
 #
-# vectors_<rm>.txt, fvectors_<rm>.txt (raw windows for the feature ops) and the
-# weight packages come from sw/host/rm_hls.py and rm_finn.py.
+# vectors_<rm>.txt, fvectors_<rm>.txt and the weight packages come from
+# sw/host/rm_q_hls.py and rm_f_finn.py.
 
 SHELL := /bin/bash
 
@@ -16,10 +16,9 @@ BUILD     := build
 
 NN_RM     ?= q
 VERILATOR ?= verilator
-REF_PY    ?= $(HOME)/maintenance_prediction/.venv/bin/python
+REF_PY    ?= $(HOME)/.venvs/ml/bin/python
 HLS_PY    ?= $(HOME)/.venvs/hls4ml/bin/python
 
-# The RM's sources (hls4ml or FINN; hw/sim/rm_files.mk).
 # Generated ROMs may load ./<rom>.dat, so the simulation runs from a directory
 # holding them.
 include $(ROOT)/hw/sim/rm_files.mk
@@ -48,9 +47,9 @@ lint:
 		| grep -E '^%(Error|Warning)' || true
 
 vectors:
-	$(HLS_PY) $(ROOT)/sw/host/rm_hls.py --rm q
+	$(HLS_PY) $(ROOT)/sw/host/rm_q_hls.py --rm q
 	@# RM F from the last FINN build (hw/xilinx/finn/run.sh, Docker, about 15 minutes)
-	$(REF_PY) $(ROOT)/sw/host/rm_finn.py --rm f
+	$(REF_PY) $(ROOT)/sw/host/rm_f_finn.py --rm f
 
 clean:
 	rm -rf $(BUILD)

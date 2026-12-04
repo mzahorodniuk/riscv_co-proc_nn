@@ -1,5 +1,5 @@
 // Description: The network RMs the testbench firmware knows (golden_rm_<rm>.h,
-//              written by sw/host/rm_hls.py and rm_finn.py), with
+//              written by sw/host/rm_q_hls.py and rm_f_finn.py), with
 //              the expected results of the 8 golden windows for each, so it can
 //              check whichever RM the co-processor reports (INFO RM_ID + CRC).
 
@@ -19,8 +19,8 @@ typedef struct {
 } nn_rm_t;
 
 static const nn_rm_t nn_rms[] = {
-    {RM_Q_ID, RM_Q_CRC, 'Q', rm_q_golden_recon, rm_q_golden_score},  // Brevitas QONNX, hls4ml (step 18)
-    {RM_F_ID, RM_F_CRC, 'F', rm_f_golden_recon, rm_f_golden_score},  // Brevitas QONNX, FINN (step 18)
+    {RM_Q_ID, RM_Q_CRC, 'Q', rm_q_golden_recon, rm_q_golden_score},  // Brevitas QONNX, hls4ml
+    {RM_F_ID, RM_F_CRC, 'F', rm_f_golden_recon, rm_f_golden_score},  // Brevitas QONNX, FINN
 };
 
 static inline const nn_rm_t *nn_rm_lookup(uint32_t id, uint32_t crc) {

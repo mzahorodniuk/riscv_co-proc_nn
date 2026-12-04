@@ -1,5 +1,4 @@
-// Description: HLS feature-extraction kernel of the network RMs (step 15 stage 2),
-//              (it replaced the hand-written nn_feat.sv); the thin RTL wrapper
+// Description: HLS feature-extraction kernel of the network RMs; the thin RTL wrapper
 //              hw/xilinx/rtl/coproc/feat_hls/nn_feat_hls.sv gives it nn_feat's ports.
 //
 //              Bit-exact with extract_features() in

@@ -1,9 +1,7 @@
 // Description: NNCTL, the NN co-processor's bus front-end: an AXI4 slave that
 //              turns loads and stores into co-processor requests, so any core
-//              on MBUS can use the co-processor, not only the CV32E40P through
-//              its APU port. The requests go through nn_coproc_arb to the same
-//              shim, so they get the same answers (errors included) and the
-//              same bounded latency.
+//              on MBUS can use the co-processor. The requests go through
+//              nn_coproc_arb to the same shim.
 //
 //              Register map (32-bit words, offsets in the 4 KiB range):
 //                0x000       RW  ARG_A

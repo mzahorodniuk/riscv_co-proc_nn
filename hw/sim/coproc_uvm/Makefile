@@ -1,7 +1,6 @@
 # Description: UVM bench of one network RM behind the static shim (tb_top.sv,
 #              nn_uvm_pkg.sv), on the Vivado simulator (xsim, with its
-#              precompiled UVM 1.2). The same DUT and golden vectors as
-#              ../coproc_rm, checked by a scoreboard instead of a directed bench.
+#              precompiled UVM 1.2).
 #
 #   make                             nn_smoke_test on RM Q
 #   make TEST=nn_vector_test N=1000  the first 1000 golden vectors (N=0: all)

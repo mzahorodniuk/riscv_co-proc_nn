@@ -9,6 +9,11 @@
 #   DFX=1 builds the NN co-processor as a Reconfigurable Partition with the RMs
 #   in NN_RMS (see dfx_setup.tcl); the first one is built into the static design.
 
+# Parallel runs (synthesis of the static design and the RMs, implementation of
+# the child configurations): VIVADO_JOBS, default 1
+if { [info exists ::env(VIVADO_JOBS)] && $::env(VIVADO_JOBS) ne "" } { set jobs $::env(VIVADO_JOBS) } else { set jobs 1 }
+puts "\[INFO\] launch_runs -jobs $jobs"
+
 set dfx [expr { [info exists ::env(DFX)] && $::env(DFX) == 1 }]
 if { $dfx } {
     if { ![info exists ::env(NN_RMS)] } { set ::env(NN_RMS) "q f" }
@@ -49,6 +54,14 @@ if { [info exists mgmt_liteeth] && $mgmt_liteeth } {
 } elseif { [info exists mgmt_eth] && $mgmt_eth } {
     import_files -fileset constrs_1 -norecurse $::env(XILINX_ROOT)/synth/constraints/$::env(BOARD)-w5500.xdc
 }
+# Optional extra constraints (XDC_EXTRA: space-separated paths), e.g. the Fmax
+# probe synth/constraints/fmax_mbus_40mhz.xdc
+if { [info exists ::env(XDC_EXTRA)] && $::env(XDC_EXTRA) ne "" } {
+    foreach x $::env(XDC_EXTRA) {
+        puts "\[INFO\] extra constraints $x"
+        import_files -fileset constrs_1 -norecurse $x
+    }
+}
 
 # Import IPS
 puts "\[INFO\] Importing IPs: $::env(IP_LIST_XCI)"
@@ -86,7 +99,7 @@ close $fp
 # Parse for critical warnings. The summary table gives each critical rule
 # ("| ASSIGN-2 | CRITICAL WARNING | ..."); the detail rows give the file of
 # each finding. Findings in third-party RTL taken as is (lint_waived_files:
-# the management controller's PicoRV32, step 16; the generated LiteEth core
+# the management controller's PicoRV32; the generated LiteEth core
 # of MGMT_LITEETH) do not stop the build.
 set lint_waived_files [list picorv32.v liteeth_core.v]
 set lines [split $file_data "\n"]
@@ -150,14 +163,14 @@ if { $::env(HIGH_PERF_BUILD) == 1 } {
 
 # Run
 if { $dfx } {
-    launch_runs synth_1 {*}$::dfx_rm_synth_runs
+    launch_runs -jobs $jobs synth_1 {*}$::dfx_rm_synth_runs
     foreach r [concat synth_1 $::dfx_rm_synth_runs] { wait_on_run $r }
 } else {
-    launch_runs synth_1
+    launch_runs -jobs $jobs synth_1
     wait_on_run synth_1
 }
 # A $readmem file synthesis could not open leaves a memory empty with only a
-# critical warning (the management controller's firmware, step 16): stop
+# critical warning (the management controller's firmware): stop
 set synth_log [file join [get_property DIRECTORY [get_runs synth_1]] runme.log]
 if { [file exists $synth_log] } {
     set fp [open $synth_log r]; set synth_text [read $fp]; close $fp
@@ -202,14 +215,14 @@ if { $::env(HIGH_PERF_BUILD) == 1 } {
 # Run
 if { $dfx } {
     # Child runs reuse impl_1's static placement and routing
-    launch_runs impl_1 {*}$::dfx_child_runs -to_step write_bitstream
+    launch_runs -jobs $jobs impl_1 {*}$::dfx_child_runs -to_step write_bitstream
     foreach r [concat impl_1 $::dfx_child_runs] { wait_on_run $r }
     # Every configuration must share the same static design
     set routed_dcps [lmap r $::dfx_child_runs {string cat [get_property DIRECTORY [get_runs $r]] /simplyv_routed.dcp}]
     pr_verify -full_check -initial [get_property DIRECTORY [get_runs impl_1]]/simplyv_routed.dcp \
         -additional $routed_dcps -file $report_dir/pr_verify.rpt
 } else {
-    launch_runs impl_1 -to_step write_bitstream
+    launch_runs -jobs $jobs impl_1 -to_step write_bitstream
     wait_on_run impl_1
 }
 # Open implemented design

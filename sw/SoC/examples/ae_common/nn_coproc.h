@@ -36,7 +36,7 @@
 #define NN_INFO_LAYER 16  // + i: layer i {RELU, 15'b0, n_in, n_out}
 
 #define NN_CAPS_INFER 0x01u  // INFO CAPS bits [7:0]
-#define NN_CAPS_FEAT  0x02u  // FCLR/FWIN/FFIN (step 11)
+#define NN_CAPS_FEAT  0x02u  // FCLR/FWIN/FFIN
 
 #define NN_SHIM_MAGIC 0x4E4Eu
 

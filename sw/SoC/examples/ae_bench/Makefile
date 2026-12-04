@@ -72,9 +72,8 @@ LIB_INC_LIST     = $(LIB_INC_TINYIO) $(LIB_INC_SIMPLYV)
 
 include $(SW_ROOT)/SoC/common/config.mk
 
-# Integer-only, but 64-bit accumulators need libgcc's __muldi3 / __divdi3.
-# Those are ordinary integer helpers, not soft-float. The shared LDFLAGS pass
-# -nostdlib, which excludes libgcc, so add it back for the correct multilib.
+# 64-bit accumulators need libgcc's __muldi3 / __divdi3. The shared LDFLAGS
+# pass -nostdlib, which excludes libgcc, so add it back for the correct multilib.
 LIBGCC   := $(shell $(CC) -march=$(ARCH) -mabi=$(ABI) -print-libgcc-file-name)
 LDFLAGS  += $(LIBGCC)
 

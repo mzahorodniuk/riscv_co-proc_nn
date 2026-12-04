@@ -19,10 +19,9 @@ OBJDUMP     = $(RV_PREFIX)objdump
 OBJCOPY     = $(RV_PREFIX)objcopy
 AR          = $(RV_PREFIX)ar
 
-# Core-specific software (step 18). CORE=picorv32: the PicoRV32 IP has no
-# compressed instructions and traps on every CSR but the cycle counter
-# (config/README.md), so build without C and with NO_ZICSR: startup.s skips its
-# CSR writes, and ae_kernel.h reads the cycle counter with rdcycle.
+# Core-specific software. CORE=picorv32: the PicoRV32 IP has no
+# compressed instructions and traps on every CSR but the cycle counter,
+# so build without C and with NO_ZICSR.
 # Rebuild the libraries (make -C sw/SoC lib CORE=...) when switching.
 CORE ?=
 ifeq ($(CORE), picorv32)

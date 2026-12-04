@@ -1,4 +1,4 @@
-// Description: Multi-core integration testbench (step 18): one RISC-V core of
+// Description: Multi-core integration testbench: one RISC-V core of
 //              the SoC runs firmware against the NN co-processor (NNCTL, arbiter,
 //              shim and one network RM) and NNMEM, as in simplyv.sv:
 //                CORE_CV32E40P  cv32e40p_top with COPROC = 1: the APU (custom-0)

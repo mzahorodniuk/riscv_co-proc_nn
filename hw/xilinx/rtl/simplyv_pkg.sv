@@ -101,7 +101,7 @@ package simplyv_pkg;
     localparam int unsigned PLIC_UART_INTERRUPT     = 4; // UART    (From PBUS)
     localparam int unsigned PLIC_HLS_INTERRUPT      = 5; // HLS     (From HLS core) [HPC only]
     localparam int unsigned PLIC_CDMA_INTERRUPT     = 6; // CDMA    (From DMA IP)
-    localparam int unsigned PLIC_SENS_INTERRUPT     = 7; // Sensor DRDY: a sample is ready (step 19) [embedded only]
+    localparam int unsigned PLIC_SENS_INTERRUPT     = 7; // Sensor DRDY: a sample is ready [embedded only]
 
     ///////////////
     // Functions //

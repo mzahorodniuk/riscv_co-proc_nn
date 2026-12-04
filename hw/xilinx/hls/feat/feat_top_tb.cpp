@@ -1,8 +1,7 @@
 // Description: C-simulation testbench of feat_top() (feat_top.tcl). Runs every raw
 //              window of a feature-vector file through the kernel twice, as one
 //              WIN of 208 samples (with the CLR in the same call) and as a CLR then
-//              two WINs of 104, and checks the 21 features and the sample count;
-//              also the count of odd and saturating sample counts.
+//              two WINs of 104, and checks the 21 features and the sample count.
 //
 // Usage: feat_top_tb <fvectors.txt>
 //   fvectors.txt  hw/sim/coproc_rm/fvectors_<rm>.txt: "<n>" then n lines of a kind

@@ -1,6 +1,5 @@
 // Description: Functional coverage of the observed transactions: which ops ran,
-//              which kinds of answer they got (the op x answer cross is the
-//              interesting part), and how long the answers took.
+//              which kinds of answer they got, and how long the answers took.
 
 class nn_coverage extends uvm_subscriber #(nn_apu_item);
   `uvm_component_utils(nn_coverage)

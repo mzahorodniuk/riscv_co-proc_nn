@@ -15,7 +15,7 @@ MAX_VIVADO_INSTANCES ?= 6 # This should be safe for a 16-cores CPU
 xilinx: units config mgmt_fw
 	${MAKE} -C ${XILINX_ROOT} -j ${MAX_VIVADO_INSTANCES}
 
-# Firmware of the management controller (step 16), read into its RAM at synthesis
+# Firmware of the management controller, read into its RAM at synthesis
 mgmt_fw:
 	${MAKE} -C ${SW_ROOT}/mgmt
 

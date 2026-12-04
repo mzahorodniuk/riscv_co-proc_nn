@@ -1,5 +1,4 @@
-// Description: Sequences. They only generate stimulus; whether the answers are
-//              right is the scoreboard's business.
+// Description: Sequences.
 //
 //              nn_base_seq   op(): one directed transaction
 //              nn_info_seq   every INFO selector, a few bad ones, an unsupported op

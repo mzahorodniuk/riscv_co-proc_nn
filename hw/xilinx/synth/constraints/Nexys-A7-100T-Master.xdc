@@ -92,7 +92,7 @@ set_property -dict {PACKAGE_PIN M17 IOSTANDARD LVCMOS33} [get_ports sys_reset_i]
 
 ##Pmod Header JA
 
-# The management pins: Nexys-A7-100T-Master-w5500.xdc (W5500 on JA, step 16)
+# The management pins: Nexys-A7-100T-Master-w5500.xdc (W5500 on JA)
 # or Nexys-A7-100T-Master-liteeth.xdc (on-board PHY, MGMT_LITEETH), imported
 # by build_bitstream.tcl
 #set_property -dict { PACKAGE_PIN D17   IOSTANDARD LVCMOS33 } [get_ports { JA[7] }]; #IO_L16N_T2_A27_15 Sch=ja[7]
@@ -103,8 +103,8 @@ set_property -dict {PACKAGE_PIN M17 IOSTANDARD LVCMOS33} [get_ports sys_reset_i]
 
 ##Pmod Header JB
 
-# The sensor, read by the core through the AXI Quad SPI: the "sensor contract"
-# pins, SPI mode 0 at 1.25 MHz plus a latched data-ready (PLIC line 7). MISO and
+# The sensor, read by the core through the AXI Quad SPI:
+# SPI mode 0 at 1.25 MHz plus a latched data-ready (PLIC line 7). MISO and
 # DRDY are pulled down, so an empty header reads 0 and never triggers. At
 # 1.25 MHz the pin timing is not constrained (false paths below)
 set_property -dict { PACKAGE_PIN D14   IOSTANDARD LVCMOS33 } [get_ports { jb_cs_n_o }]; #IO_L1P_T0_AD0P_15 Sch=jb[1]

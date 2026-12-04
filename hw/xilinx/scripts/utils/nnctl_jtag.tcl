@@ -1,8 +1,7 @@
 # Description: Drive NNCTL (the NN co-processor's AXI front-end) from the host
 #              through the JTAG-to-AXI master while the CPU keeps using the
 #              co-processor through its APU port: the arbiter test on the board.
-#              Only read-only ops are issued (INFO, STAT), since the RM's state
-#              (feature registers, last run) belongs to whoever runs inferences.
+#              Only read-only ops are issued (INFO, STAT).
 #              Every INFO answer is checked; STAT must not be an error.
 #              Assumes an open connection to the device (open_hw_manager.tcl).
 # Args:

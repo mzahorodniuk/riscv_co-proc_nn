@@ -1,8 +1,7 @@
 # Description: A sequence of partial reconfigurations of the NN co-processor's
-#              RP in one Vivado session, for the swap test and its timeline:
-#              for each partial, wait DWELL seconds, then decouple, program it,
-#              recouple. Prints one line per event with the host's epoch time
-#              in ms, so the device's per-second log can be aligned with it:
+#              RP in one Vivado session: for each partial, wait DWELL seconds,
+#              then decouple, program it, recouple. Prints one line per event
+#              with the host's epoch time in ms:
 #                [SWAP] <ms> decouple|programmed|recoupled <partial> ...
 #              Assumes an open connection to the device (open_hw_manager.tcl).
 # Args:

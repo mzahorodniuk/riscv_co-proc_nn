@@ -1,0 +1,42 @@
+2026-11-17T01:05:22+01:00 start; deadline 2026-11-17T09:00:00+01:00; base /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base; jobs 3
+2026-11-17T01:05:22+01:00 wide_40: start (variant wide, probe -, directive -, attempt 1)
+2026-11-17T02:07:16+01:00 driver restarted (timeout 9000 s, RUN_EST 4500 s, no retry after a timeout); wide_40 Vivado left running
+2026-11-17T02:10:21+01:00 start; deadline 2026-11-17T09:00:00+01:00; base /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_base; jobs 3
+2026-11-17T02:10:22+01:00 wide_40: already done
+2026-11-17T02:10:22+01:00 tight2_40: start (variant tight2, probe -, directive -, attempt 1)
+2026-11-17T03:21:22+01:00 tight2_40: done rc=0 impl_1=write_bitstream_Complete! impl_f=write_bitstream_Complete! impl_grey=write_bitstream_Complete! pr_verify=PASS synth_rerun=0 WNS q/f/grey=0.735/0.735/0.735 wall=3691s
+2026-11-17T03:21:22+01:00 tall4_40: start (variant tall4, probe -, directive -, attempt 1)
+2026-11-17T04:27:27+01:00 tall4_40: done rc=0 impl_1=write_bitstream_Complete! impl_f=write_bitstream_Complete! impl_grey=write_bitstream_Complete! pr_verify=PASS synth_rerun=0 WNS q/f/grey=0.844/0.844/0.844 wall=3384s
+2026-11-17T04:27:27+01:00 hi3_40: start (variant hi3, probe -, directive -, attempt 1)
+2026-11-17T05:32:41+01:00 hi3_40: done rc=0 impl_1=write_bitstream_Complete! impl_f=write_bitstream_Complete! impl_grey=write_bitstream_Complete! pr_verify=PASS synth_rerun=0 WNS q/f/grey=0.780/0.780/0.780 wall=3338s
+2026-11-17T05:32:41+01:00 low_40: start (variant low, probe -, directive -, attempt 1)
+2026-11-17T07:37:17+01:00 low_40: done rc=0 impl_1=write_bitstream_Complete! impl_f=write_bitstream_Complete! impl_grey=write_bitstream_Complete! pr_verify=PASS synth_rerun=0 WNS q/f/grey=1.144/1.144/1.144 wall=6896s
+2026-11-17T07:37:17+01:00 narrow3_40: start (variant narrow3, probe -, directive -, attempt 1)
+2026-11-17T08:45:19+01:00 narrow3_40: done rc=0 impl_1=write_bitstream_Complete! impl_f=write_bitstream_Complete! impl_grey=write_bitstream_Complete! pr_verify=PASS synth_rerun=0 WNS q/f/grey=0.829/0.829/0.829 wall=3500s
+2026-11-17T08:45:20+01:00 wide_40 board: start
+2026-11-17T08:49:09+01:00 wide_40 board: test exit 0
+2026-11-17T08:49:22+01:00 wide_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T08:49:24+01:00 tight2_40 board: start
+2026-11-17T08:53:29+01:00 tight2_40 board: test exit 0
+2026-11-17T08:53:41+01:00 tight2_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T08:53:42+01:00 tall4_40 board: start
+2026-11-17T08:57:55+01:00 tall4_40 board: test exit 0
+2026-11-17T08:58:13+01:00 tall4_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T08:58:14+01:00 hi3_40 board: start
+2026-11-17T09:02:28+01:00 hi3_40 board: test exit 0
+2026-11-17T09:02:42+01:00 hi3_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T09:02:44+01:00 low_40 board: start
+2026-11-17T09:06:57+01:00 low_40 board: test exit 0
+2026-11-17T09:07:12+01:00 low_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T09:07:13+01:00 narrow3_40 board: start
+2026-11-17T09:11:26+01:00 narrow3_40 board: test exit 0
+2026-11-17T09:11:39+01:00 narrow3_40 board: 10 campaign PASS lines; swaps 20
+2026-11-17T09:11:39+01:00 wide_45: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 tight2_45: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 wide_40_explore: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 tall4_45: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 hi3_45: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 low_45: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 wide_40_extranet: SKIPPED (deadline)
+2026-11-17T09:11:39+01:00 narrow3_45: SKIPPED (deadline)
+2026-11-17T09:12:51+01:00 board back on build_nexys_40mhz: End of startup status: HIGH

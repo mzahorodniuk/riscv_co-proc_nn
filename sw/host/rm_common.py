@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Shared helpers of rm_hls.py and rm_finn.py:
-  - test windows: edge_windows, golden_index, check_golden;
-  - writers of vectors_<rm>.txt, fvectors_<rm>.txt, golden_rm_<rm>.h;
-  - c_array / c_array_nd (C arrays back into numpy), trunc16 (C's int16 cast).
+"""Shared helpers of rm_q_hls.py and rm_f_finn.py.
+
+  - test windows:  edge_windows, golden_index, check_golden
+  - writers:       vectors_<rm>.txt, fvectors_<rm>.txt, golden_rm_<rm>.h
+  - C <-> numpy:   c_array / c_array_nd (C arrays back into numpy), trunc16 (C's int16 cast)
 """
 import os
 import re
@@ -104,7 +105,7 @@ def write_vectors(path, n_lat, groups):
 
 
 def write_fvectors(path, groups):
-    """Feature-unit vectors (step 11): a header "<windows>", then one line per window
+    """Feature-unit vectors: a header "<windows>", then one line per window
       <kind> 624 x raw  21 x feature  score
     groups: (kind, raws, feats, scores)"""
     with open(path, "w") as f:

@@ -1,7 +1,6 @@
 # Description: Write the MMI (memory map for updatemem) of the management
-#              controller's firmware RAM, from an open routed design. With it,
-#              a new firmware goes into an existing bitstream in seconds
-#              (fw_update.sh) instead of a new implementation.
+#              controller's firmware RAM, from an open routed design (used by
+#              fw_update.sh).
 #   source write_mmi.tcl; mgmt_write_mmi <file.mmi>
 
 proc mgmt_write_mmi { path } {

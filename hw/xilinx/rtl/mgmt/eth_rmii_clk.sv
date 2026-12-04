@@ -5,8 +5,7 @@
 //                clk_eth  the LiteEth core's RMII domain, ETH_PHASE degrees
 //                         behind clk_ref, so the RMII I/O meets the PHY's
 //                         timing against the forwarded clock
-//              Values from the bring-up design (hw/xilinx/liteeth): 54 deg is
-//              the middle of the window, input hold and output hold ~0.9 ns.
+//              54 deg is the middle of the window.
 
 module eth_rmii_clk #(
     parameter real ETH_PHASE = 54.0

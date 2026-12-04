@@ -127,8 +127,18 @@ else # Default
         export XILINX_UART_DEV=
     fi
 
-    # Change default MAIN_CLOCK_DOMAIN
-    sed -i -E "s/MAIN_CLOCK_DOMAIN.+/MAIN_CLOCK_DOMAIN,MBUS_20/g" ${CONFIG_SYSTEM}
+    # Change default MAIN_CLOCK_DOMAIN: MBUS_40 on the Nexys A7-100T, MBUS_20 on the other
+    # boards, unless SIMPLYV_MAIN_CLOCK names another (MBUS_20, MBUS_50, ...);
+    # the MBUS ranges on the main clock follow it (MBUS_10 stays: PBUS).
+    # Run `make -C config` afterwards.
+    if [[ ${BOARD} == "Nexys-A7-100T-Master" ]]; then
+        SIMPLYV_MAIN_CLOCK=${SIMPLYV_MAIN_CLOCK:-MBUS_40}
+    else
+        SIMPLYV_MAIN_CLOCK=${SIMPLYV_MAIN_CLOCK:-MBUS_20}
+    fi
+    sed -i -E "s/MAIN_CLOCK_DOMAIN.+/MAIN_CLOCK_DOMAIN,${SIMPLYV_MAIN_CLOCK}/g" ${CONFIG_SYSTEM}
+    sed -i -E "/^RANGE_CLOCK_DOMAINS,/s/MBUS_(20|40|50|100)\b/${SIMPLYV_MAIN_CLOCK}/g" \
+        ${CONFIG_ROOT}/configs/embedded/config_mbus.csv
 fi
 
 ###############

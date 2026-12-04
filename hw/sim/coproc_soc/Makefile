@@ -1,4 +1,4 @@
-# Description: Verilator multi-core test (step 18): a RISC-V core of the SoC runs
+# Description: Verilator multi-core test: a RISC-V core of the SoC runs
 #              fw/main.c against NNCTL, NNMEM and one network RM behind the shim
 #              (tb_soc.sv).
 #
@@ -11,9 +11,6 @@
 #
 # CORE   cv32e40p | ibex | picorv32 (default cv32e40p)
 # NN_RM  q f (hw/sim/rm_files.mk; default q)
-# The CV32E40P is a copy (build/core/) of the clone of the Simply-V fork
-# (co-processor commits on v1.8.3) that fetch_sources.sh leaves in
-# hw/units/custom_cv32e40p/cv32e40p.
 
 SHELL := /bin/bash
 
@@ -96,9 +93,8 @@ run: $(SIM) $(FW_HEX)
 	cd $(RUN_DIR) && $(abspath $(SIM)) +firmware=$(abspath $(FW_HEX)) +stall=$(STALL) | tee run_$(PATH_SEL)_$(STALL).log
 	grep -q "RESULT: PASS" $(RUN_DIR)/run_$(PATH_SEL)_$(STALL).log
 
-# CV32E40P sources from the fork's clone (the co-processor commits are already
-# in), in rtl.flist order (the simulation-only files are dropped, except the
-# clock-gate model)
+# CV32E40P sources from the fork's clone, in rtl.flist order (the
+# simulation-only files are dropped, except the clock-gate model)
 CV_UNIT  := $(UNITS)/custom_cv32e40p
 $(BUILD)/core/core.flist: $(CV_UNIT)/rtl.flist
 	rm -rf $(BUILD)/core && mkdir -p $(BUILD)/core/rtl
@@ -120,8 +116,7 @@ $(FW_ELF): fw/crt0.S fw/main.c fw/link.ld $(wildcard fw/*.h) $(wildcard $(AE_COM
 $(FW_HEX): $(FW_ELF)
 	$(RV_PREFIX)objcopy -O verilog $< $@
 
-# Every core and path with the RM of each generator: the step-18 Brevitas model
-# through hls4ml (q) and FINN (f)
+# Every core and path with each RM: hls4ml (q) and FINN (f)
 ALL_RMS ?= q f
 all-cores:
 	@mkdir -p $(BUILD); set -e; for r in $(ALL_RMS); do for cp in cv32e40p:apu cv32e40p:axi ibex:axi picorv32:axi; do \

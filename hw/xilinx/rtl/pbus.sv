@@ -61,7 +61,7 @@ module peripheral_bus #(
     input  logic [GPIO_IN_WIDTH  -1 : 0]  gpio_in_i,
     output logic [GPIO_OUT_WIDTH -1 : 0]  gpio_out_o,
 
-    // SPI master: the core reads the sensor through it (step 19, EMBEDDED)
+    // SPI master: the core reads the sensor through it (EMBEDDED)
     output logic                        spi_sclk_o,
     output logic                        spi_mosi_o,
     output logic                        spi_cs_n_o,
@@ -601,9 +601,8 @@ module peripheral_bus #(
         .ip2intc_irpt   ( gpio_in_int                   )  // output wire [0:0] (interrupt)
     );
 
-    // AXI Quad SPI (step 19): standard SPI master with one slave select, the
-    // core's link to the sensor. SCLK = PBUS clock / 8 (ext_spi_clk is the
-    // PBUS clock). The pins are outputs only, so the tristate enables are
+    // AXI Quad SPI: standard SPI master with one slave select, the
+    // core's link to the sensor. SCLK = PBUS clock / 8. The pins are outputs only, so the tristate enables are
     // left open; the interrupt is not used (the core polls).
     xlnx_axi_quad_spi spi_u (
         .ext_spi_clk    ( PBUS_clock_i                      ), // input wire ext_spi_clk

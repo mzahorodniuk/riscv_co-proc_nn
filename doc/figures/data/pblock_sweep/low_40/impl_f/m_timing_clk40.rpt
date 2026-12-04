@@ -1,0 +1,1167 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2.2 (lin64) Build 6060944 Thu Mar 06 19:10:09 MST 2025
+| Date         : Tue Nov 17 07:35:36 2026
+| Host         : misha-hti running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -max_paths 10 -nworst 1 -group [get_clocks clk_40_xlnx_clk_wiz] -file /home/misha/riscv_co-processor_nexys/hw/xilinx/build_pblock_sweep/runs/low_40/impl_f/m_timing_clk40.rpt
+| Design       : simplyv
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             1.144ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i_reg[7]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.481ns  (logic 6.140ns (26.149%)  route 17.341ns (73.851%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.599    22.531    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X60Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i_reg[7]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X60Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i_reg[7]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X60Y152        FDRE (Setup_fdre_C_CE)      -0.377    23.674    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i_reg[7]
+  -------------------------------------------------------------------
+                         required time                         23.674                     
+                         arrival time                         -22.531                     
+  -------------------------------------------------------------------
+                         slack                                  1.144                     
+
+Slack (MET) :             1.152ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[4]/CE
+                            (rising edge-triggered cell FDSE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.473ns  (logic 6.140ns (26.157%)  route 17.333ns (73.843%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.087ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.351ns = ( 23.649 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.591    22.523    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X62Y153        FDSE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[4]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.669    23.649    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X62Y153        FDSE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[4]/C
+                         clock pessimism              0.488    24.137                     
+                         clock uncertainty           -0.085    24.052                     
+    SLICE_X62Y153        FDSE (Setup_fdse_C_CE)      -0.377    23.675    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[4]
+  -------------------------------------------------------------------
+                         required time                         23.675                     
+                         arrival time                         -22.523                     
+  -------------------------------------------------------------------
+                         slack                                  1.152                     
+
+Slack (MET) :             1.297ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[0]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.292ns  (logic 6.140ns (26.361%)  route 17.152ns (73.639%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.410    22.342    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[0]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[0]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X61Y152        FDRE (Setup_fdre_C_CE)      -0.413    23.638    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[0]
+  -------------------------------------------------------------------
+                         required time                         23.638                     
+                         arrival time                         -22.342                     
+  -------------------------------------------------------------------
+                         slack                                  1.297                     
+
+Slack (MET) :             1.297ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[1]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.292ns  (logic 6.140ns (26.361%)  route 17.152ns (73.639%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.410    22.342    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[1]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[1]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X61Y152        FDRE (Setup_fdre_C_CE)      -0.413    23.638    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[1]
+  -------------------------------------------------------------------
+                         required time                         23.638                     
+                         arrival time                         -22.342                     
+  -------------------------------------------------------------------
+                         slack                                  1.297                     
+
+Slack (MET) :             1.297ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[2]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.292ns  (logic 6.140ns (26.361%)  route 17.152ns (73.639%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.410    22.342    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[2]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[2]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X61Y152        FDRE (Setup_fdre_C_CE)      -0.413    23.638    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[2]
+  -------------------------------------------------------------------
+                         required time                         23.638                     
+                         arrival time                         -22.342                     
+  -------------------------------------------------------------------
+                         slack                                  1.297                     
+
+Slack (MET) :             1.297ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[3]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.292ns  (logic 6.140ns (26.361%)  route 17.152ns (73.639%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.410    22.342    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[3]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[3]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X61Y152        FDRE (Setup_fdre_C_CE)      -0.413    23.638    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[3]
+  -------------------------------------------------------------------
+                         required time                         23.638                     
+                         arrival time                         -22.342                     
+  -------------------------------------------------------------------
+                         slack                                  1.297                     
+
+Slack (MET) :             1.297ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[4]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.292ns  (logic 6.140ns (26.361%)  route 17.152ns (73.639%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.086ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.352ns = ( 23.648 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.410    22.342    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[4]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.668    23.648    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y152        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[4]/C
+                         clock pessimism              0.488    24.136                     
+                         clock uncertainty           -0.085    24.051                     
+    SLICE_X61Y152        FDRE (Setup_fdre_C_CE)      -0.413    23.638    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.grant_hot_reg[4]
+  -------------------------------------------------------------------
+                         required time                         23.638                     
+                         arrival time                         -22.342                     
+  -------------------------------------------------------------------
+                         slack                                  1.297                     
+
+Slack (MET) :             1.338ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[1]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.250ns  (logic 6.140ns (26.409%)  route 17.110ns (73.591%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.085ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.353ns = ( 23.647 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.368    22.300    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[1]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.667    23.647    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[1]/C
+                         clock pessimism              0.488    24.135                     
+                         clock uncertainty           -0.085    24.050                     
+    SLICE_X61Y153        FDRE (Setup_fdre_C_CE)      -0.413    23.637    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot_reg[1]
+  -------------------------------------------------------------------
+                         required time                         23.637                     
+                         arrival time                         -22.300                     
+  -------------------------------------------------------------------
+                         slack                                  1.338                     
+
+Slack (MET) :             1.338ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[1]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.250ns  (logic 6.140ns (26.409%)  route 17.110ns (73.591%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.085ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.353ns = ( 23.647 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.368    22.300    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[1]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.667    23.647    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[1]/C
+                         clock pessimism              0.488    24.135                     
+                         clock uncertainty           -0.085    24.050                     
+    SLICE_X61Y153        FDRE (Setup_fdre_C_CE)      -0.413    23.637    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[1]
+  -------------------------------------------------------------------
+                         required time                         23.637                     
+                         arrival time                         -22.300                     
+  -------------------------------------------------------------------
+                         slack                                  1.338                     
+
+Slack (MET) :             1.338ns  (required time - arrival time)
+  Source:                 rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+                            (rising edge-triggered cell FDCE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Destination:            mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[2]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_40_xlnx_clk_wiz  {rise@0.000ns fall@12.500ns period=25.000ns})
+  Path Group:             clk_40_xlnx_clk_wiz
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            25.000ns  (clk_40_xlnx_clk_wiz rise@25.000ns - clk_40_xlnx_clk_wiz rise@0.000ns)
+  Data Path Delay:        23.250ns  (logic 6.140ns (26.409%)  route 17.110ns (73.591%))
+  Logic Levels:           26  (CARRY4=3 LUT3=3 LUT4=4 LUT5=4 LUT6=12)
+  Clock Path Skew:        0.085ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.353ns = ( 23.647 - 25.000 ) 
+    Source Clock Delay      (SCD):    -0.950ns
+    Clock Pessimism Removal (CPR):    0.488ns
+  Clock Uncertainty:      0.085ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.154ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                      0.000     0.000 r                 
+    E3                                                0.000     0.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000     0.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.482     1.482 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.233     2.715    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.070    -4.355 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.719    -2.636    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096    -2.540 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.590    -0.950    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/clk_i
+    SLICE_X56Y125        FDCE                                         r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/C
+  -------------------------------------------------------------------    ----------------------------------
+    SLICE_X56Y125        FDCE (Prop_fdce_C_Q)         0.478    -0.472 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/pc_id_o_reg[3]/Q
+                         net (fo=6, routed)           0.862     0.390    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/pc_id_o[2]
+    SLICE_X57Y124        LUT6 (Prop_lut6_I2_O)        0.296     0.686 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24/O
+                         net (fo=1, routed)           0.000     0.686    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_24_n_0
+    SLICE_X57Y124        CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550     1.236 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11/CO[3]
+                         net (fo=1, routed)           0.009     1.245    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_11_n_0
+    SLICE_X57Y125        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.359 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5/CO[3]
+                         net (fo=1, routed)           0.000     1.359    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_5_n_0
+    SLICE_X57Y126        CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     1.587 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/irq_ack_o_INST_0_i_2/CO[2]
+                         net (fo=12, routed)          0.730     2.317    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/CO[0]
+    SLICE_X51Y123        LUT6 (Prop_lut6_I3_O)        0.313     2.630 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/cs_registers_i/apu_operands_ex_o[1][31]_i_8/O
+                         net (fo=7, routed)           0.717     3.347    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_operand_b_ex_o_reg[11]
+    SLICE_X50Y123        LUT6 (Prop_lut6_I2_O)        0.124     3.471 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_operands_ex_o[1][31]_i_3/O
+                         net (fo=53, routed)          1.505     4.976    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/alu_op_b_mux_sel[1]
+    SLICE_X52Y121        LUT4 (Prop_lut4_I3_O)        0.150     5.126 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_60/O
+                         net (fo=3, routed)           0.494     5.621    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_read_regs[1]_34[0]
+    SLICE_X48Y121        LUT6 (Prop_lut6_I3_O)        0.326     5.947 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_40/O
+                         net (fo=1, routed)           0.670     6.617    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/gen_apu.apu_result_q[31]_i_3
+    SLICE_X48Y121        LUT6 (Prop_lut6_I1_O)        0.124     6.741 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_21/O
+                         net (fo=3, routed)           0.829     7.570    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/valid_inflight_reg
+    SLICE_X51Y121        LUT6 (Prop_lut6_I2_O)        0.124     7.694 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/apu_stall_o_i_30/O
+                         net (fo=7, routed)           0.578     8.272    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_valid2
+    SLICE_X51Y120        LUT5 (Prop_lut5_I2_O)        0.124     8.396 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_13/O
+                         net (fo=7, routed)           0.620     9.016    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/valid_waiting_reg_2
+    SLICE_X52Y119        LUT6 (Prop_lut6_I5_O)        0.124     9.140 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_32/O
+                         net (fo=3, routed)           0.661     9.801    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_waddr[2]
+    SLICE_X52Y117        LUT3 (Prop_lut3_I0_O)        0.150     9.951 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/gen_rf[31].mem[31][31]_i_18/O
+                         net (fo=10, routed)          0.459    10.410    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/regfile_alu_waddr_fw[2]
+    SLICE_X52Y117        LUT6 (Prop_lut6_I3_O)        0.326    10.736 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/apu_stall_o_i_25/O
+                         net (fo=6, routed)           0.823    11.559    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/instr_rdata_id_o_reg[17]_0
+    SLICE_X57Y123        LUT5 (Prop_lut5_I3_O)        0.117    11.676 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/ex_stage_i/gen_apu.apu_disp_i/jump_done_q_i_5/O
+                         net (fo=2, routed)           0.449    12.124    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_reg
+    SLICE_X54Y123        LUT3 (Prop_lut3_I0_O)        0.325    12.449 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/jump_done_q_i_2/O
+                         net (fo=2, routed)           0.546    12.996    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/jump_done_q_reg_0
+    SLICE_X57Y129        LUT6 (Prop_lut6_I3_O)        0.348    13.344 r  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/id_stage_i/controller_i/instr_mem_addr[31]_INST_0_i_3/O
+                         net (fo=82, routed)          1.057    14.401    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/pc_set
+    SLICE_X60Y139        LUT5 (Prop_lut5_I1_O)        0.124    14.525 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/prefetch_controller_i/instr_mem_addr[25]_INST_0_i_1/O
+                         net (fo=2, routed)           0.736    15.261    static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/D[23]
+    SLICE_X60Y142        LUT3 (Prop_lut3_I2_O)        0.150    15.411 f  static         rv_socket_u/core_cv32e40p.cv32e40p_core/inst/nolabel_line95/core_i/if_stage_i/prefetch_buffer_i/instruction_obi_i/instr_mem_addr[25]_INST_0/O
+                         net (fo=4, routed)           0.824    16.236    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[89]
+    SLICE_X60Y142        LUT6 (Prop_lut6_I4_O)        0.328    16.564 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[10]_i_9__2/O
+                         net (fo=6, routed)           0.970    17.533    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_addr_decoder.addr_decoder_inst/gen_target[5].gen_region[0].gen_comparator_static.gen_addr_range.addr_decode_comparator/sel_3
+    SLICE_X61Y146        LUT4 (Prop_lut4_I2_O)        0.152    17.685 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_multi_thread.gen_thread_loop[1].active_target[9]_i_3__3/O
+                         net (fo=4, routed)           1.014    18.699    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/s_axi_araddr[83]_0
+    SLICE_X61Y149        LUT4 (Prop_lut4_I3_O)        0.352    19.051 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_target_hot_i[4]_i_8/O
+                         net (fo=2, routed)           0.452    19.504    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_2__0
+    SLICE_X61Y149        LUT5 (Prop_lut5_I0_O)        0.326    19.830 f  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_master_slots[4].reg_slice_mi/r.r_pipe/gen_arbiter.qual_reg[2]_i_7__0/O
+                         net (fo=1, routed)           0.811    20.641    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg_reg[2]_2
+    SLICE_X60Y152        LUT6 (Prop_lut6_I4_O)        0.124    20.765 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/gen_slave_slots[2].gen_si_read.si_transactor_ar/gen_multi_thread.arbiter_resp_inst/gen_arbiter.qual_reg[2]_i_2__0/O
+                         net (fo=2, routed)           0.507    21.272    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[0]_2
+    SLICE_X61Y152        LUT6 (Prop_lut6_I0_O)        0.124    21.396 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0/O
+                         net (fo=2, routed)           0.417    21.813    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_3__0_n_0
+    SLICE_X61Y152        LUT4 (Prop_lut4_I0_O)        0.119    21.932 r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.last_rr_hot[4]_i_1__0/O
+                         net (fo=21, routed)          0.368    22.300    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/grant_hot
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[2]/CE
+  -------------------------------------------------------------------    ----------------------------------
+
+                         (clock clk_40_xlnx_clk_wiz rise edge)
+                                                     25.000    25.000 r                 
+    E3                                                0.000    25.000 r  static         sys_clock_i (IN)
+                         net (fo=0)                   0.000    25.000    static         sys_clock_i
+    E3                   IBUF (Prop_ibuf_I_O)         1.411    26.411 r  static         sys_clock_i_IBUF_inst/O
+                         net (fo=1, routed)           1.162    27.573    static         sys_master_u/clkwiz_u/inst/clk_in1
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT4)
+                                                     -7.324    20.249 r  static         sys_master_u/clkwiz_u/inst/mmcm_adv_inst/CLKOUT4
+                         net (fo=1, routed)           1.639    21.888    static         sys_master_u/clkwiz_u/inst/clk_40_xlnx_clk_wiz
+    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091    21.979 r  static         sys_master_u/clkwiz_u/inst/clkout5_buf/O
+                         net (fo=23713, routed)       1.667    23.647    static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/aclk
+    SLICE_X61Y153        FDRE                                         r  static         mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[2]/C
+                         clock pessimism              0.488    24.135                     
+                         clock uncertainty           -0.085    24.050                     
+    SLICE_X61Y153        FDRE (Setup_fdre_C_CE)      -0.413    23.637    static           mbus_xbar_u/inst/gen_samd.crossbar_samd/addr_arbiter_ar/gen_arbiter.m_grant_enc_i_reg[2]
+  -------------------------------------------------------------------
+                         required time                         23.637                     
+                         arrival time                         -22.300                     
+  -------------------------------------------------------------------
+                         slack                                  1.338                     
+
+
+
+
